@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.2.0 Complete & Officially Accepted (M0–M6 Closed) → Ready for GitHub Publish or Real-Game Pilot`
-- **Current Main Branch / Baseline**: `main` (`a9df4d5` M6 accepted → `v0.2.0` version-synced release ready)
+- **Current Phase**: `v0.2.0 Accepted → Starting v0.3.0 Flagship Architecture & Workbench Upgrade (M7 Ready)`
+- **Current Main Branch / Baseline**: `main` (`e8df8a1` v0.2.0 accepted)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -23,16 +23,23 @@
 | **M4** | Public Open-Source Release & Paper Submission | `LICENSE`, `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/workflows/**`, `site/**`, `scripts/build-site.mjs`, `docs/PAPER_BLUEPRINT.md`, `README.md` | **Done** | OSS governance & citation metadata; CI + same-origin GitHub Pages bundle verified; npm publish metadata on core packages; academic submission blueprint ready (no remote push/publish executed). |
 | **M5** | v0.2.0 Core Hardening (Privacy, Multi-Turn & Anti-Bypass Guardrails, Roster, Interop) | `packages/core/**`, `packages/scaffold/**`, `packages/exporters/**` | **Done** | Release-time unlinkable re-pseudonymization; offline balanced roster codes; multi-turn scaffold history + reload state recovery + rate/cooldown budget; bilingual anti-bypass spoiler guardrail (Markdown/LaTeX/NFKC/number-words); enriched SPSS metrics + CSV formula defense + OGD `.tsv` + refined xAPI-SG verbs; zero runtime deps preserved. |
 | **M6** | v0.2.0 System Evaluation Benchmark, Browser IIFE Bundle & Classroom Batch Merge | `benchmarks/**`, `scripts/build-browser-bundle.mjs`, `apps/inspector/**`, `ai/**`, `datasets/**`, `analysis/**`, `.github/workflows/ci.yml` | **Done** | 120-case bilingual adversarial guardrail Precision/Recall/F1 benchmark + latency overhead benchmark; single-file `<script>` browser global bundle (`22.32 kB` gzip); Inspector multi-file deduplicated batch import + offline roster code generator + OGD `.tsv` & unlinkable export toggle; regenerated benchmark dataset & green CI. |
+| **M7** | v0.3.0 Hybrid Two-Tier Guardrails, RCT Integrity Auditor, LSA Lag-k/Collapse, TS ENA Matrix & IDB Runtime Failover | `packages/{core,scaffold,exporters}/**`, `benchmarks/**` | **Ready (Next)** | Ordinal-context FP fix (`第6步`/`Step 6`); async `Guardrail` + `createSemanticJudgeGuardrail` Tier-2 hybrid architecture; `auditDatasetIntegrity(sessions)` (seq/time monotonicity, differential attrition, $\chi^2$ arm balance, contamination, uncoded rate, PII check); LSA `lag` + `collapseConsecutiveDuplicates`; TS `computeENAAdjacencyMatrix` matching Python/rENA $W=4$; IDB mid-session `QuotaExceededError` graceful failover; updated 120-case Tier-1 vs Hybrid benchmark report. |
+| **M8** | v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke | `examples/microgame-demo/**`, `apps/inspector/**`, `bridges/godot-html5/**`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `docs/PAPER_BLUEPRINT.md` | Pending | Fix dead `parameter_adjust` (`MANIPULATE`) logging + add multi-turn chat history, budget/cooldown HUD, offline roster entry code & same-origin Inspector link in `microgame-demo`; add ENA Network Contrast (pure SVG) + RCT Data Quality & Attrition tabs in `apps/inspector`; sync `bridges/godot-html5` to v0.3.0; real Chrome same-origin `dist-site` E2E verification. |
 
 ---
 
-## Active Assignment
+## Active Assignment (For Dev Window #7)
 
-- **Status**: All `v0.1.0` & `v0.2.0` milestones (**M0–M6**) are **Done & Accepted**. No active dev window open.
-- **Next Optional Tracks (Upon PI Decision)**:
-  1. **Public GitHub Push & Pages / Zenodo Activation**: Confirm final GitHub repo URL (`minkaiwang/OpenDGBL-Kit` vs org), push `main`, tag `v0.2.0`, enable GitHub Pages (**GitHub Actions**) and Zenodo archival DOI.
-  2. **Real-Game Pilot Integration (`v0.3.0`)**: Connect `@opendgbl/*` (or single-file `opendgbl-kit.global.min.js`) into 1–2 of PI's real games (*AI Learning Lab* / *Herbs & Prescriptions* `本草与处方` / *Life Explorer* `人生探索局`) to collect authentic IRB-approved classroom data.
-  3. **Manuscript Drafting**: Draft target paper (IEEE ToG / BRM / Computers & Education / SoftwareX) directly from `docs/PAPER_BLUEPRINT.md`, `benchmarks/outputs/system_eval_report.md`, and upcoming real-RCT results.
+- **Assigned Milestone**: `M7 — v0.3.0 Hybrid Two-Tier Guardrails, RCT Integrity Auditor, Advanced LSA/ENA & IDB Runtime Failover`
+- **Allowed Write Scope**:
+  - `packages/core/**`
+  - `packages/scaffold/**`
+  - `packages/exporters/**`
+  - `benchmarks/**` (re-run and update `benchmarks/outputs/{system_eval_report.md,system_eval_metrics.json}` adding Tier-1 vs Tier-1+Tier-2 Hybrid evaluation comparison)
+  - Update `Handoff Log` & status table in `PROJECT_STATE.md` upon completion
+- **Explicitly Out of Scope (DO NOT BUILD IN M7)**:
+  - Keep **zero external runtime dependencies**, zero `any`, zero `node:` imports across all 3 core packages
+  - Do NOT modify `apps/inspector/**`, `examples/**`, `bridges/**`, `datasets/sample-v0.1/**`, or `analysis/**` in M7 (those belong to M8; preserve 100% backward compatibility so all existing tests keep passing!)
 
 ---
 
@@ -191,3 +198,12 @@
   - Adversarial benchmark integrity confirmed: 120 realistic EN/ZH cases honestly document deterministic boundaries (`TP=58, FP=1, TN=59, FN=2`; Precision `98.31%`, Recall `96.67%`, F1 `97.48%`, FPR `1.67%`, naming both semantic circumlocution FNs and the `"第6步"` FP explicitly).
   - Release version hygiene fixed: synced `0.2.0` across root `package.json`, `packages/{core,scaffold,exporters}/package.json`, `CITATION.cff`, and `site/index.html` (while keeping backward-compatible data contract `SCHEMA_VERSION = '0.1.0'`).
 - **Next**: Ready for PI's next step (public GitHub push/Pages/Zenodo, real-game integration `v0.3.0`, or manuscript drafting).
+
+### [2026-12-26] Post-v0.2.0 Second-Pass Deep Critique & v0.3.0 Plan · Master Control
+- **Findings Logged for v0.3.0 (`M7` + `M8`)**:
+  1. **Guardrail Architecture & FP Bug**: `Guardrail.evaluate` is sync-only (blocks plugging in async Tier-2 semantic LLM-Judge guardrails to catch circumlocution spoilers like `"between 44 and 46"`); numeric spoiler regex lacks EN/ZH ordinal context exclusions (`"第6步"`, `"Step 6"`, `"Level 6"`), causing real STEM false positive `NEG-NUM-06`.
+  2. **Missing RCT Data Quality Auditor**: Lacks a zero-dependency `auditDatasetIntegrity(sessions)` checking monotonic `seq`/timestamps, differential attrition across arms, $\chi^2$ randomization balance, uncoded event loss rate, cross-arm contamination, default-salt risk, and zero-PII gate.
+  3. **LSA/ENA Depth**: `exportLSASequence` lacks configurable `lag` (Lag-1/2/3) and `collapseConsecutiveDuplicates` (critical for noisy continuous slider actions); `@opendgbl/exporters` lacks a JS/TS `computeENAAdjacencyMatrix` matching Python/rENA $W=4$ sphere normalization for live browser previews.
+  4. **IDB Mid-Session Failover**: `IndexedDBStorageAdapter` handles `openDb()` fallback but throws uncaught on mid-session `QuotaExceededError`/`AbortError` during `appendEvent`/`saveSession`.
+  5. **Frontend & Bridge Parity Bugs**: `examples/microgame-demo` declares `parameter_adjust: ['MANIPULATE']` in `CODING_MAP` but never calls `logGameplay('parameter_adjust', ...)` (dead code!), and has not yet surfaced M5 multi-turn history, budget/cooldown HUD, offline roster entry codes, or same-origin Inspector link; `bridges/godot-html5/opendgbl-host.js` lacks M5 options; `apps/inspector` lacks ENA SVG network contrast & RCT Integrity tabs.
+- **Next**: Dispatch Dev Window #7 for **M7** (Core v0.3.0 + Hybrid Guardrail Benchmark) → then Dev Window #8 for **M8** (Microgame/Inspector/Godot parity + Chrome same-origin E2E).
