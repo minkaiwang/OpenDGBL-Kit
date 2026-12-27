@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.3.0 Complete & Officially Accepted (M0–M8 All Done)`
-- **Current Main Branch / Baseline**: `main` (`v0.3.0` accepted locally; no remote push or npm publish executed)
+- **Current Phase**: `v0.4.0 Planned (Third-Pass Deep Critique Logged) → M9 Core Resilience, Longitudinal RCT & Production LLM Hardening Ready`
+- **Current Main Branch / Baseline**: `main` (v0.3.0 accepted at `8ff6969`; M9 Dev Window #9 dispatched)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -25,15 +25,22 @@
 | **M6** | v0.2.0 System Evaluation Benchmark, Browser IIFE Bundle & Classroom Batch Merge | `benchmarks/**`, `scripts/build-browser-bundle.mjs`, `apps/inspector/**`, `ai/**`, `datasets/**`, `analysis/**`, `.github/workflows/ci.yml` | **Done** | 120-case bilingual adversarial guardrail Precision/Recall/F1 benchmark + latency overhead benchmark; single-file `<script>` browser global bundle (`22.32 kB` gzip); Inspector multi-file deduplicated batch import + offline roster code generator + OGD `.tsv` & unlinkable export toggle; regenerated benchmark dataset & green CI. |
 | **M7** | v0.3.0 Hybrid Two-Tier Guardrails, RCT Integrity Auditor, LSA Lag-k/Collapse, TS ENA Matrix & IDB Runtime Failover | `packages/{core,scaffold,exporters}/**`, `benchmarks/**` | **Done** | Ordinal-context FP fix (`第6步`/`Step 6`); async `Guardrail` + `createSemanticJudgeGuardrail` Tier-2 hybrid architecture; `auditDatasetIntegrity(sessions)` (seq/time monotonicity, differential attrition, $\chi^2$ arm balance, contamination, uncoded rate, PII check); LSA `lag` + `collapseConsecutiveDuplicates`; TS `computeENAAdjacencyMatrix` matching Python/rENA $W=4$; IDB mid-session `QuotaExceededError` graceful failover; updated 120-case Tier-1 vs Hybrid benchmark report. |
 | **M8** | v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke | `examples/microgame-demo/**`, `apps/inspector/**`, `bridges/godot-html5/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Fix dead `parameter_adjust` (`MANIPULATE`) logging + add multi-turn chat history, budget/cooldown HUD, offline roster entry code & same-origin Inspector link in `microgame-demo`; add ENA Network Contrast (pure SVG) + RCT Data Quality & Attrition tabs in `apps/inspector`; sync `bridges/godot-html5` to v0.3.0; real Chrome same-origin `dist-site` E2E verification. |
+| **M9** | v0.4.0 Durable Offline Sync, SHA-256 Client Pseudonymization, Longitudinal/Delayed RCT & Production LLM Hardening | `packages/{core,scaffold,exporters}/**` | **Ready (Next)** | Persisted ack-watermark `OfflineSyncQueue` + exponential backoff + `rehydratePendingFromStorage` + `attachBrowserLifecycleHandlers()`; `StudyConfig.pseudonymization: 'sha256' \| 'fnv1a'` + `assignArmAsync`; `SurveyPhase` `'delayed'` + SPSS `granularity: 'subject'` longitudinal merge (`retention_gain_*`/`retention_change_*`); `subject_arm_conflict` check + `manifest.integritySummary`; `OpenAICompatibleProvider` 429/5xx retry + array content + `<think>`/`<reasoning>` stripping. |
+| **M10** | v0.4.0 Unity WebGL Bridge, Longitudinal Inspector Workbench, Analysis Sync & Chrome E2E | `bridges/unity-webgl/**`, `apps/inspector/**`, `examples/microgame-demo/**`, `analysis/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Planned** | Zero-dep Unity WebGL bridge (`.jslib` + `OpenDGBLBridge.cs` + `opendgbl-unity-host.js`); Inspector SPSS Session vs Subject longitudinal export + Integrity Audit Report (`.json`/`.md`) export; Demo SHA-256 + lifecycle hook; Python/R Lag-2/collapse & integrity sync; v0.4.0 IIFE + real Chrome same-origin E2E. |
 
 ---
 
-## Active Assignment (None — `v0.3.0` Officially Signed Off)
+## Active Assignment (Current: M9 Dev Window #9)
 
-- **Status**: M0–M8 (`v0.3.0`) complete and verified locally.
-- **Awaiting PI Decision**:
-  1. Confirm final GitHub URL (`https://github.com/opendgbl/OpenDGBL-Kit` placeholder vs personal/org repo) before any `git push`, GitHub Pages activation, Zenodo archive, or `npm publish`.
-  2. Optionally wire OpenDGBL-Kit into one of PI's real local games (*AI Learning Lab* or *Herbs & Prescriptions*) for empirical classroom/pilot validation (`v0.4.0`), or begin drafting the *SoftwareX* / *IEEE ToG* / *BRM* manuscript.
+- **Assigned Milestone**: `M9 — v0.4.0 Durable Offline Sync, SHA-256 Client Pseudonymization, Longitudinal/Delayed RCT & Production LLM Hardening`
+- **Allowed Write Scope**:
+  - `packages/core/**`
+  - `packages/scaffold/**`
+  - `packages/exporters/**`
+  - `PROJECT_STATE.md`
+- **Explicitly Out of Scope**:
+  - Do NOT modify `apps/**`, `examples/**`, `bridges/**`, `datasets/**`, `analysis/**`, `benchmarks/**`, or root release docs (those belong to M10).
+  - Keep **zero external runtime npm dependencies**, zero `node:` imports, and zero `any` in `packages/*/src/**`. Keep `SCHEMA_VERSION = '0.1.0'` backward-compatible.
 
 ---
 
@@ -263,3 +270,14 @@
 - **Surgical Hardening Fix Applied**:
   - `examples/microgame-demo/src/session-helpers.ts` (+ `tests/puzzles.test.ts`): Added last-emitted value deduplication inside `createDebouncedParameterLogger` so releasing a slider (`change`) after a >250 ms drag pause does not emit a duplicate identical `parameter_adjust` (`MANIPULATE`) event that could bias uncollapsed Lag-1 LSA self-transitions.
 - **Next**: Ready for PI decision — confirm GitHub repo URL for remote push/Pages/Zenodo, wire into a real local game (`v0.4.0`), or begin manuscript drafting.
+
+### [2026-12-27] Post-v0.3.0 Third-Pass Deep Critique & v0.4.0 Plan · Master Control
+- **Audit Scope**: Deep code-level review of `packages/core/src/{client,assignment,storage,privacy,types}.ts`, `packages/scaffold/src/providers.ts`, `packages/exporters/src/{bundle,spss,opengamedata,xapi}.ts`, `analysis/python/run_analysis.py`, and `.github/workflows/ci.yml` against BRM/C&E/IEEE ToG reviewer standards and real K-12 classroom deployment failure modes.
+- **6 Concrete Gaps Identified for v0.4.0 (`M9` + `M10`)**:
+  1. **P0 Volatile Sync Queue**: `OfflineSyncQueue` stores pending batches only in memory (`this.queue = []`), losing unsynced sync-state watermarks on page reload or Chromebook sleep; lacks exponential backoff retry, storage rehydration, and browser `pagehide`/`visibilitychange`/`online` lifecycle hooks.
+  2. **P0 Unwired Web Crypto SHA-256**: `pseudonymizeSubjectSha256` exists in `@opendgbl/core`, yet async `OpenDGBLClient.startSession()` still unconditionally calls sync non-crypto `pseudonymizeSubject` (`fnv1aHex`).
+  3. **P0 Missing Longitudinal / Delayed Post-Test Support**: `SurveyPhase` omits `'delayed'` (retention testing 1–2 weeks post-intervention, standard in C&E/JCAL DGBL RCTs), `exportSPSSWideCSV` lacks `granularity: 'subject'` cross-session longitudinal merging (`retention_gain_*`, `retention_change_*`), and `auditDatasetIntegrity` does not yet detect cross-session `subject_arm_conflict` (same `subjectId` routed to conflicting arms across sessions).
+  4. **P1 Production LLM Provider Fragility**: `OpenAICompatibleProvider` fails immediately on transient `429/502/503/504` classroom burst errors (no retry/Retry-After), rejects modern array-part `choices[0].message.content`, and does not strip `<think>...</think>` / `<reasoning>...</reasoning>` chain-of-thought blocks emitted by 2026 reasoning models (causing either spoiler leaks or false-positive blocks).
+  5. **P1 Unity WebGL Engine Gap**: Serious-games ecosystems (`ogd-log-unity`, `xasu-unity`) heavily rely on Unity WebGL; adding a lightweight zero-dependency `bridges/unity-webgl/` (`.jslib` + `OpenDGBLBridge.cs` + host glue) completes Web + Godot 4 + Unity WebGL coverage without bloating core packages.
+  6. **P1 Bundle & Analysis Parity**: `AnonymizedBundleManifest` omits a compact `integritySummary`; Inspector lacks SPSS Subject-Level longitudinal export and Integrity Audit report download (`.json`/`.md`); Python/R analysis scripts are not yet synced with M7 multi-lag/collapse LSA and integrity checks.
+- **Next**: Dispatch Dev Window #9 for **M9** (Core v0.4.0) → then Dev Window #10 for **M10** (Unity WebGL bridge, Longitudinal Inspector, Demo SHA-256/lifecycle, Analysis & v0.4.0 Chrome E2E).
