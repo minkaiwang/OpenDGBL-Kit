@@ -24,12 +24,14 @@ import {
   normalizeLSALag,
   renderENAContrastSvg,
   renderENANetworkSvg,
+  renderIntegrityAuditMarkdown,
   renderIntegrityAuditView,
   resolveENAArmContrast,
   type LSALagOption,
 } from './views.js';
 
 type DetailTab = 'timeline' | 'pii' | 'lsa' | 'ena' | 'integrity';
+type SPSSGranularityOption = 'session' | 'subject';
 
 interface InspectorState {
   sessions: SessionRecord[];
@@ -44,6 +46,8 @@ interface InspectorState {
   enaSelectedArm: string;
   enaContrastArmA: string;
   enaContrastArmB: string;
+  spssGranularity: SPSSGranularityOption;
+  includeDelayedFollowUp: boolean;
   rePseudonymizeMode: RePseudonymizationMode;
   rosterStudyId: string;
   rosterCount: number;
@@ -69,6 +73,8 @@ const state: InspectorState = {
   enaSelectedArm: 'llm_adaptive',
   enaContrastArmA: 'llm_adaptive',
   enaContrastArmB: 'control',
+  spssGranularity: 'session',
+  includeDelayedFollowUp: false,
   rePseudonymizeMode: 'none',
   rosterStudyId: 'photon-lab-classroom-2026',
   rosterCount: 40,
@@ -90,6 +96,7 @@ function recomputeDerived(): void {
 
   state.bundle = exportAnonymizedBundle(state.sessions, {
     rePseudonymizeOnExport: state.rePseudonymizeMode,
+    spssOptions: { granularity: state.spssGranularity },
     lsaOptions: {
       includeCategories: ['gameplay', 'scaffold'],
       lag: state.lsaLag,
@@ -163,10 +170,14 @@ async function handleGenerateDemo(): Promise<void> {
   state.busy = true;
   render();
   try {
-    const generated = await generateClassroomDemoSessions(storage, 15);
+    const generated = await generateClassroomDemoSessions(storage, 15, {
+      includeDelayedFollowUp: state.includeDelayedFollowUp,
+    });
     state.sessions = await storage.listSessionRecords();
     recomputeDerived();
-    state.statusMessage = `Generated and persisted ${generated.length} simulated 3-arm classroom sessions in local IndexedDB.`;
+    state.statusMessage = state.includeDelayedFollowUp
+      ? `Generated and persisted ${generated.length} longitudinal 2-wave sessions (15 learners × Day 1 + Day 14 Delayed Follow-up) in local IndexedDB.`
+      : `Generated and persisted ${generated.length} simulated 3-arm classroom sessions in local IndexedDB.`;
   } finally {
     state.busy = false;
     state.confirmClear = false;
@@ -282,7 +293,13 @@ function handleExport(format: ExportFormat): void {
   }
   switch (format) {
     case 'spss':
-      triggerDownload('opendgbl_spss_wide.csv', state.bundle.exports.spssWideCsv, 'text/csv;charset=utf-8');
+      triggerDownload(
+        state.spssGranularity === 'subject'
+          ? 'opendgbl_spss_subject_longitudinal.csv'
+          : 'opendgbl_spss_wide.csv',
+        state.bundle.exports.spssWideCsv,
+        'text/csv;charset=utf-8',
+      );
       break;
     case 'lsa_csv':
       triggerDownload('opendgbl_lsa_sequence.csv', state.bundle.exports.lsa.csv, 'text/csv;charset=utf-8');
@@ -500,6 +517,13 @@ function renderExportBar(): string {
         <div style="font-size: 0.76rem; color: var(--muted);">PII-scrubbed &amp; <code>rawResponse</code> stripped via <code>exportAnonymizedBundle()</code>.</div>
       </div>
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:600;color:var(--muted);">
+        SPSS Rows:
+        <select id="select-spss-granularity" data-testid="select-spss-granularity">
+          <option value="session" ${state.spssGranularity === 'session' ? 'selected' : ''}>Session-Level</option>
+          <option value="subject" ${state.spssGranularity === 'subject' ? 'selected' : ''}>Subject-Level Longitudinal</option>
+        </select>
+      </label>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:600;color:var(--muted);">
         Release IDs:
         <select id="select-repseudonymize" data-testid="select-repseudonymize">
           <option value="none" ${state.rePseudonymizeMode === 'none' ? 'selected' : ''}>Keep Local (subj_...)</option>
@@ -509,7 +533,7 @@ function renderExportBar(): string {
       </label>
     </div>
     <div class="export-buttons">
-      <button class="btn small primary" data-export="spss" ${disabled}>SPSS Wide (.csv)</button>
+      <button class="btn small primary" data-export="spss" data-testid="btn-export-spss" ${disabled}>${state.spssGranularity === 'subject' ? 'SPSS Subject Longitudinal (.csv)' : 'SPSS Wide (.csv)'}</button>
       <button class="btn small" data-export="lsa_csv" ${disabled}>LSA Sequence (.csv)</button>
       <button class="btn small" data-export="gseq" ${disabled}>GSEQ (.sds)</button>
       <button class="btn small" data-export="ena" ${disabled}>ENA Stanza (.csv)</button>
@@ -876,11 +900,15 @@ function render(): void {
   root.innerHTML = `<main class="shell">
     <header class="header">
       <div>
-        <h1>OpenDGBL-Kit · Local Browser Inspector &amp; Research Exporter (v0.3.0)</h1>
+        <h1>OpenDGBL-Kit · Local Browser Inspector &amp; Research Exporter (v0.4.0)</h1>
         <p>Zero-backend workbench reading browser IndexedDB (<code>opendgbl_kit_v1</code>) or batch-imported classroom JSON files.</p>
       </div>
       <div class="toolbar">
         <a class="btn" href="../demo/" data-testid="link-demo">← Photon Lab Demo</a>
+        <label class="check-pill">
+          <input id="chk-delayed-followup" data-testid="chk-delayed-followup" type="checkbox" ${state.includeDelayedFollowUp ? 'checked' : ''} />
+          Include Day-14 Delayed Follow-up
+        </label>
         <button class="btn primary" id="btn-gen-demo" type="button" data-testid="btn-gen-demo" ${state.busy ? 'disabled' : ''}>
           Generate 15-Student Classroom Demo
         </button>
@@ -946,6 +974,20 @@ function bindEvents(): void {
     handleDownloadRoster();
   });
 
+  const delayedCheck = document.getElementById('chk-delayed-followup') as HTMLInputElement | null;
+  delayedCheck?.addEventListener('change', () => {
+    state.includeDelayedFollowUp = delayedCheck.checked;
+  });
+
+  const spssGranularitySelect = document.getElementById(
+    'select-spss-granularity',
+  ) as HTMLSelectElement | null;
+  spssGranularitySelect?.addEventListener('change', () => {
+    state.spssGranularity = spssGranularitySelect.value === 'subject' ? 'subject' : 'session';
+    recomputeDerived();
+    render();
+  });
+
   const repseudoSelect = document.getElementById('select-repseudonymize') as HTMLSelectElement | null;
   repseudoSelect?.addEventListener('change', () => {
     const val = repseudoSelect.value;
@@ -953,6 +995,26 @@ function bindEvents(): void {
       val === 'sequential' || val === 'ephemeral_hash' ? val : 'none';
     recomputeDerived();
     render();
+  });
+
+  document.getElementById('btn-dl-integrity-md')?.addEventListener('click', () => {
+    if (state.integrityReport) {
+      triggerDownload(
+        'opendgbl_rct_integrity_report.md',
+        renderIntegrityAuditMarkdown(state.integrityReport),
+        'text/markdown;charset=utf-8',
+      );
+    }
+  });
+
+  document.getElementById('btn-dl-integrity-json')?.addEventListener('click', () => {
+    if (state.integrityReport) {
+      triggerDownload(
+        'opendgbl_rct_integrity_report.json',
+        `${JSON.stringify(state.integrityReport, null, 2)}\n`,
+        'application/json;charset=utf-8',
+      );
+    }
   });
 
   document.querySelectorAll<HTMLButtonElement>('[data-export]').forEach((btn) => {

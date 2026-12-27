@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use OpenDGBL-Kit in your research, serious game, or dataset pipeline, please cite it using the metadata below."
 type: software
 title: "OpenDGBL-Kit: Local-First Browser SDK and Research Export Toolkit for AI-Era Digital Game-Based Learning Experiments"
-version: "0.3.0"
+version: "0.4.0"
 date-released: "2026-12-27"
 license: MIT
 repository-code: "https://github.com/opendgbl/OpenDGBL-Kit"

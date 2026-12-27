@@ -1,11 +1,16 @@
 /**
- * Minimal browser host glue exposing `window.OpenDGBL` for Godot 4 HTML5 exports (v0.3.0).
+ * Minimal browser host glue exposing `window.OpenDGBL` for Godot 4 HTML5 exports (v0.4.0).
  *
  * Bundle this module with your bundler (Vite/esbuild) or load the single-file
  * `opendgbl-kit.global.min.js` bundle in Godot HTML5 Export -> Head Include,
  * then call `mountOpenDGBLGodotHost(...)`.
  */
-import { IndexedDBStorageAdapter, OpenDGBLClient, SCHEMA_VERSION } from '@opendgbl/core';
+import {
+  createLocalStorageSyncStateStore,
+  IndexedDBStorageAdapter,
+  OpenDGBLClient,
+  SCHEMA_VERSION,
+} from '@opendgbl/core';
 import {
   createLengthAndToneGuardrail,
   createPIIGuardrail,
@@ -42,12 +47,13 @@ function triggerFileDownload(filename, content, mimeType) {
 }
 
 /**
- * Initializes OpenDGBL-Kit (v0.3.0) and attaches the synchronous/callback `window.OpenDGBL`
+ * Initializes OpenDGBL-Kit (v0.4.0) and attaches the synchronous/callback `window.OpenDGBL`
  * facade expected by `OpenDGBLBridge.gd`.
  *
  * @param {object} options
  * @param {string} options.studyId
  * @param {string} [options.subjectSalt]
+ * @param {'fnv1a' | 'sha256'} [options.pseudonymization]
  * @param {string} options.gameId
  * @param {string} options.gameVersion
  * @param {string[]} [options.arms]
@@ -60,13 +66,21 @@ function triggerFileDownload(filename, content, mimeType) {
  * @param {number} [options.maxScaffoldsPerSession]
  * @param {number} [options.cooldownMs]
  * @param {string} [options.rateLimitMessage]
+ * @param {object} [options.syncTransport]
+ * @param {object} [options.syncStateStore]
+ * @param {number} [options.syncMaxRetries]
  * @param {{ baseUrl?: string; apiKey?: string; modelId?: string }} [options.llm]
  */
 export function mountOpenDGBLGodotHost(options) {
   const storage = new IndexedDBStorageAdapter();
+  const syncStateStore =
+    options.syncStateStore ??
+    (options.syncTransport ? createLocalStorageSyncStateStore() : undefined);
+
   const client = OpenDGBLClient.init({
     studyId: options.studyId,
     subjectSalt: options.subjectSalt,
+    pseudonymization: options.pseudonymization ?? 'sha256',
     gameId: options.gameId,
     gameVersion: options.gameVersion,
     schemaVersion: SCHEMA_VERSION,
@@ -75,7 +89,16 @@ export function mountOpenDGBLGodotHost(options) {
     roster: options.roster,
     codingMap: options.codingMap,
     storage,
+    syncTransport: options.syncTransport,
+    syncBatchSize: options.syncBatchSize,
+    syncStateStore,
+    syncMaxRetries: options.syncMaxRetries,
   });
+
+  const detachLifecycle = client.attachBrowserLifecycleHandlers();
+  if (options.syncTransport) {
+    void client.rehydrateSyncQueue().then(() => client.flushSync());
+  }
 
   const provider =
     options.llm && options.llm.baseUrl && options.llm.modelId
@@ -221,5 +244,5 @@ export function mountOpenDGBLGodotHost(options) {
   };
 
   window.OpenDGBL = bridgeApi;
-  return { client, scaffoldEngine, storage, bridgeApi };
+  return { client, scaffoldEngine, storage, bridgeApi, detachLifecycle };
 }

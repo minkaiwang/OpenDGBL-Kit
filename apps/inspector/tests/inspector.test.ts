@@ -17,6 +17,7 @@ import {
   normalizeLSALag,
   renderENAContrastSvg,
   renderENANetworkSvg,
+  renderIntegrityAuditMarkdown,
   renderIntegrityAuditView,
   resolveENAArmContrast,
 } from '../src/views.js';
@@ -178,5 +179,47 @@ describe('@opendgbl/inspector demo generator, classroom batch merge, roster, ENA
       lag1.transitionMatrix.totalTransitions,
     );
     expect(lag2Collapsed.gseqSds).toContain('Event');
+  });
+
+  it('supports Day-14 longitudinal demo generation, Subject-Level SPSS retention export, and Integrity Markdown/JSON reports', async () => {
+    const storage = new MemoryStorageAdapter();
+    const sessions = await generateClassroomDemoSessions(storage, 6, {
+      includeDelayedFollowUp: true,
+    });
+    expect(sessions).toHaveLength(12);
+
+    const bundle = exportAnonymizedBundle(sessions, {
+      spssOptions: { granularity: 'subject' },
+    });
+    const table = parseCSV(bundle.exports.spssWideCsv);
+    const headers = table[0]!;
+    const rows = table.slice(1);
+    expect(rows).toHaveLength(6);
+    expect(headers).toContain('session_count');
+    expect(headers).toContain('delayed_optics_knowledge');
+    expect(headers).toContain('retention_gain_optics_knowledge');
+    expect(headers).toContain('retention_change_optics_knowledge');
+
+    const countCol = headers.indexOf('session_count');
+    for (const row of rows) {
+      expect(row[countCol]).toBe('2');
+    }
+
+    const cleanAudit = auditDatasetIntegrity(bundle.sessions);
+    expect(cleanAudit.overallStatus).toBe('pass');
+    expect(cleanAudit.attritionByArm['llm_adaptive']!.hasDelayedSurvey).toBe(2);
+    expect(cleanAudit.fidelityAndPrivacy.subjectArmConflictCount).toBe(0);
+
+    const auditHtml = renderIntegrityAuditView(cleanAudit);
+    expect(auditHtml).toContain('<th>Delayed</th>');
+    expect(auditHtml).toContain('armConflicts=0');
+    expect(auditHtml).toContain('btn-dl-integrity-md');
+    expect(auditHtml).toContain('btn-dl-integrity-json');
+
+    const auditMd = renderIntegrityAuditMarkdown(cleanAudit);
+    expect(auditMd).toContain('# OpenDGBL-Kit RCT Data Quality & Internal Validity Audit Report');
+    expect(auditMd).toContain('**PASS**');
+    expect(auditMd).toContain('subjectArmConflicts=0');
+    expect(auditMd).toContain('| Arm | Started | Completed | Pre | Post | Delayed |');
   });
 });

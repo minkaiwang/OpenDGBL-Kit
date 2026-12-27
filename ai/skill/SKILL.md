@@ -1,17 +1,17 @@
 ---
 name: opendgbl-kit-integration
-description: Wire OpenDGBL-Kit v0.3.0 (@opendgbl/core, @opendgbl/scaffold, @opendgbl/exporters, or single-file window.OpenDGBLKit IIFE) into any HTML5, Canvas, Phaser, React, or Godot Web educational game for 3-arm GenAI scaffolding experiments, offline roster balance, two-tier hybrid spoiler guardrails, resilient IndexedDB persistence, RCT data-integrity auditing, and publication-ready SPSS/LSA/ENA/OpenGameData(JSONL+TSV)/xAPI-SG exports.
+description: Wire OpenDGBL-Kit v0.4.0 (@opendgbl/core, @opendgbl/scaffold, @opendgbl/exporters, or single-file window.OpenDGBLKit IIFE) into any HTML5, Canvas, Phaser, React, Godot 4 Web, or Unity WebGL educational game for 3-arm GenAI scaffolding experiments, Web Crypto SHA-256 pseudonymization, durable offline sync, two-tier hybrid spoiler guardrails, longitudinal/delayed retention RCTs, and publication-ready SPSS/LSA/ENA/OpenGameData(JSONL+TSV)/xAPI-SG exports.
 ---
 
-# OpenDGBL-Kit Integration Skill (v0.3.0)
+# OpenDGBL-Kit Integration Skill (v0.4.0)
 
-Use this skill whenever a researcher asks to instrument an educational game (single-file HTML5, Vite/TS/JS, or Godot 4 Web) for a Digital Game-Based Learning (DGBL) experiment using `OpenDGBL-Kit`.
+Use this skill whenever a researcher asks to instrument an educational game (single-file HTML5, Vite/TS/JS, Godot 4 Web, or Unity WebGL) for a Digital Game-Based Learning (DGBL) experiment using `OpenDGBL-Kit`.
 
 ## Core Principles
-1. **Local-First & Zero-Backend Resilience**: Persist to `IndexedDBStorageAdapter` (`dbName: 'opendgbl_kit_v1'`, which automatically fails over to in-memory storage on mid-session `QuotaExceededError`/`AbortError` with deduplicated read merging); collect multi-device JSON files and merge them via `apps/inspector` batch import.
-2. **Zero-Build Option**: For single-HTML-file or no-bundler games, drop in `<script src="./opendgbl-kit.global.min.js"></script>` and destructure from `window.OpenDGBLKit` (zero runtime deps).
-3. **Experimental Fidelity & Two-Tier Guardrails**: Never bypass `ScaffoldEngine` with raw `fetch()`. Enforce arm routing (`control` | `static_hint` | `llm_adaptive`), multi-turn history, budget/cooldown limits (`maxScaffoldsPerLevel`, `maxScaffoldsPerSession`, `cooldownMs`), Tier-1 deterministic bilingual anti-bypass spoiler guardrails (NFKC/Markdown/LaTeX/number-words + EN/ZH ordinal exemption), and optional Tier-2 `createSemanticJudgeGuardrail`.
-4. **Privacy, Unlinkable Release & RCT Audit**: Configure a private `subjectSalt`, export public datasets via `exportAnonymizedBundle(records, { rePseudonymizeOnExport: 'sequential' })`, and verify `auditDatasetIntegrity(bundle.sessions).overallStatus === 'pass'`.
+1. **Local-First, Durable Sync & Zero-Backend Resilience**: Persist to `IndexedDBStorageAdapter` (`dbName: 'opendgbl_kit_v1'`, automatic mid-session `QuotaExceededError`/`AbortError` failover); when using `syncTransport`, wire `createLocalStorageSyncStateStore()`, `client.rehydrateSyncQueue()`, and `client.attachBrowserLifecycleHandlers()`.
+2. **Zero-Build Option**: For single-HTML-file or WebGLTemplate games, drop in `<script src="./opendgbl-kit.global.min.js"></script>` and destructure from `window.OpenDGBLKit` (zero runtime deps).
+3. **Experimental Fidelity, Production LLM Hardening & Two-Tier Guardrails**: Never bypass `ScaffoldEngine` with raw `fetch()`. Enforce arm routing (`control` | `static_hint` | `llm_adaptive`), multi-turn history, budget/cooldown limits, `OpenAICompatibleProvider` 429/5xx retries & `<think>`/`<reasoning>` stripping, Tier-1 deterministic bilingual guardrails, and optional Tier-2 `createSemanticJudgeGuardrail`.
+4. **SHA-256 Privacy, Longitudinal Retention & RCT Audit**: Configure a private `subjectSalt` + `pseudonymization: 'sha256'`, log `'delayed'` post-tests for longitudinal studies, export via `exportAnonymizedBundle(records, { rePseudonymizeOnExport: 'sequential', spssOptions: { granularity: 'subject' } })`, and verify `bundle.manifest.integritySummary.overallStatus === 'pass'`.
 
 ## Step-by-Step Integration Procedure
 
@@ -28,13 +28,14 @@ Identify 5 inputs from the target game (ask only if genuinely ambiguous):
 ### Step 2 — Initialize Client & Multi-Turn Scaffold Engine
 - **Bundler/TS projects**: import from `@opendgbl/core`, `@opendgbl/scaffold`, `@opendgbl/exporters`.
 - **Single-HTML-file projects**: load `<script src="./opendgbl-kit.global.min.js"></script>` and read `window.OpenDGBLKit`.
-- **Godot 4 Web projects**: copy `bridges/godot-html5/OpenDGBLBridge.gd` + `opendgbl-host.js` (supports `subjectSalt`, `roster`, budget/cooldown options, `download_anonymized_bundle(file, re_pseudonymize)`, and `download_opengamedata_tsv(file, re_pseudonymize)`).
-- Instantiate `OpenDGBLClient.init({ ..., subjectSalt, roster?, codingMap, storage: new IndexedDBStorageAdapter() })`.
+- **Godot 4 Web projects**: copy `bridges/godot-html5/OpenDGBLBridge.gd` + `opendgbl-host.js`.
+- **Unity WebGL projects**: copy `bridges/unity-webgl/Plugins/WebGL/OpenDGBLBridge.jslib`, `Scripts/OpenDGBLBridge.cs`, and `opendgbl-unity-host.js`.
+- Instantiate `OpenDGBLClient.init({ ..., subjectSalt, pseudonymization: 'sha256', roster?, codingMap, storage: new IndexedDBStorageAdapter(), syncStateStore?: createLocalStorageSyncStateStore() })` and call `client.attachBrowserLifecycleHandlers()`.
 - Instantiate `createScaffoldEngine({ client, hintBank, provider, maxHistoryTurns: 6, maxScaffoldsPerLevel: 4, maxScaffoldsPerSession: 10, cooldownMs: 3000, guardrails: [createPIIGuardrail(), createSpoilerGuardrail(), createLengthAndToneGuardrail({ maxChars: 280, requireQuestionPrompt: true })] })`.
 
 ### Step 3 — Wire Lifecycle, Surveys, Gameplay, and Scaffolding Hooks
 1. **Start or Resume**: Check `storage.listSessions(studyId)` for incomplete sessions (`!s.endedAtIso`), call `client.resumeSession(sessionId)`, and call `await scaffold.hydrateFromStorage(sessionId)` so `scaffold.getHistory(levelId)`, progressive hint steps, budgets, and cooldowns restore immediately after reload.
-2. **Pre / Mid / Post Surveys**: `client.logSurvey('pre' | 'mid' | 'post', instrumentId, scoreOrMap)` -> automatically computes `gain_<instrumentId>` in SPSS wide CSV.
+2. **Pre / Mid / Post / Delayed Surveys**: `client.logSurvey('pre' | 'mid' | 'post' | 'delayed', instrumentId, scoreOrMap)` -> automatically computes `gain_*`, `retention_gain_*`, and `retention_change_*` in SPSS wide CSV (use `granularity: 'subject'` to merge multi-day sessions per learner).
 3. **Gameplay**: Log `level_start`, debounced `parameter_adjust` (`~250ms` + flush on `change`/submit), `attempt_submit` (with `correct: boolean`), `error`, and `puzzle_solved` with `levelId` and `stanzaId`.
 4. **Scaffolding & Adoption**: Call `scaffold.requestScaffold({ levelId, stanzaId, learnerInput, gameState, forbiddenAnswers })`. Render `result.response` when `result.delivered === true` (and handle `scaffold_rate_limited` cleanly). Record learner follow-through via `scaffold.recordScaffoldAdoption(result.audit.requestId, adopted, { levelId })`.
 5. **Audit & Unlinkable Export**: Call `client.endSession()`. Export via `exportAnonymizedBundle(records, { rePseudonymizeOnExport: 'sequential', lsaOptions: { lag: 1, collapseConsecutiveDuplicates: true } })`, verify `auditDatasetIntegrity(bundle.sessions)`, and inspect ENA contrasts via `computeENAAdjacencyMatrix` or same-origin `apps/inspector`.

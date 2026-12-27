@@ -98,6 +98,7 @@ function createClient(roster?: Record<string, ExperimentalArm>): OpenDGBLClient 
     arms: ['control', 'static_hint', 'llm_adaptive'],
     assignmentStrategy: 'deterministic_hash',
     subjectSalt: 'photon-lab-salt-v1',
+    pseudonymization: 'sha256',
     roster: roster && Object.keys(roster).length > 0 ? roster : undefined,
     codingMap: CODING_MAP,
     storage,
@@ -105,8 +106,18 @@ function createClient(roster?: Record<string, ExperimentalArm>): OpenDGBLClient 
 }
 
 let client: OpenDGBLClient = createClient();
+let detachLifecycle: (() => void) | null = null;
 let forceSpoilerNextCall = false;
 let scaffoldEngine: ScaffoldEngine | null = null;
+
+function replaceClient(roster?: Record<string, ExperimentalArm>): OpenDGBLClient {
+  detachLifecycle?.();
+  client = createClient(roster);
+  detachLifecycle = client.attachBrowserLifecycleHandlers();
+  return client;
+}
+
+detachLifecycle = client.attachBrowserLifecycleHandlers();
 
 function initialControlValues(): Record<string, Record<string, number>> {
   const out: Record<string, Record<string, number>> = {};
@@ -380,9 +391,9 @@ async function handleStartNewSession(): Promise<void> {
     }
     subjectSeed = resolved.normalizedCode;
     forcedArm = undefined;
-    client = createClient(state.activeRoster);
+    replaceClient(state.activeRoster);
   } else {
-    client = createClient();
+    replaceClient();
   }
 
   const session = await client.startSession({
@@ -428,7 +439,7 @@ async function handleResumeSession(): Promise<void> {
     return;
   }
   parameterLogger.cancel();
-  client = createClient(state.activeRoster);
+  replaceClient(state.activeRoster);
   const resumed = await client.resumeSession(state.resumableSession.sessionId);
   if (!resumed) {
     state.resumableSession = null;
@@ -639,7 +650,7 @@ function renderTopbar(): string {
   const armClass = session ? `arm-${session.arm}` : '';
   return `<header class="topbar">
     <div class="brand">
-      <h1>Photon Lab · OpenDGBL-Kit Reference Micro-Game (v0.3.0)</h1>
+      <h1>Photon Lab · OpenDGBL-Kit Reference Micro-Game (v0.4.0)</h1>
       <span>Zero-backend 3-arm science inquiry experiment (IndexedDB: <code>opendgbl_kit_v1</code>)</span>
     </div>
     <div class="meta-strip">

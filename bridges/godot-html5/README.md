@@ -1,10 +1,10 @@
-# Godot 4 HTML5 Bridge for OpenDGBL-Kit (v0.3.0)
+# Godot 4 HTML5 Bridge for OpenDGBL-Kit (v0.4.0)
 
 Lightweight `JavaScriptBridge` adapter that connects Godot 4.x Web (HTML5) educational games to `OpenDGBL-Kit` (`@opendgbl/core`, `@opendgbl/scaffold`, `@opendgbl/exporters`) with zero backend required.
 
 ## Files
 - `OpenDGBLBridge.gd` — Godot 4 Autoload singleton wrapping `JavaScriptBridge`. Safely falls back to mock preview signals when running inside the Desktop Editor (`!OS.has_feature("web")`).
-- `opendgbl-host.js` — Browser ESM glue script mounting `window.OpenDGBL` over browser IndexedDB (`opendgbl_kit_v1` with automatic runtime failover), offline balanced rosters, multi-turn 3-arm scaffolding with budget/cooldown caps and bilingual anti-bypass spoiler guardrails, plus PII-scrubbed anonymized bundle & OpenGameData `.tsv` downloads.
+- `opendgbl-host.js` — Browser ESM glue script mounting `window.OpenDGBL` over browser IndexedDB (`opendgbl_kit_v1` with automatic runtime failover), Web Crypto SHA-256 pseudonymization (`pseudonymization: 'sha256'`), browser lifecycle auto-flush (`attachBrowserLifecycleHandlers()` + `createLocalStorageSyncStateStore()`), offline balanced rosters, multi-turn 3-arm scaffolding with budget/cooldown caps and bilingual anti-bypass spoiler guardrails, plus PII-scrubbed anonymized bundle & OpenGameData `.tsv` downloads.
 
 ## Setup (3 Steps)
 
@@ -20,6 +20,7 @@ const roster = parseRosterCSV('code,arm\nP01,control\nP02,static_hint\nP03,llm_a
 mountOpenDGBLGodotHost({
   studyId: 'my-godot-rct-2026',
   subjectSalt: 'private-classroom-salt-2026', // Never reuse public studyId in real studies
+  pseudonymization: 'sha256', // Web Crypto SHA-256 subject pseudonyms (default in v0.4.0)
   gameId: 'herbs-and-prescriptions',
   gameVersion: '1.0.0',
   arms: ['control', 'static_hint', 'llm_adaptive'],

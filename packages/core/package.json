@@ -1,6 +1,6 @@
 {
   "name": "@opendgbl/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Unified timeline event logger, condition router, local-first storage, pseudonymization, and PII redaction for DGBL experiments.",
   "license": "MIT",
   "author": "Minkai Wang <https://orcid.org/0009-0003-9591-1076>",

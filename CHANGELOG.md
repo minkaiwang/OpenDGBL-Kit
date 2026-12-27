@@ -3,6 +3,35 @@
 All notable changes to **OpenDGBL-Kit** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-27
+
+Production-classroom resilience, longitudinal/delayed retention RCT support, and cross-engine Unity WebGL expansion release (zero external runtime dependencies preserved across all three core packages and `SCHEMA_VERSION = '0.1.0'` backward-compatible).
+
+### Added
+- **Durable Offline Sync Queue & Browser Lifecycle Flush (M9)**:
+  - `SyncStateStore` interface, `createMemorySyncStateStore()`, and safe-degrading `createLocalStorageSyncStateStore(keyPrefix?)` persisting acknowledged `eventId` sync watermarks across reloads.
+  - `OfflineSyncQueue.rehydratePendingFromStorage(storage, studyId)` (idempotent reload recovery), serialized in-flight flush guard, and capped exponential-backoff retries (`syncMaxRetries`, `syncRetryBaseDelayMs`, injectable `syncSleepFn`).
+  - `OpenDGBLClient.rehydrateSyncQueue()` and `OpenDGBLClient.attachBrowserLifecycleHandlers(target?)` flushing cleanly on `pagehide`, hidden `visibilitychange`, and `online` transitions with idempotent `detach()`.
+- **First-Class Web Crypto SHA-256 Client Pseudonymization (M9)**:
+  - `StudyConfig.pseudonymization?: 'fnv1a' | 'sha256'` (default `'fnv1a'` for backward compatibility), wiring `pseudonymizeSubjectSha256` (`subj_<16-hex>`) directly into `startSession()`, adding `assignArmAsync()`, and recording `pseudonymizationAlgorithm` in `session_start.payload`.
+- **Longitudinal / Delayed Post-Test Support, Subject-Level SPSS Merge & Integrity Manifest (M9)**:
+  - Extended `SurveyPhase` with `'delayed'`; added `granularity: 'subject'` in `exportSPSSWideCSV` merging multi-day sessions per subject (`session_count`, `session_ids`, summed metrics, unioned `levels_completed`, weighted rates/latency, chronologically merged `pre_*`/`mid_*`/`post_*`/`delayed_*`, and automatic `gain_*`, `retention_gain_*`, `retention_change_*`).
+  - Upgraded `auditDatasetIntegrity` with `hasDelayedSurvey` in `ArmAttritionMetrics` and cross-session `subjectArmConflictCount` (`severity: 'error'`, `code: 'subject_arm_conflict'`).
+  - Attached compact machine-readable `integritySummary` to `AnonymizedBundleManifest` (forwarding `codingMap` from export options so mapped codebooks are audited accurately).
+- **Production-Hardened `OpenAICompatibleProvider` (M9)**:
+  - Added capped exponential-backoff retries (`maxRetries: 2`, `retryBaseDelayMs: 300`) for transient HTTP `429`/`500`/`502`/`503`/`504` (honoring `Retry-After`) and network `TypeError` failures with zero retries on 4xx client errors and immediate `AbortSignal` exit.
+  - Added structured array-part `choices[0].message.content` parsing and `stripReasoningTags(text)` (`stripReasoningTags: true` default) stripping closed `<think>`/`<reasoning>` blocks as well as unclosed leading/trailing reasoning tags safely.
+- **Zero-Dependency Unity WebGL Bridge & Godot Host Sync (M10)**:
+  - New `bridges/unity-webgl/` (`Plugins/WebGL/OpenDGBLBridge.jslib`, `Scripts/OpenDGBLBridge.cs`, `opendgbl-unity-host.js`, `README.md`) with 1-to-1 symbol parity, Editor preview fallback, SHA-256 pseudonymization, `'delayed'` survey phase, lifecycle flush, and unlinkable bundle / OpenGameData `.tsv` downloads.
+  - Synced `bridges/godot-html5/opendgbl-host.js` & `README.md` with `pseudonymization: 'sha256'`, `syncStateStore`, and `attachBrowserLifecycleHandlers()`.
+- **Longitudinal Inspector Workbench & Photon Lab SHA-256 Upgrade (M10)**:
+  - `apps/inspector`: Added SPSS `Session-Level` vs `Subject-Level Longitudinal` granularity selector (`opendgbl_spss_subject_longitudinal.csv`), 1-click `"Include Day-14 Delayed Follow-up"` longitudinal demo checkbox, `Delayed` attrition column + `subjectArmConflictCount` indicator, and **Download Integrity Report (`.md` / `.json`)** buttons (`renderIntegrityAuditMarkdown`).
+  - `examples/microgame-demo`: Enabled `pseudonymization: 'sha256'` (`subj_<16-hex>`) and clean `attachBrowserLifecycleHandlers()` / `detach()` lifecycle wiring.
+- **Python & R Analysis Pack Sync & v0.4.0 Release Packaging (M10)**:
+  - `analysis/python/run_analysis.py`: Added Lag-2 consecutive-duplicate-collapsed LSA analysis, Pearson $\chi^2$ arm-balance check (`scipy.stats.chisquare`), and optional `manifest.integritySummary` readout (preserving `0.000000` max $|\Delta z|$ Lag-1 parity vs SDK).
+  - `analysis/r/{ancova_fidelity,lsa_ena_analysis}.R`: Added optional `delayed_*` / `retention_gain_*` longitudinal retention ANCOVA detection, Pearson $\chi^2$ balance check, and reusable `compute_lag_z(df_sub, lag_k, collapse_duplicates)`.
+  - Bumped release manifests, `CITATION.cff`, `site/index.html`, single-file browser IIFE (`OPENDGBL_KIT_VERSION = '0.4.0'`, `93.6 kB` min / `30.8 kB` gzipped), `ai/{llms.txt,skill/SKILL.md}`, `README.md`, and `docs/PAPER_BLUEPRINT.md`, verified end-to-end with a real headless Chrome (`channel: 'chrome'`) same-origin `dist-site/` E2E smoke test.
+
 ## [0.3.0] - 2026-12-27
 
 Flagship architecture and browser workbench release adding two-tier hybrid spoiler guardrails, mid-session IndexedDB failover, automated RCT data-integrity auditing, multi-lag LSA & TypeScript ENA co-occurrence parity, native SVG ENA contrast visualizations, and full Demo/Inspector/Godot v0.3.0 parity (zero external runtime dependencies preserved across all three core packages).

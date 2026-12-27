@@ -25,15 +25,25 @@ cat("OpenDGBL-Kit R LSA + rENA Pipeline — SYNTHETIC BENCHMARK DATASET\n")
 cat("======================================================================\n\n")
 
 # ------------------------------------------------------------------------------
-# Part A: Per-Arm Lag-1 LSA Transition Matrix & Bakeman-Quera Adjusted Residuals
+# Part A: Multi-Lag LSA (Lag-k & Optional Consecutive Duplicate Collapse)
 # ------------------------------------------------------------------------------
 lsa_df <- read_csv(file.path(dataset_dir, "lsa_sequence.csv"), show_col_types = FALSE)
 
-compute_lag1_z <- function(df_sub) {
-  pairs_df <- df_sub |>
+compute_lag_z <- function(df_sub, lag_k = 1L, collapse_duplicates = FALSE) {
+  lag_int <- as.integer(lag_k)
+  stopifnot(lag_int >= 1L)
+
+  ordered_df <- df_sub |>
     arrange(subject_id, seq_index) |>
-    group_by(subject_id) |>
-    mutate(target = lead(code)) |>
+    group_by(subject_id)
+
+  if (isTRUE(collapse_duplicates)) {
+    ordered_df <- ordered_df |>
+      filter(row_number() == 1L | code != lag(code, n = 1L))
+  }
+
+  pairs_df <- ordered_df |>
+    mutate(target = lead(code, n = lag_int)) |>
     ungroup() |>
     filter(!is.na(target)) |>
     rename(given = code)
@@ -55,6 +65,8 @@ compute_lag1_z <- function(df_sub) {
       denom <- sqrt(exp_val * (1 - p_r) * (1 - p_c))
       z_val <- if (!is.na(denom) && denom > 1e-12) (obs - exp_val) / denom else 0
       res_list[[idx]] <- tibble(
+        lag = lag_int,
+        collapsed = isTRUE(collapse_duplicates),
         given = g,
         target = t,
         observed = obs,
@@ -68,16 +80,25 @@ compute_lag1_z <- function(df_sub) {
   bind_rows(res_list) |> arrange(desc(abs(z_score)))
 }
 
-lsa_overall <- compute_lag1_z(lsa_df)
+compute_lag1_z <- function(df_sub) {
+  compute_lag_z(df_sub, lag_k = 1L, collapse_duplicates = FALSE)
+}
+
+lsa_overall <- compute_lag_z(lsa_df, lag_k = 1L, collapse_duplicates = FALSE)
 cat("--- Top 10 Overall Lag-1 LSA Transitions (Bakeman-Quera z) ---\n")
 print(head(lsa_overall, 10))
 write_csv(lsa_overall, file.path(output_dir, "r_lsa_overall_zscores.csv"))
+
+lsa_lag2_collapsed <- compute_lag_z(lsa_df, lag_k = 2L, collapse_duplicates = TRUE)
+cat("\n--- Top 10 Overall Lag-2 LSA Transitions (Consecutive Duplicates Collapsed) ---\n")
+print(head(lsa_lag2_collapsed, 10))
+write_csv(lsa_lag2_collapsed, file.path(output_dir, "r_lsa_lag2_collapsed_zscores.csv"))
 
 lsa_by_arm <- lsa_df |>
   group_split(arm) |>
   lapply(function(grp) {
     arm_name <- unique(grp$arm)[1]
-    compute_lag1_z(grp) |> mutate(arm = arm_name, .before = 1)
+    compute_lag_z(grp, lag_k = 1L, collapse_duplicates = FALSE) |> mutate(arm = arm_name, .before = 1)
   }) |>
   bind_rows()
 

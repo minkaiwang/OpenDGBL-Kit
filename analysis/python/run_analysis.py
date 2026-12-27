@@ -35,7 +35,7 @@ import statsmodels.api as sm
 import statsmodels.formula.api as smf
 
 ARMS_ORDERED = ["control", "static_hint", "llm_adaptive"]
-SUBJ_RE = re.compile(r"^subj_[0-9a-f]{12}$")
+SUBJ_RE = re.compile(r"^subj_[0-9a-f]{12,64}$")
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
 XAPI_SG_PROFILE_IRI = "https://w3id.org/xapi/seriousgames/v1.0"
 
@@ -230,8 +230,15 @@ def compute_descriptives(df: pd.DataFrame) -> dict[str, dict[str, dict[str, floa
     return out
 
 
-def compute_lsa_bakeman_quera(lsa_df: pd.DataFrame, codes: list[str]) -> dict[str, Any]:
-    """Computes Lag-1 transition counts, expected frequencies, and Haberman/Bakeman-Quera z-scores."""
+def compute_lsa_bakeman_quera(
+    lsa_df: pd.DataFrame,
+    codes: list[str],
+    lag: int = 1,
+    collapse_duplicates: bool = False,
+) -> dict[str, Any]:
+    """Computes Lag-k transition counts, expected frequencies, and Haberman/Bakeman-Quera z-scores."""
+    if lag < 1:
+        raise ValueError(f"LSA lag must be >= 1; got {lag}")
     counts: dict[str, dict[str, int]] = {r: {c: 0 for c in codes} for r in codes}
     row_totals: dict[str, int] = {r: 0 for r in codes}
     col_totals: dict[str, int] = {c: 0 for c in codes}
@@ -239,8 +246,10 @@ def compute_lsa_bakeman_quera(lsa_df: pd.DataFrame, codes: list[str]) -> dict[st
 
     for _, grp in lsa_df.sort_values(["subject_id", "seq_index"]).groupby("subject_id", sort=False):
         seq = grp["code"].tolist()
-        for i in range(len(seq) - 1):
-            g, t = seq[i], seq[i + 1]
+        if collapse_duplicates:
+            seq = [c for idx, c in enumerate(seq) if idx == 0 or c != seq[idx - 1]]
+        for i in range(len(seq) - lag):
+            g, t = seq[i], seq[i + lag]
             if g in counts and t in counts[g]:
                 counts[g][t] += 1
                 row_totals[g] += 1
@@ -276,6 +285,8 @@ def compute_lsa_bakeman_quera(lsa_df: pd.DataFrame, codes: list[str]) -> dict[st
 
     sig_cells.sort(key=lambda item: abs(item["z_score"]), reverse=True)
     return {
+        "lag": lag,
+        "collapse_duplicates": collapse_duplicates,
         "codes": codes,
         "total_transitions": total,
         "counts": counts,
@@ -513,8 +524,9 @@ def render_markdown_report(metrics: dict[str, Any]) -> str:
         "",
         "> **SYNTHETIC BENCHMARK NOTICE**: All results below were computed from `datasets/sample-v0.1`, a 100% synthetic benchmark dataset generated via OpenDGBL-Kit simulation (`seed = 20260301`, $N = 90$). These outputs validate statistical and behavioral pipeline reproducibility and do **not** represent empirical human-subject findings.",
         "",
-        "## 1. Dataset & Manifest Parity",
+        "## 1. Dataset, Manifest Parity & RCT Arm Balance",
         f"- **Sessions**: {m['session_count']} (`control`: {m['arm_counts']['control']}, `static_hint`: {m['arm_counts']['static_hint']}, `llm_adaptive`: {m['arm_counts']['llm_adaptive']})",
+        f"- **Arm Balance Uniformity (Pearson $\\chi^2$)**: $\\chi^2({m['arm_balance_df']}) = {m['arm_balance_chi2']:.4f}$, $p = {m['arm_balance_p']:.4f}$ (`balanced = {m['arm_balance_ok']}`)",
         f"- **Timeline Events**: {m['event_count']} (manifest matches SPSS/OGD/xAPI: `{m['all_counts_aligned']}`)",
         f"- **Privacy Audit**: {m['pii_redactions']} synthetic PII instances scrubbed, {m['raw_responses_stripped']} `rawResponse` fields stripped, `0` PII remaining.",
         "",
@@ -598,6 +610,26 @@ def render_markdown_report(metrics: dict[str, Any]) -> str:
                 f"| `{arm}` | `{cell['given']} -> {cell['target']}` | {cell['observed']} | {cell['expected']:.2f} | +{cell['z_score']:.2f} |"
             )
 
+    lag2 = lsa["lag2_collapsed"]
+    lines.extend(
+        [
+            "",
+            f"### Lag-2 Sequential Analysis (Consecutive Duplicates Collapsed)",
+            f"- **Overall Lag-2 Transitions (Collapsed)**: `{lag2['overall']['total_transitions']}` (significant $|z| \\ge 1.96$: `{len(lag2['overall']['significant_transitions'])}`).",
+            "",
+            "| Arm | Top Lag-2 Collapsed Transition ($z \\ge 1.96$) | Observed | Expected | $z$ |",
+            "| :--- | :--- | :---: | :---: | :---: |",
+        ]
+    )
+    for arm in ARMS_ORDERED:
+        positives_l2 = [
+            c for c in lag2["by_arm"][arm]["significant_transitions"] if c["z_score"] >= 1.96
+        ]
+        for cell in positives_l2[:2]:
+            lines.append(
+                f"| `{arm}` | `{cell['given']} -> {cell['target']}` | {cell['observed']} | {cell['expected']:.2f} | +{cell['z_score']:.2f} |"
+            )
+
     lines.extend(
         [
             "",
@@ -645,7 +677,7 @@ def main() -> None:
     lsa_df = pd.read_csv(dataset_dir / "lsa_sequence.csv")
     ena_df = pd.read_csv(dataset_dir / "ena_stanza.csv")
 
-    # 1. Manifest parity
+    # 1. Manifest parity & Pearson chi-square arm balance check
     interop = validate_interop_files(dataset_dir, int(manifest["eventCount"]))
     all_aligned = (
         len(spss_df) == int(manifest["sessionCount"])
@@ -653,6 +685,13 @@ def main() -> None:
         and interop["opengamedata_tsv"]["matches_manifest_event_count"]
         and interop["xapi_sg_json"]["matches_manifest_event_count"]
     )
+    arm_obs = [int(manifest["armCounts"].get(arm, 0)) for arm in ARMS_ORDERED]
+    chi2_res = stats.chisquare(arm_obs)
+    arm_balance_chi2 = round4(float(chi2_res.statistic))
+    arm_balance_df = max(1, len(arm_obs) - 1)
+    arm_balance_p = round4(float(chi2_res.pvalue))
+    arm_balance_ok = bool(arm_balance_p >= 0.05)
+    manifest_integrity_summary = manifest.get("integritySummary")
 
     # 2. Descriptives & ANCOVA
     descriptives = compute_descriptives(spss_df)
@@ -690,11 +729,20 @@ def main() -> None:
         "by_arm": fid_manifest["byArm"],
     }
 
-    # 4. LSA & SDK cross-check
+    # 4. LSA (Lag-1 SDK cross-check + Lag-2 consecutive-duplicate collapsed)
     all_codes = sorted(lsa_df["code"].dropna().unique().tolist())
-    lsa_overall = compute_lsa_bakeman_quera(lsa_df, all_codes)
+    lsa_overall = compute_lsa_bakeman_quera(lsa_df, all_codes, lag=1, collapse_duplicates=False)
     lsa_by_arm = {
-        arm: compute_lsa_bakeman_quera(lsa_df[lsa_df["arm"] == arm], all_codes)
+        arm: compute_lsa_bakeman_quera(
+            lsa_df[lsa_df["arm"] == arm], all_codes, lag=1, collapse_duplicates=False
+        )
+        for arm in ARMS_ORDERED
+    }
+    lsa_lag2_overall = compute_lsa_bakeman_quera(lsa_df, all_codes, lag=2, collapse_duplicates=True)
+    lsa_lag2_by_arm = {
+        arm: compute_lsa_bakeman_quera(
+            lsa_df[lsa_df["arm"] == arm], all_codes, lag=2, collapse_duplicates=True
+        )
         for arm in ARMS_ORDERED
     }
     sdk_tm = bundle["exports"]["lsa"]["transitionMatrix"]
@@ -718,6 +766,21 @@ def main() -> None:
             }
             for arm in ARMS_ORDERED
         },
+        "lag2_collapsed": {
+            "lag": 2,
+            "collapse_duplicates": True,
+            "overall": {
+                "total_transitions": lsa_lag2_overall["total_transitions"],
+                "significant_transitions": lsa_lag2_overall["significant_transitions"][:15],
+            },
+            "by_arm": {
+                arm: {
+                    "total_transitions": lsa_lag2_by_arm[arm]["total_transitions"],
+                    "significant_transitions": lsa_lag2_by_arm[arm]["significant_transitions"][:10],
+                }
+                for arm in ARMS_ORDERED
+            },
+        },
         "sdk_cross_check": {
             "total_transitions_match": lsa_overall["total_transitions"]
             == int(sdk_tm["totalTransitions"]),
@@ -736,6 +799,11 @@ def main() -> None:
             "session_count": manifest["sessionCount"],
             "event_count": manifest["eventCount"],
             "arm_counts": manifest["armCounts"],
+            "arm_balance_chi2": arm_balance_chi2,
+            "arm_balance_df": arm_balance_df,
+            "arm_balance_p": arm_balance_p,
+            "arm_balance_ok": arm_balance_ok,
+            "manifest_integrity_summary": manifest_integrity_summary,
             "pii_redactions": manifest["piiRedactionCount"],
             "raw_responses_stripped": manifest["rawResponsesStripped"],
             "all_counts_aligned": all_aligned,
@@ -776,7 +844,10 @@ def main() -> None:
                 "output_report": str(output_dir / "summary_report.md"),
                 "ancova_F": ancova_knowledge["arm_effect"]["F"],
                 "ancova_partial_eta_sq": ancova_knowledge["arm_effect"]["partial_eta_sq"],
+                "arm_balance_chi2": arm_balance_chi2,
+                "arm_balance_p": arm_balance_p,
                 "lsa_max_abs_z_diff_vs_sdk": lsa_analysis["sdk_cross_check"]["max_abs_z_diff"],
+                "lsa_lag2_collapsed_transitions": lsa_lag2_overall["total_transitions"],
                 "ogd_valid": interop["opengamedata_jsonl"]["valid"],
                 "ogd_tsv_valid": interop["opengamedata_tsv"]["valid"],
                 "xapi_valid": interop["xapi_sg_json"]["valid"],

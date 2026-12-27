@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.4.0 Milestone M9 Accepted → M10 Unity WebGL, Longitudinal Inspector & Analysis Sync Dispatched`
-- **Current Main Branch / Baseline**: `main` (M9 accepted & hardened; M10 Dev Window #10 ready)
+- **Current Phase**: `v0.4.0 Milestone M10 Completed (Pending Master Control Final v0.4.0 Acceptance)`
+- **Current Main Branch / Baseline**: `main` (M10 Dev Window #10 complete on top of `bcab266`; ready for Master Control acceptance)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -26,11 +26,11 @@
 | **M7** | v0.3.0 Hybrid Two-Tier Guardrails, RCT Integrity Auditor, LSA Lag-k/Collapse, TS ENA Matrix & IDB Runtime Failover | `packages/{core,scaffold,exporters}/**`, `benchmarks/**` | **Done** | Ordinal-context FP fix (`第6步`/`Step 6`); async `Guardrail` + `createSemanticJudgeGuardrail` Tier-2 hybrid architecture; `auditDatasetIntegrity(sessions)` (seq/time monotonicity, differential attrition, $\chi^2$ arm balance, contamination, uncoded rate, PII check); LSA `lag` + `collapseConsecutiveDuplicates`; TS `computeENAAdjacencyMatrix` matching Python/rENA $W=4$; IDB mid-session `QuotaExceededError` graceful failover; updated 120-case Tier-1 vs Hybrid benchmark report. |
 | **M8** | v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke | `examples/microgame-demo/**`, `apps/inspector/**`, `bridges/godot-html5/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Fix dead `parameter_adjust` (`MANIPULATE`) logging + add multi-turn chat history, budget/cooldown HUD, offline roster entry code & same-origin Inspector link in `microgame-demo`; add ENA Network Contrast (pure SVG) + RCT Data Quality & Attrition tabs in `apps/inspector`; sync `bridges/godot-html5` to v0.3.0; real Chrome same-origin `dist-site` E2E verification. |
 | **M9** | v0.4.0 Durable Offline Sync, SHA-256 Client Pseudonymization, Longitudinal/Delayed RCT & Production LLM Hardening | `packages/{core,scaffold,exporters}/**` | **Done** | Persisted ack-watermark `OfflineSyncQueue` + exponential backoff + `rehydratePendingFromStorage` + `attachBrowserLifecycleHandlers()`; `StudyConfig.pseudonymization: 'sha256' \| 'fnv1a'` + `assignArmAsync`; `SurveyPhase` `'delayed'` + SPSS `granularity: 'subject'` longitudinal merge (`retention_gain_*`/`retention_change_*`); `subject_arm_conflict` check + `manifest.integritySummary`; `OpenAICompatibleProvider` 429/5xx retry + array content + `<think>`/`<reasoning>` stripping. |
-| **M10** | v0.4.0 Unity WebGL Bridge, Longitudinal Inspector Workbench, Analysis Sync & Chrome E2E | `bridges/unity-webgl/**`, `apps/inspector/**`, `examples/microgame-demo/**`, `analysis/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Ready (Next)** | Zero-dep Unity WebGL bridge (`.jslib` + `OpenDGBLBridge.cs` + `opendgbl-unity-host.js`); Inspector SPSS Session vs Subject longitudinal export + Integrity Audit Report (`.json`/`.md`) export; Demo SHA-256 + lifecycle hook; Python/R Lag-2/collapse & integrity sync; v0.4.0 IIFE + real Chrome same-origin E2E. |
+| **M10** | v0.4.0 Unity WebGL Bridge, Longitudinal Inspector Workbench, Analysis Sync & Chrome E2E | `bridges/unity-webgl/**`, `apps/inspector/**`, `examples/microgame-demo/**`, `analysis/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done (Pending Acceptance)** | Zero-dep Unity WebGL bridge (`.jslib` + `OpenDGBLBridge.cs` + `opendgbl-unity-host.js`); Inspector SPSS Session vs Subject longitudinal export + Integrity Audit Report (`.json`/`.md`) export; Demo SHA-256 + lifecycle hook; Python/R Lag-2/collapse & integrity sync; v0.4.0 IIFE + real Chrome same-origin E2E. |
 
 ---
 
-## Active Assignment (Current: M10 Dev Window #10)
+## Active Assignment (Completed: M10 Dev Window #10 — Pending Master Control Acceptance)
 
 - **Assigned Milestone**: `M10 — v0.4.0 Unity WebGL Bridge, Longitudinal Inspector Workbench, Analysis Sync & Chrome E2E`
 - **Allowed Write Scope**:
@@ -310,3 +310,29 @@
   1. `packages/exporters/src/bundle.ts` (+ `tests/m9-longitudinal-integrity.test.ts`): Forwarded `options?.lsaOptions?.codingMap ?? options?.enaOptions?.codingMap` into `auditDatasetIntegrity` inside `exportAnonymizedBundle` so bundles relying on `codingMap` are not falsely flagged with `uncodedEventRate > 0` in `manifest.integritySummary`.
   2. `packages/scaffold/src/providers.ts` (+ `tests/m9-provider-hardening.test.ts`): Hardened `stripReasoningTags` to also strip unclosed trailing `<think>`/`<reasoning>` tails (e.g., `max_tokens` truncation mid-thought after a leading Socratic hint) without affecting benign text.
 - **Next**: Dispatch Dev Window #10 for **M10** (`bridges/unity-webgl`, Inspector longitudinal SPSS & Integrity report export, Demo SHA-256 + lifecycle hook, Python/R Lag-2/collapse & integrity sync, `v0.4.0` IIFE/site/docs, and real Chrome same-origin E2E).
+
+### [2026-12-27] M10 · Dev Window #10
+- **Baseline**: `main` @ `bcab266` (strictly scoped to M10 write scope; zero edits to `packages/*/src/**`, `datasets/sample-v0.1/**`, or `benchmarks/guardrail-cases.ts`; zero external runtime/charting/UI deps; `SCHEMA_VERSION = '0.1.0'` preserved).
+- **5 Deliverables Completed**:
+  1. **Zero-Dependency Unity WebGL Bridge & Godot Host Sync** (`bridges/unity-webgl/{Plugins/WebGL/OpenDGBLBridge.jslib,Scripts/OpenDGBLBridge.cs,opendgbl-unity-host.js,README.md}`, `bridges/godot-html5/{opendgbl-host.js,README.md}`):
+     - Built full 3-layer Unity WebGL bridge (10 `OpenDGBL_*` symbols with verified 1-to-1 `.jslib` ↔ `.cs` ↔ `opendgbl-unity-host.js` parity, `SendMessage` callbacks, safe Unity Editor/Desktop fallback, SHA-256 default, `'delayed'` survey phase, lifecycle flush, `rePseudonymize` bundle download, and 12-col OpenGameData `.tsv` download).
+     - Synced `bridges/godot-html5/opendgbl-host.js` & `README.md` with `pseudonymization: 'sha256'`, `syncStateStore`, `rehydrateSyncQueue()`, and `attachBrowserLifecycleHandlers()`.
+  2. **`apps/inspector` Longitudinal Workbench & Integrity Report Export** (`apps/inspector/src/{demo-data,views,main}.ts`, `styles.css`, `tests/inspector.test.ts`):
+     - Added SPSS granularity selector (`Session-Level` vs `Subject-Level Longitudinal` downloading `opendgbl_spss_subject_longitudinal.csv` with `session_count`, `delayed_*`, `retention_gain_*`, `retention_change_*`).
+     - Added optional `{ includeDelayedFollowUp?: boolean }` in `generateClassroomDemoSessions` + `"Include Day-14 Delayed Follow-up"` checkbox generating 30 two-wave longitudinal sessions across 15 learners (100% backward-compatible with existing 2-arg call).
+     - Added `Delayed` survey column (`hasDelayedSurvey`) to WWC attrition table, `armConflicts` (`subjectArmConflictCount`) to Fidelity & Privacy Gate card, `renderIntegrityAuditMarkdown(report)`, and **Download Integrity Report (`.md` / `.json`)** buttons.
+  3. **`examples/microgame-demo` SHA-256 & Browser Lifecycle Flush** (`examples/microgame-demo/src/{main,puzzles}.ts`):
+     - Enabled `pseudonymization: 'sha256'` (`subj_<16-hex>`) in `createClient()` and wired `client.attachBrowserLifecycleHandlers()` with clean `detachLifecycle?.()` teardown on every client re-creation.
+  4. **Python & R Analysis Pack Sync** (`analysis/python/{run_analysis.py,outputs/*}`, `analysis/r/{ancova_fidelity.R,lsa_ena_analysis.R}`):
+     - Generalized Python LSA to support configurable `lag` and `collapse_duplicates` (added Lag-2 consecutive-duplicate-collapsed LSA: `2,472` transitions while preserving exact `0.0` max `|Δz|` parity vs SDK Lag-1), added Pearson $\chi^2$ arm-balance check (`scipy.stats.chisquare`: `χ² = 0.0, p = 1.0`), and safe optional `manifest.get("integritySummary")`.
+     - Synced R scripts with optional `delayed_*`/`retention_gain_*` longitudinal retention ANCOVA, Pearson `chisq.test`, and reusable `compute_lag_z(df_sub, lag_k, collapse_duplicates)`.
+  5. **Single-File Browser IIFE, Same-Origin Site, `v0.4.0` Manifests/Docs & Real Chrome E2E**:
+     - Bumped `0.3.0` → `0.4.0` across `scripts/browser-entry.ts` (`OPENDGBL_KIT_VERSION = '0.4.0'`), root `package.json`, `packages/{core,scaffold,exporters}/package.json`, `CITATION.cff`, `site/index.html`, `ai/{llms.txt,skill/SKILL.md}`, `README.md`, `CHANGELOG.md`, and `docs/PAPER_BLUEPRINT.md`.
+     - Real headless Chrome (`channel: 'chrome'`) same-origin `dist-site/` E2E smoke test PASSED: landing `v0.4.0` badge, `/demo/` SHA-256 subject ID (`subj_7adaace3efa85c7b`), `parameter_adjust`/`MANIPULATE` logging, same-origin `../inspector/` IndexedDB session load, Day-14 longitudinal classroom demo (`31` sessions → `16` Subject-Level SPSS CSV rows with `retention_gain_*`), RCT Integrity tab (`15` delayed surveys, `armConflicts=0`, real `.md` & `.json` downloads), ENA SVG (`18 circles, 43 lines`), **0 `console.error`**, **0 `pageerror`**; browser & server closed cleanly and scratch script removed.
+- **Verified**:
+  - `pnpm -r typecheck && pnpm -r test && pnpm -r build`: 6/6 packages 0 TS errors, **16 test files / 69/69 tests passed** (+1 new M10 longitudinal/integrity Inspector test; 0 regressions), clean ESM/CJS/DTS & Vite builds (`microgame-demo` `128.21 kB` / `40.68 kB` gzip; `inspector` `135.31 kB` / `41.25 kB` gzip).
+  - `pnpm run build:browser && pnpm run build:site`: `dist-browser/opendgbl-kit.global.js` (`195.53 kB`), `opendgbl-kit.global.min.js` (**`93.63 kB` min / `30.80 kB` gzipped**); clean Node `vm` sandbox confirmed `OPENDGBL_KIT_VERSION === '0.4.0'` and all M9 exports present (`missingIife: []`).
+  - `D:\PYTHON313\python.exe analysis/python/run_analysis.py`: exited `0` (`ancova_F = 88.6054`, `partial_eta_sq = 0.6733`, `arm_balance_chi2 = 0.0`, `p = 1.0`, `lsa_max_abs_z_diff_vs_sdk = 0.0`, `lsa_lag2_collapsed_transitions = 2472`, `ogd/ogd_tsv/xapi valid = true`).
+  - Unity & Godot symbol parity script confirmed `unityJslibCsParity: true` (10 symbols), `missingUnityHost: []`, `missingGodotHost: []`.
+- **Notes**: Local commit only (no remote push or npm publish); R script runtime verification relies on CI `r-syntax-check` job (local Windows host does not have `Rscript` installed; static syntax verified).
+- **Next**: Master Control final acceptance of M10 & `v0.4.0` sign-off.

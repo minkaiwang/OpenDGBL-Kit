@@ -10,6 +10,11 @@
       "llm_adaptive": 30,
       "static_hint": 30
     },
+    "arm_balance_chi2": 0.0,
+    "arm_balance_df": 2,
+    "arm_balance_p": 1.0,
+    "arm_balance_ok": true,
+    "manifest_integrity_summary": null,
     "pii_redactions": 82,
     "raw_responses_stripped": 75,
     "all_counts_aligned": true
@@ -927,6 +932,347 @@
             "z_score": -9.1097
           }
         ]
+      }
+    },
+    "lag2_collapsed": {
+      "lag": 2,
+      "collapse_duplicates": true,
+      "overall": {
+        "total_transitions": 2472,
+        "significant_transitions": [
+          {
+            "given": "MANIPULATE",
+            "target": "ERROR_FEEDBACK",
+            "observed": 446,
+            "expected": 125.7532,
+            "z_score": 37.2267
+          },
+          {
+            "given": "EXPLORE",
+            "target": "HYPOTHESIS_TEST",
+            "observed": 270,
+            "expected": 76.1286,
+            "z_score": 27.7831
+          },
+          {
+            "given": "MANIPULATE",
+            "target": "SOLVE",
+            "observed": 251,
+            "expected": 70.7714,
+            "z_score": 26.6729
+          },
+          {
+            "given": "ERROR_FEEDBACK",
+            "target": "SCAFFOLD_ADOPT",
+            "observed": 128,
+            "expected": 22.835,
+            "z_score": 24.9337
+          },
+          {
+            "given": "HYPOTHESIS_TEST",
+            "target": "EXPLORE",
+            "observed": 180,
+            "expected": 44.199,
+            "z_score": 24.423
+          },
+          {
+            "given": "SOLVE",
+            "target": "MANIPULATE",
+            "observed": 166,
+            "expected": 40.7613,
+            "z_score": 23.3826
+          },
+          {
+            "given": "MANIPULATE",
+            "target": "HYPOTHESIS_TEST",
+            "observed": 0,
+            "expected": 196.5247,
+            "z_score": -19.5235
+          },
+          {
+            "given": "HYPOTHESIS_TEST",
+            "target": "SCAFFOLD_USE",
+            "observed": 116,
+            "expected": 28.4838,
+            "z_score": 19.338
+          },
+          {
+            "given": "SCAFFOLD_USE",
+            "target": "MANIPULATE",
+            "observed": 116,
+            "expected": 28.4838,
+            "z_score": 19.338
+          },
+          {
+            "given": "SCAFFOLD_ADOPT",
+            "target": "HYPOTHESIS_TEST",
+            "observed": 128,
+            "expected": 36.0906,
+            "z_score": 18.541
+          },
+          {
+            "given": "HYPOTHESIS_TEST",
+            "target": "HYPOTHESIS_TEST",
+            "observed": 0,
+            "expected": 171.1485,
+            "z_score": -17.7745
+          },
+          {
+            "given": "MANIPULATE",
+            "target": "MANIPULATE",
+            "observed": 0,
+            "expected": 171.1485,
+            "z_score": -17.7745
+          },
+          {
+            "given": "ERROR_FEEDBACK",
+            "target": "HYPOTHESIS_TEST",
+            "observed": 264,
+            "expected": 124.3434,
+            "z_score": 16.3059
+          },
+          {
+            "given": "HYPOTHESIS_TEST",
+            "target": "ERROR_FEEDBACK",
+            "observed": 0,
+            "expected": 109.5154,
+            "z_score": -13.3084
+          },
+          {
+            "given": "HYPOTHESIS_TEST",
+            "target": "MANIPULATE",
+            "observed": 264,
+            "expected": 149.0489,
+            "z_score": 12.4801
+          }
+        ]
+      },
+      "by_arm": {
+        "control": {
+          "total_transitions": 932,
+          "significant_transitions": [
+            {
+              "given": "MANIPULATE",
+              "target": "ERROR_FEEDBACK",
+              "observed": 211,
+              "expected": 65.4281,
+              "z_score": 24.6342
+            },
+            {
+              "given": "ERROR_FEEDBACK",
+              "target": "HYPOTHESIS_TEST",
+              "observed": 164,
+              "expected": 64.4979,
+              "z_score": 16.9239
+            },
+            {
+              "given": "HYPOTHESIS_TEST",
+              "target": "MANIPULATE",
+              "observed": 164,
+              "expected": 71.9753,
+              "z_score": 15.0215
+            },
+            {
+              "given": "EXPLORE",
+              "target": "HYPOTHESIS_TEST",
+              "observed": 90,
+              "expected": 27.9077,
+              "z_score": 14.8878
+            },
+            {
+              "given": "MANIPULATE",
+              "target": "SOLVE",
+              "observed": 78,
+              "expected": 24.1867,
+              "z_score": 13.762
+            },
+            {
+              "given": "MANIPULATE",
+              "target": "HYPOTHESIS_TEST",
+              "observed": 0,
+              "expected": 89.6148,
+              "z_score": -13.7213
+            },
+            {
+              "given": "HYPOTHESIS_TEST",
+              "target": "EXPLORE",
+              "observed": 60,
+              "expected": 16.6738,
+              "z_score": 12.9087
+            },
+            {
+              "given": "HYPOTHESIS_TEST",
+              "target": "HYPOTHESIS_TEST",
+              "observed": 0,
+              "expected": 80.3122,
+              "z_score": -12.6968
+            },
+            {
+              "given": "MANIPULATE",
+              "target": "MANIPULATE",
+              "observed": 0,
+              "expected": 80.3122,
+              "z_score": -12.6968
+            },
+            {
+              "given": "SOLVE",
+              "target": "MANIPULATE",
+              "observed": 51,
+              "expected": 14.1727,
+              "z_score": 11.8403
+            }
+          ]
+        },
+        "static_hint": {
+          "total_transitions": 802,
+          "significant_transitions": [
+            {
+              "given": "MANIPULATE",
+              "target": "ERROR_FEEDBACK",
+              "observed": 130,
+              "expected": 35.3367,
+              "z_score": 20.387
+            },
+            {
+              "given": "ERROR_FEEDBACK",
+              "target": "SCAFFOLD_ADOPT",
+              "observed": 59,
+              "expected": 9.49,
+              "z_score": 18.2277
+            },
+            {
+              "given": "EXPLORE",
+              "target": "HYPOTHESIS_TEST",
+              "observed": 90,
+              "expected": 24.4638,
+              "z_score": 16.4796
+            },
+            {
+              "given": "MANIPULATE",
+              "target": "SOLVE",
+              "observed": 88,
+              "expected": 23.9202,
+              "z_score": 16.2726
+            },
+            {
+              "given": "HYPOTHESIS_TEST",
+              "target": "EXPLORE",
+              "observed": 60,
+              "expected": 14.0648,
+              "z_score": 14.5535
+            },
+            {
+              "given": "HYPOTHESIS_TEST",
+              "target": "SCAFFOLD_USE",
+              "observed": 59,
+              "expected": 13.8304,
+              "z_score": 14.422
+            },
+            {
+              "given": "SCAFFOLD_USE",
+              "target": "MANIPULATE",
+              "observed": 59,
+              "expected": 13.8304,
+              "z_score": 14.422
+            },
+            {
+              "given": "SOLVE",
+              "target": "MANIPULATE",
+              "observed": 59,
+              "expected": 13.8304,
+              "z_score": 14.422
+            },
+            {
+              "given": "SCAFFOLD_ADOPT",
+              "target": "HYPOTHESIS_TEST",
+              "observed": 59,
+              "expected": 16.0374,
+              "z_score": 13.0616
+            },
+            {
+              "given": "MANIPULATE",
+              "target": "HYPOTHESIS_TEST",
+              "observed": 0,
+              "expected": 59.2569,
+              "z_score": -10.5714
+            }
+          ]
+        },
+        "llm_adaptive": {
+          "total_transitions": 738,
+          "significant_transitions": [
+            {
+              "given": "ERROR_FEEDBACK",
+              "target": "SCAFFOLD_ADOPT",
+              "observed": 69,
+              "expected": 9.7236,
+              "z_score": 21.5411
+            },
+            {
+              "given": "MANIPULATE",
+              "target": "ERROR_FEEDBACK",
+              "observed": 105,
+              "expected": 27.0325,
+              "z_score": 18.7903
+            },
+            {
+              "given": "EXPLORE",
+              "target": "HYPOTHESIS_TEST",
+              "observed": 90,
+              "expected": 23.1707,
+              "z_score": 17.1939
+            },
+            {
+              "given": "MANIPULATE",
+              "target": "SOLVE",
+              "observed": 85,
+              "expected": 21.8835,
+              "z_score": 16.6454
+            },
+            {
+              "given": "HYPOTHESIS_TEST",
+              "target": "EXPLORE",
+              "observed": 60,
+              "expected": 13.0081,
+              "z_score": 15.3601
+            },
+            {
+              "given": "HYPOTHESIS_TEST",
+              "target": "SCAFFOLD_USE",
+              "observed": 57,
+              "expected": 12.3577,
+              "z_score": 14.9381
+            },
+            {
+              "given": "SCAFFOLD_USE",
+              "target": "MANIPULATE",
+              "observed": 57,
+              "expected": 12.3577,
+              "z_score": 14.9381
+            },
+            {
+              "given": "SCAFFOLD_ADOPT",
+              "target": "HYPOTHESIS_TEST",
+              "observed": 69,
+              "expected": 17.7642,
+              "z_score": 14.8168
+            },
+            {
+              "given": "SOLVE",
+              "target": "MANIPULATE",
+              "observed": 56,
+              "expected": 12.1409,
+              "z_score": 14.7956
+            },
+            {
+              "given": "MANIPULATE",
+              "target": "HYPOTHESIS_TEST",
+              "observed": 0,
+              "expected": 48.916,
+              "z_score": -9.4189
+            }
+          ]
+        }
       }
     },
     "sdk_cross_check": {

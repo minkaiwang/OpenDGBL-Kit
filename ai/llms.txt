@@ -1,19 +1,20 @@
-# OpenDGBL-Kit — AI Coding Context (`llms.txt`, v0.3.0)
+# OpenDGBL-Kit — AI Coding Context (`llms.txt`, v0.4.0)
 
-> Local-first browser TypeScript SDK & research export toolkit for AI-era Digital Game-Based Learning (DGBL) experiments. Zero external runtime npm dependencies in core packages (`28.1 kB` gzipped as a single-file browser `<script>` bundle).
+> Local-first browser TypeScript SDK & research export toolkit for AI-era Digital Game-Based Learning (DGBL) experiments. Zero external runtime npm dependencies in core packages (30.8 kB gzipped single-file browser `<script>` bundle; supports Web/HTML5, Godot 4 Web, and Unity WebGL).
 
 ## Packages & Browser Global
-- `@opendgbl/core`: Unified monotonic timeline logger (`OpenDGBLClient`), arm routing (`deterministic_hash` | `random` | `blocked` | offline `roster`), `generateBalancedRoster` / `parseRosterCSV`, local-first persistence (`IndexedDBStorageAdapter` with automatic mid-session `QuotaExceededError`/`AbortError` runtime failover & deduplicated read merging, plus `MemoryStorageAdapter`), offline `SyncTransport` retry queue, salted pseudonymization (`pseudonymizeSubject`, async Web Crypto `pseudonymizeSubjectSha256`), and PII redaction (`redactPII`, `scrubObjectPII`, `detectPII`).
+- `@opendgbl/core`: Unified monotonic timeline logger (`OpenDGBLClient`), first-class Web Crypto SHA-256 subject pseudonymization (`pseudonymization: 'sha256'`, `assignArmAsync()`), arm routing (`deterministic_hash` | `random` | `blocked` | offline `roster`), `generateBalancedRoster` / `parseRosterCSV`, local-first persistence (`IndexedDBStorageAdapter` with automatic mid-session `QuotaExceededError`/`AbortError` runtime failover & deduplicated read merging, plus `MemoryStorageAdapter`), durable offline `OfflineSyncQueue` (`createLocalStorageSyncStateStore()`, `rehydrateSyncQueue()`, `attachBrowserLifecycleHandlers()`, exponential backoff retries), and PII redaction (`redactPII`, `scrubObjectPII`, `detectPII`). `SurveyPhase` supports `'pre' | 'mid' | 'post' | 'delayed'`.
 - `@opendgbl/scaffold`: 3-arm `ScaffoldEngine` (`control` | `static_hint` | `llm_adaptive`) with PII-scrubbed multi-turn dialogue history (`LLMRequest.history`, `getHistory()`), automatic reload state hydration (`hydrateFromStorage()`), budget/cooldown rate limiting (`maxScaffoldsPerLevel`, `maxScaffoldsPerSession`, `cooldownMs`), **two-tier hybrid spoiler guardrails**:
   - **Tier-1 Deterministic (`SyncGuardrail`)**: `createPIIGuardrail`, `createSpoilerGuardrail` (NFKC fullwidth, Markdown, LaTeX, 0–100 EN/ZH number words, plus EN/ZH ordinal-reference exemption for `第6步`/`Step 6`/`Figure 6` with unit-boundary protection), `createLengthAndToneGuardrail`.
   - **Tier-2 Semantic Judge (`AsyncGuardrail`)**: `createSemanticJudgeGuardrail({ provider, policy: 'fail_open' | 'fail_closed', timeoutMs, systemPrompt })` + `runGuardrailPipelineAsync` (invoked only after Tier-1 passes, catching implicit semantic circumlocutions under strict `{ spoiler, reason }` JSON).
-  - `MockLLMProvider` / `OpenAICompatibleProvider`, and `computeFidelitySummary(events)`.
+  - Production-hardened `OpenAICompatibleProvider` (429/5xx + `Retry-After` exponential backoff retries, structured array-part content parsing, automatic `stripReasoningTags` for `<think>`/`<reasoning>` blocks), `MockLLMProvider`, and `computeFidelitySummary(events)`.
 - `@opendgbl/exporters`: Pure functions accepting `SessionRecord[]`:
-  - `exportSPSSWideCSV` (27-col SPSS/R wide with `error_count`, `levels_completed`, `scaffold_adopted_count`, `scaffold_adoption_rate`, `mean_scaffold_latency_ms` & OWASP CSV formula-injection defense)
+  - `exportSPSSWideCSV` (`granularity: 'session' | 'level' | 'subject'`; longitudinal subject merge with `session_count`, `session_ids`, `delayed_*`, `gain_*`, `retention_gain_*`, `retention_change_*`, process metrics & OWASP CSV formula-injection defense)
   - `exportLSASequence` & `computeLagTransitionMatrix` (configurable `lag: 1 | 2 | 3`, `collapseConsecutiveDuplicates`, GSEQ `.sds`, Bakeman–Quera z-scores + structural-zero IPF)
   - `exportENAStanzaCSV` & `computeENAAdjacencyMatrix` (Shaffer–Ruis $W=4$ moving stanza window + L2 unit-sphere normalization, per-arm node strengths & pairwise arm contrasts matching `rENA`/Python)
-  - `auditDatasetIntegrity` & `chiSquareUpperTailPValue` (automated RCT data quality & internal validity audit: timeline monotonicity/timestamps, WWC differential attrition, Pearson χ² arm balance, behavior coding coverage, cross-arm contamination, default-salt & PII checks)
-  - `exportOpenGameDataJSONL`, `exportOpenGameDataTSV` (12-col UW–Madison `ogd-core`), `exportXAPISGStatements` (distinct `requested`/`received`/`interrupted`/`fallback`/`applied` verbs), and `exportAnonymizedBundle` (mandatory PII scrub + `rawResponse` stripping + `rePseudonymizeOnExport: 'none' | 'sequential' | 'ephemeral_hash'`).
+  - `auditDatasetIntegrity` & `chiSquareUpperTailPValue` (automated RCT data quality & internal validity audit: timeline monotonicity/timestamps, WWC differential attrition + `hasDelayedSurvey`, Pearson χ² arm balance, behavior coding coverage, cross-arm & cross-session `subject_arm_conflict`, default-salt & PII checks)
+  - `exportOpenGameDataJSONL`, `exportOpenGameDataTSV` (12-col UW–Madison `ogd-core`), `exportXAPISGStatements` (distinct `requested`/`received`/`interrupted`/`fallback`/`applied` verbs), and `exportAnonymizedBundle` (mandatory PII scrub + `rawResponse` stripping + `manifest.integritySummary` + `rePseudonymizeOnExport: 'none' | 'sequential' | 'ephemeral_hash'`).
+- **Engine Bridges**: `bridges/godot-html5/` (Godot 4 `JavaScriptBridge`) and `bridges/unity-webgl/` (Unity WebGL `.jslib` + `OpenDGBLBridge.cs` + `opendgbl-unity-host.js`).
 - **Zero-Build Single-File Browser Bundle**: `dist-browser/opendgbl-kit.global.min.js` (also copied to `dist-site/opendgbl-kit.global.min.js`) exposes all three packages on `window.OpenDGBLKit`.
 
 ## Option A — Zero-Build Single-HTML-File Integration (`<script>`)
@@ -35,6 +36,7 @@
   const client = OpenDGBLClient.init({
     studyId: 'classroom-2026',
     subjectSalt: 'private-classroom-salt-change-me',
+    pseudonymization: 'sha256',
     gameId: 'my-html-game',
     gameVersion: '1.0.0',
     schemaVersion: SCHEMA_VERSION,
@@ -48,6 +50,7 @@
     },
     storage,
   });
+  const detachLifecycle = client.attachBrowserLifecycleHandlers();
 
   const scaffold = createScaffoldEngine({
     client,
@@ -169,8 +172,10 @@ const ena = computeENAAdjacencyMatrix(bundle.sessions, { includeCategories: ['ga
 ```
 
 ## Non-Negotiable Rules for Coding Agents
-1. **Always set a private `subjectSalt` (never leave default public `studyId`)** and use `rePseudonymizeOnExport: 'sequential'` (or `'ephemeral_hash'`) when exporting public research datasets.
-2. **Use `generateBalancedRoster()` + `StudyConfig.roster`** for offline computer-lab studies so disconnected browsers still achieve exact global arm balance.
+1. **Always set a private `subjectSalt` and `pseudonymization: 'sha256'`** (never leave default public `studyId`) and use `rePseudonymizeOnExport: 'sequential'` (or `'ephemeral_hash'`) when exporting public research datasets.
+2. **Call `client.attachBrowserLifecycleHandlers()` (and `rehydrateSyncQueue()` when using `syncTransport`)** so offline tabs flush cleanly on `pagehide`, `visibilitychange` (hidden), and `online` transitions.
+3. **Use `generateBalancedRoster()` + `StudyConfig.roster`** for offline computer-lab studies so disconnected browsers still achieve exact global arm balance.
+4. **Use `'delayed'` survey phase + `granularity: 'subject'`** for longitudinal retention RCTs (`retention_gain_*`, `retention_change_*`) and verify `subjectArmConflictCount === 0`.
 3. **Debounce slider/continuous `parameter_adjust` (`MANIPULATE`) events** (~250 ms + immediate flush on `change`/submit) and pass `levelId` on all gameplay & scaffold events; use `collapseConsecutiveDuplicates: true` in `exportLSASequence` when needed.
 4. **Always populate `forbiddenAnswers` per level**, mount Tier-1 guardrails before optional Tier-2 `createSemanticJudgeGuardrail`, and configure `maxScaffoldsPerLevel` / `cooldownMs` to prevent hint spamming.
 5. **Run `auditDatasetIntegrity(bundle.sessions)` before sharing** to verify monotonic timelines, WWC attrition, chi-square arm balance, coding coverage, zero cross-arm contamination, and `0 PII remaining`.

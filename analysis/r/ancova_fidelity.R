@@ -34,7 +34,18 @@ spss <- read_csv(file.path(dataset_dir, "spss_wide.csv"), show_col_types = FALSE
   )
 
 manifest <- fromJSON(file.path(dataset_dir, "manifest.json"))
-stopifnot(nrow(spss) == manifest$sessionCount)
+if (!("session_count" %in% names(spss))) {
+  stopifnot(nrow(spss) == manifest$sessionCount)
+}
+
+# Arm balance chi-square uniformity check
+arm_tab <- table(spss$arm)
+arm_chisq <- stats::chisq.test(arm_tab)
+cat("--- RCT Arm Balance Uniformity Check (Pearson Chi-Square) ---\n")
+print(arm_chisq)
+if (!is.null(manifest$integritySummary)) {
+  cat("Manifest integritySummary status:", manifest$integritySummary$overallStatus, "\n\n")
+}
 
 # 2. Arm Descriptive Statistics
 desc_tbl <- spss |>
@@ -132,5 +143,31 @@ stopifnot(sum(fidelity_tbl$fallback_count) == manifest$fidelitySummary$fallbackC
 cat("\n--- Intervention Fidelity Summary by Arm ---\n")
 print(fidelity_tbl)
 write_csv(fidelity_tbl, file.path(output_dir, "r_fidelity_by_arm.csv"))
+
+# 8. Optional Longitudinal Delayed Retention Analysis (when delayed_* / retention_gain_* columns exist)
+delayed_cols <- grep("^delayed_", names(spss), value = TRUE)
+retention_gain_cols <- grep("^retention_gain_", names(spss), value = TRUE)
+if (length(delayed_cols) > 0) {
+  cat("\n--- Longitudinal Delayed Retention Columns Detected ---\n")
+  cat("Delayed columns:", paste(delayed_cols, collapse = ", "), "\n")
+  if ("delayed_knowledge" %in% names(spss) && "pre_knowledge" %in% names(spss)) {
+    delayed_fit <- lm(delayed_knowledge ~ arm + pre_knowledge, data = spss)
+    delayed_ancova <- car::Anova(delayed_fit, type = 2)
+    cat("--- Delayed Retention Type-II ANCOVA: delayed_knowledge ~ arm + pre_knowledge ---\n")
+    print(delayed_ancova)
+  }
+  if (length(retention_gain_cols) > 0) {
+    ret_summary <- spss |>
+      group_by(arm) |>
+      summarise(
+        across(all_of(c(delayed_cols, retention_gain_cols)), ~ mean(.x, na.rm = TRUE)),
+        .groups = "drop"
+      )
+    print(ret_summary)
+    write_csv(ret_summary, file.path(output_dir, "r_delayed_retention_by_arm.csv"))
+  }
+} else {
+  cat("\n(No delayed_* retention columns detected; single-wave RCT mode.)\n")
+}
 
 cat("\nDone. Outputs written to:", normalizePath(output_dir, mustWork = FALSE), "\n")

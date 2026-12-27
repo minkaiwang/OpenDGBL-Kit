@@ -262,15 +262,25 @@ export function renderIntegrityAuditView(report: DatasetIntegrityReport): string
 
   return `<div data-testid="integrity-panel">
     <div class="integrity-header">
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-        <span class="pill ${statusPillClass} status-badge-lg" data-testid="integrity-status-badge">
-          RCT INTEGRITY: ${report.overallStatus.toUpperCase()}
-        </span>
-        <span class="pill mono">Sessions: ${report.timelineChecks.totalSessions}</span>
-        <span class="pill mono">Events: ${report.timelineChecks.totalEvents}</span>
-        <span class="pill ${report.armBalance.balanced ? 'ok' : 'warn'}" data-testid="integrity-chi2">
-          Arm Balance: χ²(${report.armBalance.df}) = ${report.armBalance.chiSquare.toFixed(2)}, p = ${report.armBalance.pValue.toFixed(4)}
-        </span>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <span class="pill ${statusPillClass} status-badge-lg" data-testid="integrity-status-badge">
+            RCT INTEGRITY: ${report.overallStatus.toUpperCase()}
+          </span>
+          <span class="pill mono">Sessions: ${report.timelineChecks.totalSessions}</span>
+          <span class="pill mono">Events: ${report.timelineChecks.totalEvents}</span>
+          <span class="pill ${report.armBalance.balanced ? 'ok' : 'warn'}" data-testid="integrity-chi2">
+            Arm Balance: χ²(${report.armBalance.df}) = ${report.armBalance.chiSquare.toFixed(2)}, p = ${report.armBalance.pValue.toFixed(4)}
+          </span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button class="btn small" id="btn-dl-integrity-md" data-testid="btn-dl-integrity-md" type="button">
+            Download Integrity Report (.md)
+          </button>
+          <button class="btn small" id="btn-dl-integrity-json" data-testid="btn-dl-integrity-json" type="button">
+            Download Integrity Report (.json)
+          </button>
+        </div>
       </div>
     </div>
 
@@ -299,11 +309,11 @@ export function renderIntegrityAuditView(report: DatasetIntegrityReport): string
         </div>
       </div>
 
-      <div class="audit-mini-card">
+      <div class="audit-mini-card" data-testid="integrity-fidelity-gate">
         <div class="label">Fidelity &amp; Privacy Gate</div>
-        <div class="val">${report.fidelityAndPrivacy.protocolDeviationCount === 0 && report.fidelityAndPrivacy.remainingPIIHitCount === 0 ? 'Clean' : 'Action Needed'}</div>
+        <div class="val">${report.fidelityAndPrivacy.protocolDeviationCount === 0 && report.fidelityAndPrivacy.subjectArmConflictCount === 0 && report.fidelityAndPrivacy.remainingPIIHitCount === 0 ? 'Clean' : 'Action Needed'}</div>
         <div class="sub mono">
-          deviations=${report.fidelityAndPrivacy.protocolDeviationCount} · defaultSalt=${report.fidelityAndPrivacy.defaultStudySaltSessionCount} · rawPII=${report.fidelityAndPrivacy.remainingPIIHitCount}
+          deviations=${report.fidelityAndPrivacy.protocolDeviationCount} · armConflicts=${report.fidelityAndPrivacy.subjectArmConflictCount} · defaultSalt=${report.fidelityAndPrivacy.defaultStudySaltSessionCount} · rawPII=${report.fidelityAndPrivacy.remainingPIIHitCount}
         </div>
       </div>
     </div>
@@ -317,6 +327,7 @@ export function renderIntegrityAuditView(report: DatasetIntegrityReport): string
           <th>Completed</th>
           <th>Pre-Survey</th>
           <th>Post-Survey</th>
+          <th>Delayed</th>
           <th>Completion Rate</th>
           <th>Attrition Rate</th>
         </tr>
@@ -332,12 +343,13 @@ export function renderIntegrityAuditView(report: DatasetIntegrityReport): string
                     <td class="mono">${row.completed}</td>
                     <td class="mono">${row.hasPreSurvey}</td>
                     <td class="mono">${row.hasPostSurvey}</td>
+                    <td class="mono">${row.hasDelayedSurvey}</td>
                     <td class="mono">${(row.completionRate * 100).toFixed(1)}%</td>
                     <td class="mono">${(row.attritionRate * 100).toFixed(1)}%</td>
                   </tr>`,
                 )
                 .join('')
-            : '<tr><td colspan="7" style="color:var(--muted);">No arm records loaded.</td></tr>'
+            : '<tr><td colspan="8" style="color:var(--muted);">No arm records loaded.</td></tr>'
         }
       </tbody>
     </table>
@@ -361,4 +373,60 @@ export function renderIntegrityAuditView(report: DatasetIntegrityReport): string
       }
     </div>
   </div>`;
+}
+
+/**
+ * Formats a `DatasetIntegrityReport` as a clean, publication-ready Markdown audit report
+ * for archival in paper supplements or lab QA notebooks.
+ */
+export function renderIntegrityAuditMarkdown(report: DatasetIntegrityReport): string {
+  const severityOrder: Record<'error' | 'warn' | 'info', number> = {
+    error: 0,
+    warn: 1,
+    info: 2,
+  };
+  const sortedIssues = [...report.issues].sort(
+    (a, b) => severityOrder[a.severity] - severityOrder[b.severity],
+  );
+  const armRows = Object.values(report.attritionByArm);
+
+  const lines: string[] = [
+    '# OpenDGBL-Kit RCT Data Quality & Internal Validity Audit Report',
+    '',
+    `- **Overall Status**: **${report.overallStatus.toUpperCase()}**`,
+    `- **Sessions / Events**: ${report.timelineChecks.totalSessions} sessions · ${report.timelineChecks.totalEvents} events`,
+    `- **Arm Balance (Pearson χ²)**: χ²(${report.armBalance.df}) = ${report.armBalance.chiSquare.toFixed(4)}, p = ${report.armBalance.pValue.toFixed(6)} (${report.armBalance.balanced ? 'Balanced' : 'Imbalanced'})`,
+    `- **WWC Attrition**: Overall = ${(report.overallAttritionRate * 100).toFixed(1)}% · Max Differential = ${(report.maxDifferentialAttrition * 100).toFixed(1)}%`,
+    `- **Behavior Coding Coverage**: ${report.codingCoverage.codedEvents}/${report.codingCoverage.totalAnalyzableEvents} coded (${((1 - report.codingCoverage.uncodedEventRate) * 100).toFixed(1)}%)`,
+    `- **Fidelity & Privacy Gate**: protocolDeviations=${report.fidelityAndPrivacy.protocolDeviationCount}, subjectArmConflicts=${report.fidelityAndPrivacy.subjectArmConflictCount}, defaultStudySaltSessions=${report.fidelityAndPrivacy.defaultStudySaltSessionCount}, remainingPIIHits=${report.fidelityAndPrivacy.remainingPIIHitCount}`,
+    '',
+    '## Timeline Monotonicity Checks',
+    `- Non-monotonic seq transitions: ${report.timelineChecks.nonMonotonicSeqCount}`,
+    `- Duplicate seq numbers: ${report.timelineChecks.duplicateSeqCount}`,
+    `- Sequence numbering gaps: ${report.timelineChecks.seqGapCount}`,
+    `- Backward timestamp regressions: ${report.timelineChecks.backwardTimestampCount}`,
+    '',
+    '## Per-Arm Completion & WWC Attrition',
+    '',
+    '| Arm | Started | Completed | Pre | Post | Delayed | Completion Rate | Attrition Rate |',
+    '| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |',
+  ];
+
+  for (const row of armRows) {
+    lines.push(
+      `| \`${row.arm}\` | ${row.started} | ${row.completed} | ${row.hasPreSurvey} | ${row.hasPostSurvey} | ${row.hasDelayedSurvey} | ${(row.completionRate * 100).toFixed(1)}% | ${(row.attritionRate * 100).toFixed(1)}% |`,
+    );
+  }
+
+  lines.push('', `## Audit Findings (${sortedIssues.length})`, '');
+  if (sortedIssues.length === 0) {
+    lines.push('- **PASS**: Zero timeline, attrition, arm balance, coding, contamination, or PII issues detected.');
+  } else {
+    for (const iss of sortedIssues) {
+      lines.push(`- **[${iss.severity.toUpperCase()}]** \`${iss.code}\`: ${iss.message}`);
+    }
+  }
+
+  lines.push('');
+  return lines.join('\n');
 }

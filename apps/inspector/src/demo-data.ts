@@ -68,14 +68,22 @@ const DEMO_CODING_MAP: Record<string, string[]> = {
   scaffold_adopted: ['SCAFFOLD_ADOPT'],
 };
 
+export interface ClassroomDemoOptions {
+  /** Also generate a Day-14 delayed retention follow-up wave for every simulated learner (default `false`). */
+  includeDelayedFollowUp?: boolean;
+}
+
 /**
  * Generates a balanced 3-arm classroom dataset (default N=15: 5 control, 5 static_hint, 5 llm_adaptive)
  * using the live OpenDGBL-Kit SDK, including deliberate spoiler-blocked LLM responses,
  * a simulated provider fallback, and realistic PII strings for scrubber auditing.
+ * When `options.includeDelayedFollowUp` is `true`, appends a second Day-14 longitudinal
+ * retention wave per learner with `'delayed'` post-test scores.
  */
 export async function generateClassroomDemoSessions(
   storage: StorageAdapter,
   studentCount = 15,
+  options?: ClassroomDemoOptions,
 ): Promise<SessionRecord[]> {
   let clockMs = 1_766_000_000_000;
   const rng = createSeededRng(20261226);
@@ -137,6 +145,13 @@ export async function generateClassroomDemoSessions(
   });
 
   const createdSessionIds: string[] = [];
+  const day1Meta: Array<{
+    subjectSeed: string;
+    arm: ExperimentalArm;
+    postScore: number;
+    locale: string;
+    idx: number;
+  }> = [];
 
   for (let i = 1; i <= studentCount; i += 1) {
     const idx = String(i).padStart(2, '0');
@@ -215,9 +230,59 @@ export async function generateClassroomDemoSessions(
     await client.logGameplay('puzzle_solved', { scorePct: 100 }, { levelId: 'level_2_photosynthesis', stanzaId: 'L2' });
 
     const gain = session.arm === 'llm_adaptive' ? 32 : session.arm === 'static_hint' ? 22 : 11;
-    await client.logSurvey('post', 'optics_knowledge', Math.min(100, preScore + gain));
+    const postScore = Math.min(100, preScore + gain);
+    await client.logSurvey('post', 'optics_knowledge', postScore);
     await client.logSurvey('post', 'self_efficacy', Math.min(5, 3 + (i % 3)));
-    await client.endSession({ levelsCompleted: 2 });
+    await client.endSession({ levelsCompleted: 2, wave: 'day1_intervention' });
+
+    day1Meta.push({
+      subjectSeed: `${studentNo}:${email}`,
+      arm: session.arm,
+      postScore,
+      locale: i % 2 === 0 ? 'zh-CN' : 'en-US',
+      idx: i,
+    });
+  }
+
+  if (options?.includeDelayedFollowUp) {
+    // Advance synthetic clock by 14 days for Day-14 delayed retention follow-up wave
+    clockMs += 14 * 24 * 60 * 60 * 1000;
+    for (const learner of day1Meta) {
+      const delayedSession = await client.startSession({
+        subjectSeed: learner.subjectSeed,
+        forcedArm: learner.arm,
+        locale: learner.locale,
+        metadata: {
+          cohort: 'Classroom-Demo-15',
+          wave: 'day14_delayed',
+        },
+      });
+      createdSessionIds.push(delayedSession.sessionId);
+
+      await client.logGameplay(
+        'level_start',
+        { wave: 'day14_delayed' },
+        { levelId: 'level_3_retention', stanzaId: 'L3_RETENTION' },
+      );
+      await client.logGameplay(
+        'attempt_submit',
+        { correct: true, wave: 'day14_delayed' },
+        { levelId: 'level_3_retention', stanzaId: 'L3_RETENTION' },
+      );
+      await client.logGameplay(
+        'puzzle_solved',
+        { scorePct: 95 },
+        { levelId: 'level_3_retention', stanzaId: 'L3_RETENTION' },
+      );
+
+      // Modest realistic retention decay (smaller decay in llm_adaptive arm)
+      const decay =
+        learner.arm === 'llm_adaptive' ? 3 : learner.arm === 'static_hint' ? 6 : 9;
+      const delayedScore = Math.max(0, learner.postScore - decay);
+      await client.logSurvey('delayed', 'optics_knowledge', delayedScore);
+      await client.logSurvey('delayed', 'self_efficacy', Math.min(5, 3 + (learner.idx % 3)));
+      await client.endSession({ levelsCompleted: 1, wave: 'day14_delayed' });
+    }
   }
 
   const allRecords = await storage.listSessionRecords();

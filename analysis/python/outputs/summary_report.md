@@ -2,8 +2,9 @@
 
 > **SYNTHETIC BENCHMARK NOTICE**: All results below were computed from `datasets/sample-v0.1`, a 100% synthetic benchmark dataset generated via OpenDGBL-Kit simulation (`seed = 20260301`, $N = 90$). These outputs validate statistical and behavioral pipeline reproducibility and do **not** represent empirical human-subject findings.
 
-## 1. Dataset & Manifest Parity
+## 1. Dataset, Manifest Parity & RCT Arm Balance
 - **Sessions**: 90 (`control`: 30, `static_hint`: 30, `llm_adaptive`: 30)
+- **Arm Balance Uniformity (Pearson $\chi^2$)**: $\chi^2(2) = 0.0000$, $p = 1.0000$ (`balanced = True`)
 - **Timeline Events**: 3378 (manifest matches SPSS/OGD/xAPI: `True`)
 - **Privacy Audit**: 82 synthetic PII instances scrubbed, 75 `rawResponse` fields stripped, `0` PII remaining.
 
@@ -52,6 +53,18 @@
 | `llm_adaptive` | `MANIPULATE -> HYPOTHESIS_TEST` | 190 | 47.01 | +27.71 |
 | `llm_adaptive` | `SOLVE -> EXPLORE` | 56 | 4.38 | +26.70 |
 | `llm_adaptive` | `SCAFFOLD_USE -> SCAFFOLD_ADOPT` | 57 | 5.12 | +24.97 |
+
+### Lag-2 Sequential Analysis (Consecutive Duplicates Collapsed)
+- **Overall Lag-2 Transitions (Collapsed)**: `2472` (significant $|z| \ge 1.96$: `15`).
+
+| Arm | Top Lag-2 Collapsed Transition ($z \ge 1.96$) | Observed | Expected | $z$ |
+| :--- | :--- | :---: | :---: | :---: |
+| `control` | `MANIPULATE -> ERROR_FEEDBACK` | 211 | 65.43 | +24.63 |
+| `control` | `ERROR_FEEDBACK -> HYPOTHESIS_TEST` | 164 | 64.50 | +16.92 |
+| `static_hint` | `MANIPULATE -> ERROR_FEEDBACK` | 130 | 35.34 | +20.39 |
+| `static_hint` | `ERROR_FEEDBACK -> SCAFFOLD_ADOPT` | 59 | 9.49 | +18.23 |
+| `llm_adaptive` | `ERROR_FEEDBACK -> SCAFFOLD_ADOPT` | 69 | 9.72 | +21.54 |
+| `llm_adaptive` | `MANIPULATE -> ERROR_FEEDBACK` | 105 | 27.03 | +18.79 |
 
 ## 5. ENA Binary Stanza Co-occurrence Contrasts ($W = 4$, Sphere-Normalized)
 
