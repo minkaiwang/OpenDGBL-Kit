@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `M4 Completed (v0.1.0 Release-Ready) → Ready for Master Control Final Acceptance`
-- **Current Main Branch / Baseline**: `main` (M0 `63c9142` → M1 `899d6d6`/`9c1d1c8` → M2 `0f0d75a`/`2a0ea52` → M3 `b518382`/`5f8d690` → M4 Release Packaging)
+- **Current Phase**: `v0.1.0 Complete & Accepted (M0–M4 Closed) → Awaiting PI Confirmation for Remote Push / Real-Game Integration`
+- **Current Main Branch / Baseline**: `main` (`024fc4f` M4 accepted → `v0.1.0` local release ready)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -24,21 +24,12 @@
 
 ---
 
-## Active Assignment (For Dev Window #4)
+## Active Assignment
 
-- **Assigned Milestone**: `M4 — Open-Source Release Packaging, CI/GitHub Pages Bundle, Citation & Academic Blueprint`
-- **Allowed Write Scope**:
-  - Root OSS governance & release files: `LICENSE` (MIT), `CITATION.cff`, `CHANGELOG.md` (`v0.1.0`), `CONTRIBUTING.md`, `SECURITY.md`
-  - `.github/workflows/ci.yml` (runs `pnpm -r typecheck && pnpm -r test && pnpm -r build` + `python analysis/python/run_analysis.py` reproducibility parity check)
-  - `.github/workflows/pages.yml` + tiny unified static site landing index (`site/index.html` or build script in root `package.json`, plus `base` env-var support in `examples/microgame-demo/vite.config.ts` and `apps/inspector/vite.config.ts` so both deploy under one same-origin static host `/demo/` & `/inspector/` sharing real browser IndexedDB!)
-  - Package npm publish metadata polish in `packages/{core,scaffold,exporters}/package.json` (`license`, `author`, `repository`, `keywords`, `homepage`, `bugs`, `sideEffects: false` — **do NOT modify `src/` or add runtime deps**)
-  - Root `README.md` final polish (add M3 synthetic benchmark, Python/R analysis pack, Pharmacy adapter, live same-origin Pages workflow, BibTeX citation block)
-  - `docs/PAPER_BLUEPRINT.md` (concise English/bilingual academic venue mapping, double-anonymous review packaging checklist, real-RCT swap-in protocol, and 2027 Fall Tools Competition alignment)
-  - Update `Handoff Log` & status table in `PROJECT_STATE.md` upon completion
-- **Explicitly Out of Scope (DO NOT DO IN M4)**:
-  - Do NOT push to any remote repo, create GitHub releases, or run `npm publish` (explicit user confirmation required per `AGENTS.md`)
-  - Do NOT rewrite git history or touch `packages/*/src/**`, `datasets/sample-v0.1/**`, `analysis/**`, or `examples/pharmacy-adapter/src/**`
-  - Do NOT fabricate real human-subject data or empirical paper results inside `docs/PAPER_BLUEPRINT.md`
+- **Status**: All planned `v0.1.0` milestones (**M0–M4**) are **Done & Accepted**. No active dev window open.
+- **Next Optional Tracks (Upon PI Confirmation)**:
+  1. **Public GitHub Push & Pages Activation**: Update placeholder repo URL (`opendgbl/OpenDGBL-Kit` → PI's chosen GitHub org/user repo, e.g. `minkaiwang/OpenDGBL-Kit`), push `main`, tag `v0.1.0`, enable GitHub Pages (**GitHub Actions**) and Zenodo archival DOI.
+  2. **Real-Game Pilot Adapter (`v0.2.0`)**: Wire `@opendgbl/core` + `@opendgbl/scaffold` into 1–2 of PI's live games (*AI Learning Lab* science sandboxes / *Herbs & Prescriptions* `本草与处方`) for IRB-approved classroom data collection.
 
 ---
 
@@ -137,3 +128,11 @@
   2. Enable GitHub Pages (Source: **GitHub Actions**) and Zenodo GitHub webhook after initial push.
   3. Confirm npm scope (`@opendgbl/*`) availability and maintainer 2FA before any `npm publish`.
 - **Next**: Master Control final acceptance of M4 (`v0.1.0` local release complete; awaiting explicit PI confirmation before remote push/release).
+
+### [2026-12-26] M4 Final Acceptance & v0.1.0 Sign-Off · Master Control
+- **Verdict**: **v0.1.0 Officially Accepted** (`024fc4f`, zero defects across M0–M4).
+- **Verified**:
+  - Full gate passed cleanly: `pnpm -r typecheck && pnpm -r test && pnpm -r build && pnpm run build:site` (6 packages, 7 test files / 23 tests, 0 TS errors, `dist-site/{index.html,demo/index.html,inspector/index.html,.nojekyll}` verified with relative `./assets/*` and GitHub Pages subpath support).
+  - Core packages maintain zero external runtime dependencies; `CITATION.cff`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, CI/Pages workflows, and `docs/PAPER_BLUEPRINT.md` all audited and approved.
+  - Working tree clean; no remote push or npm publish performed without PI confirmation.
+- **Next**: Awaiting PI decision on GitHub repository URL (`minkaiwang/OpenDGBL-Kit` vs org) for remote push/Pages activation, or starting `v0.2.0` real-game integration.
