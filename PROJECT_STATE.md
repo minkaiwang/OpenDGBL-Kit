@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.3.0 Milestone M8 Delivered → Pending Master Control Final v0.3.0 Acceptance`
-- **Current Main Branch / Baseline**: `main` (M8 pending Master Control acceptance; built atop `7c75dab`)
+- **Current Phase**: `v0.3.0 Complete & Officially Accepted (M0–M8 All Done)`
+- **Current Main Branch / Baseline**: `main` (`v0.3.0` accepted locally; no remote push or npm publish executed)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -24,14 +24,16 @@
 | **M5** | v0.2.0 Core Hardening (Privacy, Multi-Turn & Anti-Bypass Guardrails, Roster, Interop) | `packages/core/**`, `packages/scaffold/**`, `packages/exporters/**` | **Done** | Release-time unlinkable re-pseudonymization; offline balanced roster codes; multi-turn scaffold history + reload state recovery + rate/cooldown budget; bilingual anti-bypass spoiler guardrail (Markdown/LaTeX/NFKC/number-words); enriched SPSS metrics + CSV formula defense + OGD `.tsv` + refined xAPI-SG verbs; zero runtime deps preserved. |
 | **M6** | v0.2.0 System Evaluation Benchmark, Browser IIFE Bundle & Classroom Batch Merge | `benchmarks/**`, `scripts/build-browser-bundle.mjs`, `apps/inspector/**`, `ai/**`, `datasets/**`, `analysis/**`, `.github/workflows/ci.yml` | **Done** | 120-case bilingual adversarial guardrail Precision/Recall/F1 benchmark + latency overhead benchmark; single-file `<script>` browser global bundle (`22.32 kB` gzip); Inspector multi-file deduplicated batch import + offline roster code generator + OGD `.tsv` & unlinkable export toggle; regenerated benchmark dataset & green CI. |
 | **M7** | v0.3.0 Hybrid Two-Tier Guardrails, RCT Integrity Auditor, LSA Lag-k/Collapse, TS ENA Matrix & IDB Runtime Failover | `packages/{core,scaffold,exporters}/**`, `benchmarks/**` | **Done** | Ordinal-context FP fix (`第6步`/`Step 6`); async `Guardrail` + `createSemanticJudgeGuardrail` Tier-2 hybrid architecture; `auditDatasetIntegrity(sessions)` (seq/time monotonicity, differential attrition, $\chi^2$ arm balance, contamination, uncoded rate, PII check); LSA `lag` + `collapseConsecutiveDuplicates`; TS `computeENAAdjacencyMatrix` matching Python/rENA $W=4$; IDB mid-session `QuotaExceededError` graceful failover; updated 120-case Tier-1 vs Hybrid benchmark report. |
-| **M8** | v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke | `examples/microgame-demo/**`, `apps/inspector/**`, `bridges/godot-html5/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done (Pending Acceptance)** | Fix dead `parameter_adjust` (`MANIPULATE`) logging + add multi-turn chat history, budget/cooldown HUD, offline roster entry code & same-origin Inspector link in `microgame-demo`; add ENA Network Contrast (pure SVG) + RCT Data Quality & Attrition tabs in `apps/inspector`; sync `bridges/godot-html5` to v0.3.0; real Chrome same-origin `dist-site` E2E verification. |
+| **M8** | v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke | `examples/microgame-demo/**`, `apps/inspector/**`, `bridges/godot-html5/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Fix dead `parameter_adjust` (`MANIPULATE`) logging + add multi-turn chat history, budget/cooldown HUD, offline roster entry code & same-origin Inspector link in `microgame-demo`; add ENA Network Contrast (pure SVG) + RCT Data Quality & Attrition tabs in `apps/inspector`; sync `bridges/godot-html5` to v0.3.0; real Chrome same-origin `dist-site` E2E verification. |
 
 ---
 
-## Active Assignment (Pending Master Control v0.3.0 Acceptance)
+## Active Assignment (None — `v0.3.0` Officially Signed Off)
 
-- **Latest Delivered Milestone**: `M8 — v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke`
-- **Next Gate**: Master Control final acceptance of M8 & `v0.3.0` sign-off (no remote push or npm publish executed).
+- **Status**: M0–M8 (`v0.3.0`) complete and verified locally.
+- **Awaiting PI Decision**:
+  1. Confirm final GitHub URL (`https://github.com/opendgbl/OpenDGBL-Kit` placeholder vs personal/org repo) before any `git push`, GitHub Pages activation, Zenodo archive, or `npm publish`.
+  2. Optionally wire OpenDGBL-Kit into one of PI's real local games (*AI Learning Lab* or *Herbs & Prescriptions*) for empirical classroom/pilot validation (`v0.4.0`), or begin drafting the *SoftwareX* / *IEEE ToG* / *BRM* manuscript.
 
 ---
 
@@ -250,3 +252,14 @@
     - Vite bundles: `microgame-demo` `113.99 kB` (`36.00 kB` gzip) JS; `inspector` `121.55 kB` (`37.84 kB` gzip) JS; unified `dist-site/` built cleanly.
 - **Notes**: Local commit only (no remote push or npm publish); `examples/microgame-demo` and `apps/inspector` remain lightweight pure TS + native SVG with zero charting/UI framework dependencies.
 - **Next**: Master Control final acceptance of M8 & `v0.3.0` sign-off.
+
+### [2026-12-27] M8 Final Acceptance & v0.3.0 Sign-Off · Master Control
+- **Verdict**: **v0.3.0 Officially Accepted** (`1ab3632` + surgical slider-release dedup hardening). All M8 boundaries respected (`packages/*/src/**`, `datasets/sample-v0.1/**`, and `benchmarks/guardrail-cases.ts` untouched; zero external runtime deps across all packages; zero charting/UI library bloat).
+- **Verified**:
+  - Full workspace gate passed independently: `pnpm -r typecheck && pnpm -r test && pnpm -r build && pnpm run build:browser && pnpm run build:site` (6/6 packages, 13 test files / **56/56 tests passed**, 0 TS errors).
+  - Single-file browser IIFE (`dist-browser/opendgbl-kit.global.min.js`: `83.97 kB` min / **`28.10 kB` gzipped**) independently verified in clean Node `vm` sandbox: `OPENDGBL_KIT_VERSION === '0.3.0'` with zero missing M7/M8 exports (`createSemanticJudgeGuardrail`, `runGuardrailPipelineAsync`, `auditDatasetIntegrity`, `computeENAAdjacencyMatrix`, `computeLagTransitionMatrix`, `exportOpenGameDataTSV`).
+  - Release version manifests synchronized to `0.3.0` across root `package.json`, `packages/{core,scaffold,exporters}/package.json`, `CITATION.cff`, `scripts/browser-entry.ts`, `site/index.html`, `README.md`, `CHANGELOG.md`, `ai/{llms.txt,skill/SKILL.md}`, and `docs/PAPER_BLUEPRINT.md` (preserving `SCHEMA_VERSION = '0.1.0'`).
+  - Security & parity audit passed: strict `escapeHtml` across ENA SVG and RCT Integrity rendering, 1-to-1 Godot `OpenDGBLBridge.gd` ↔ `opendgbl-host.js` parity, and unified `dist-site/` verified with all relative `./assets/*` and inline SVG favicons.
+- **Surgical Hardening Fix Applied**:
+  - `examples/microgame-demo/src/session-helpers.ts` (+ `tests/puzzles.test.ts`): Added last-emitted value deduplication inside `createDebouncedParameterLogger` so releasing a slider (`change`) after a >250 ms drag pause does not emit a duplicate identical `parameter_adjust` (`MANIPULATE`) event that could bias uncollapsed Lag-1 LSA self-transitions.
+- **Next**: Ready for PI decision — confirm GitHub repo URL for remote push/Pages/Zenodo, wire into a real local game (`v0.4.0`), or begin manuscript drafting.

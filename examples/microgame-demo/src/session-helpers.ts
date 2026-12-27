@@ -128,6 +128,7 @@ export function createDebouncedParameterLogger(
 ): DebouncedParameterLogger {
   const pending = new Map<string, ParameterAdjustment>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const lastEmittedValue = new Map<string, number>();
 
   const makeKey = (levelId: string, control: string): string => `${levelId}::${control}`;
 
@@ -142,6 +143,10 @@ export function createDebouncedParameterLogger(
       return false;
     }
     pending.delete(key);
+    if (lastEmittedValue.get(key) === item.value) {
+      return false;
+    }
+    lastEmittedValue.set(key, item.value);
     await onEmit(item);
     return true;
   }
@@ -187,6 +192,7 @@ export function createDebouncedParameterLogger(
       }
       timers.clear();
       pending.clear();
+      lastEmittedValue.clear();
     },
   };
 }

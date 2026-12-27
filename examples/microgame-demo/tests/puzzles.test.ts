@@ -129,6 +129,11 @@ describe('@opendgbl/microgame-demo puzzles, guardrails, roster & debounced MANIP
       expect(emitted).toHaveLength(1);
       expect(emitted[0]!.value).toBe(45);
 
+      // Releasing slider at the already-emitted value (change after >250ms pause) must NOT emit a duplicate
+      logger.schedule({ levelId: 'level_1_optics', stanzaId: 'L1_OPTICS', control: 'angle', value: 45 });
+      expect(await logger.flush('level_1_optics', 'angle')).toBe(0);
+      expect(emitted).toHaveLength(1);
+
       // Immediate flush on slider change/submit emits without waiting
       logger.schedule({ levelId: 'level_2_photosynthesis', stanzaId: 'L2_PHOTO', control: 'light', value: 70 });
       const flushed = await logger.flush('level_2_photosynthesis', 'light');
