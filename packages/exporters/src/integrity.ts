@@ -27,6 +27,7 @@ export interface ArmAttritionMetrics {
   completed: number;
   hasPreSurvey: number;
   hasPostSurvey: number;
+  hasDelayedSurvey: number;
   completionRate: number;
   attritionRate: number;
 }
@@ -52,6 +53,7 @@ export interface CodingCoverageReport {
 export interface FidelityAndPrivacyChecks {
   protocolDeviationCount: number;
   armAdherenceRate: number;
+  subjectArmConflictCount: number;
   defaultStudySaltSessionCount: number;
   remainingPIIHitCount: number;
   remainingPIIRules: string[];
@@ -231,18 +233,30 @@ export function auditDatasetIntegrity(
   let sessionArmMismatchDeviations = 0;
 
   const allEvents: TimelineEvent[] = [];
+  const armsBySubject = new Map<string, Set<string>>();
   const armAccum = new Map<
     string,
-    { started: number; completed: number; hasPreSurvey: number; hasPostSurvey: number }
+    {
+      started: number;
+      completed: number;
+      hasPreSurvey: number;
+      hasPostSurvey: number;
+      hasDelayedSurvey: number;
+    }
   >();
 
   for (const record of sessions) {
     const armKey = String(record.session.arm);
+    const subjArms = armsBySubject.get(record.session.subjectId) ?? new Set<string>();
+    subjArms.add(armKey);
+    armsBySubject.set(record.session.subjectId, subjArms);
+
     const armStats = armAccum.get(armKey) ?? {
       started: 0,
       completed: 0,
       hasPreSurvey: 0,
       hasPostSurvey: 0,
+      hasDelayedSurvey: 0,
     };
     armStats.started += 1;
 
@@ -256,6 +270,7 @@ export function auditDatasetIntegrity(
 
     let hasPre = false;
     let hasPost = false;
+    let hasDelayed = false;
     let usedDefaultSalt = false;
     let sessionHasTimelineIssue = false;
 
@@ -280,11 +295,22 @@ export function auditDatasetIntegrity(
 
       if (ev.category === 'survey') {
         const phase = ev.payload['phase'];
-        if (ev.eventType === 'survey_pre' || phase === 'pre') {
+        if (ev.eventType === 'survey_pre' || ev.eventType.startsWith('pre_') || phase === 'pre') {
           hasPre = true;
         }
-        if (ev.eventType === 'survey_post' || phase === 'post') {
+        if (
+          ev.eventType === 'survey_post' ||
+          ev.eventType.startsWith('post_') ||
+          phase === 'post'
+        ) {
           hasPost = true;
+        }
+        if (
+          ev.eventType === 'survey_delayed' ||
+          ev.eventType.startsWith('delayed_') ||
+          phase === 'delayed'
+        ) {
+          hasDelayed = true;
         }
       }
 
@@ -345,6 +371,9 @@ export function auditDatasetIntegrity(
     if (hasPost) {
       armStats.hasPostSurvey += 1;
     }
+    if (hasDelayed) {
+      armStats.hasDelayedSurvey += 1;
+    }
     if (usedDefaultSalt) {
       defaultStudySaltSessionCount += 1;
     }
@@ -391,6 +420,7 @@ export function auditDatasetIntegrity(
       completed: stats.completed,
       hasPreSurvey: stats.hasPreSurvey,
       hasPostSurvey: stats.hasPostSurvey,
+      hasDelayedSurvey: stats.hasDelayedSurvey,
       completionRate,
       attritionRate,
     };
@@ -474,11 +504,27 @@ export function auditDatasetIntegrity(
   const piiReport = detectPII(sessions, options?.piiRules);
   const remainingPIIRules = piiReport.hits.map((h) => h.ruleId).sort();
 
+  const conflictedSubjects: string[] = [];
+  for (const [subj, armSet] of armsBySubject.entries()) {
+    if (armSet.size > 1) {
+      conflictedSubjects.push(subj);
+    }
+  }
+  conflictedSubjects.sort();
+  const subjectArmConflictCount = conflictedSubjects.length;
+
   if (totalProtocolDeviations > 0) {
     issues.push({
       severity: 'error',
       code: 'protocol_deviation',
       message: `Detected ${totalProtocolDeviations} cross-arm or protocol deviation event(s) (arm adherence ${(armAdherenceRate * 100).toFixed(1)}%).`,
+    });
+  }
+  if (subjectArmConflictCount > 0) {
+    issues.push({
+      severity: 'error',
+      code: 'subject_arm_conflict',
+      message: `Detected ${subjectArmConflictCount} subject(s) assigned to conflicting experimental arms across longitudinal sessions (${conflictedSubjects.slice(0, 5).join(', ')}).`,
     });
   }
   if (piiReport.totalRedactions > 0) {
@@ -535,6 +581,7 @@ export function auditDatasetIntegrity(
     fidelityAndPrivacy: {
       protocolDeviationCount: totalProtocolDeviations,
       armAdherenceRate,
+      subjectArmConflictCount,
       defaultStudySaltSessionCount,
       remainingPIIHitCount: piiReport.totalRedactions,
       remainingPIIRules,

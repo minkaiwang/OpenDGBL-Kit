@@ -1,6 +1,7 @@
 export {
   SCHEMA_VERSION,
   type AssignmentStrategy,
+  type BrowserLifecycleTarget,
   type EventCategory,
   type ExperimentalArm,
   type GuardrailAction,
@@ -21,11 +22,13 @@ export {
   type StartSessionOptions,
   type StorageAdapter,
   type StudyConfig,
+  type SubjectPseudonymizationAlgorithm,
   type SurveyPhase,
   type SurveyScores,
   type SurveyValue,
   type SyncBatchPayload,
   type SyncBatchResult,
+  type SyncStateStore,
   type SyncTransport,
   type TimelineEvent,
 } from './types.js';
@@ -62,6 +65,8 @@ export {
 } from './assignment.js';
 
 export {
+  createLocalStorageSyncStateStore,
+  createMemorySyncStateStore,
   IndexedDBStorageAdapter,
   MemoryStorageAdapter,
   OfflineSyncQueue,

@@ -2,6 +2,7 @@ import type {
   SessionContext,
   SessionRecord,
   StorageAdapter,
+  SyncStateStore,
   SyncTransport,
   TimelineEvent,
 } from './types.js';
@@ -490,9 +491,96 @@ function runIdbTransaction<T = unknown>(
   });
 }
 
+/**
+ * Creates an in-memory `SyncStateStore` for Node, Vitest, or ephemeral sessions.
+ */
+export function createMemorySyncStateStore(): SyncStateStore {
+  const byStudy = new Map<string, string[]>();
+  return {
+    loadAckedIds(studyId: string): string[] {
+      return [...(byStudy.get(studyId) ?? [])];
+    },
+    saveAckedIds(studyId: string, eventIds: readonly string[]): void {
+      byStudy.set(studyId, [...eventIds]);
+    },
+  };
+}
+
+/**
+ * Creates a `localStorage`-backed `SyncStateStore` that persists acknowledged sync watermarks
+ * across browser reloads, gracefully degrading to an in-memory map when `localStorage` is
+ * unavailable or restricted.
+ */
+export function createLocalStorageSyncStateStore(
+  keyPrefix = 'opendgbl_sync_acked_v1',
+): SyncStateStore {
+  const memoryFallback = createMemorySyncStateStore();
+
+  const getStorage = (): Storage | null => {
+    try {
+      if (typeof globalThis !== 'undefined' && 'localStorage' in globalThis && globalThis.localStorage) {
+        return globalThis.localStorage;
+      }
+    } catch {
+      // Restricted iframe or disabled storage
+    }
+    return null;
+  };
+
+  return {
+    loadAckedIds(studyId: string): string[] {
+      const store = getStorage();
+      if (!store) {
+        return memoryFallback.loadAckedIds(studyId) as string[];
+      }
+      try {
+        const raw = store.getItem(`${keyPrefix}:${studyId}`);
+        if (!raw) {
+          return [];
+        }
+        const parsed: unknown = JSON.parse(raw);
+        if (!Array.isArray(parsed)) {
+          return [];
+        }
+        return parsed.filter((item): item is string => typeof item === 'string');
+      } catch {
+        return memoryFallback.loadAckedIds(studyId) as string[];
+      }
+    },
+    saveAckedIds(studyId: string, eventIds: readonly string[]): void {
+      const unique = Array.from(new Set(eventIds));
+      void memoryFallback.saveAckedIds(studyId, unique);
+      const store = getStorage();
+      if (!store) {
+        return;
+      }
+      try {
+        store.setItem(`${keyPrefix}:${studyId}`, JSON.stringify(unique));
+      } catch {
+        // QuotaExceededError or private mode; memoryFallback already updated
+      }
+    },
+  };
+}
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 export interface OfflineSyncQueueOptions {
   transport: SyncTransport;
+  studyId?: string;
   batchSize?: number;
+  /** Persistent store tracking acknowledged `eventId` watermarks across page reloads. */
+  syncStateStore?: SyncStateStore;
+  /** Number of exponential-backoff retries per failed batch (defaults to `0`). */
+  maxRetries?: number;
+  /** Base delay in ms for exponential backoff retries (defaults to `250`). */
+  retryBaseDelayMs?: number;
+  /** Injectable sleep function for deterministic retry testing. */
+  sleepFn?: (ms: number) => Promise<void>;
   onSyncFailure?: (error: string, bufferedCount: number) => void;
 }
 
@@ -502,21 +590,41 @@ interface QueuedEntry {
 }
 
 /**
- * Local-first fire-and-forget sync queue with offline retry buffering.
+ * Durable local-first sync queue with acknowledged watermark persistence,
+ * idempotent storage rehydration across reloads, serialized flush protection,
+ * and configurable exponential-backoff retries.
  */
 export class OfflineSyncQueue {
   private readonly transport: SyncTransport;
+  private readonly studyId: string;
   private readonly batchSize: number;
+  private readonly stateStore: SyncStateStore;
+  private readonly maxRetries: number;
+  private readonly retryBaseDelayMs: number;
+  private readonly sleepFn: (ms: number) => Promise<void>;
   private readonly onSyncFailure?: (error: string, bufferedCount: number) => void;
+  private readonly ackedIds = new Set<string>();
+  private readonly queuedIds = new Set<string>();
+  private ackLoaded = false;
+  private flushInFlight: Promise<{ flushedCount: number; remainingCount: number }> | null = null;
   private queue: QueuedEntry[] = [];
 
   constructor(options: OfflineSyncQueueOptions) {
     this.transport = options.transport;
+    this.studyId = options.studyId ?? 'default';
     this.batchSize = Math.max(1, options.batchSize ?? 10);
+    this.stateStore = options.syncStateStore ?? createMemorySyncStateStore();
+    this.maxRetries = Math.max(0, Math.floor(options.maxRetries ?? 0));
+    this.retryBaseDelayMs = Math.max(0, options.retryBaseDelayMs ?? 250);
+    this.sleepFn = options.sleepFn ?? defaultSleep;
     this.onSyncFailure = options.onSyncFailure;
   }
 
   enqueue(session: SessionContext, event: TimelineEvent): void {
+    if (this.ackedIds.has(event.eventId) || this.queuedIds.has(event.eventId)) {
+      return;
+    }
+    this.queuedIds.add(event.eventId);
     this.queue.push({ session: deepClone(session), event: deepClone(event) });
   }
 
@@ -528,6 +636,68 @@ export class OfflineSyncQueue {
     return this.queue.map((entry) => deepClone(entry.event));
   }
 
+  getAckedCount(): number {
+    return this.ackedIds.size;
+  }
+
+  isAcked(eventId: string): boolean {
+    return this.ackedIds.has(eventId);
+  }
+
+  private async ensureAckLoaded(studyIdOverride?: string): Promise<void> {
+    const targetStudyId = studyIdOverride ?? this.studyId;
+    if (this.ackLoaded && targetStudyId === this.studyId) {
+      return;
+    }
+    try {
+      const loaded = await this.stateStore.loadAckedIds(targetStudyId);
+      for (const id of loaded) {
+        this.ackedIds.add(id);
+      }
+    } catch {
+      // Ignore state store read failures and rely on in-memory set
+    }
+    this.ackLoaded = true;
+  }
+
+  private async persistAckedIds(studyIdOverride?: string): Promise<void> {
+    const targetStudyId = studyIdOverride ?? this.studyId;
+    try {
+      await this.stateStore.saveAckedIds(targetStudyId, Array.from(this.ackedIds));
+    } catch {
+      // Ignore state store write failures
+    }
+  }
+
+  /**
+   * Scans persisted local storage for a study and enqueues all unsynced events
+   * not already present in the persisted acknowledged watermark store (idempotent).
+   */
+  async rehydratePendingFromStorage(
+    storage: StorageAdapter,
+    studyId = this.studyId,
+  ): Promise<number> {
+    await this.ensureAckLoaded(studyId);
+    const records = await storage.listSessionRecords(studyId);
+    const sortedRecords = [...records].sort((a, b) =>
+      a.session.startedAtIso.localeCompare(b.session.startedAtIso),
+    );
+
+    let rehydratedCount = 0;
+    for (const record of sortedRecords) {
+      const sortedEvents = [...record.events].sort((a, b) => a.seq - b.seq);
+      for (const ev of sortedEvents) {
+        if (this.ackedIds.has(ev.eventId) || this.queuedIds.has(ev.eventId)) {
+          continue;
+        }
+        this.enqueue(record.session, ev);
+        rehydratedCount += 1;
+      }
+    }
+
+    return rehydratedCount;
+  }
+
   async maybeFlush(): Promise<{ flushedCount: number; remainingCount: number }> {
     if (this.queue.length < this.batchSize) {
       return { flushedCount: 0, remainingCount: this.queue.length };
@@ -536,6 +706,29 @@ export class OfflineSyncQueue {
   }
 
   async flush(): Promise<{ flushedCount: number; remainingCount: number }> {
+    if (this.flushInFlight) {
+      return this.flushInFlight;
+    }
+    this.flushInFlight = this.runFlushLoop().finally(() => {
+      this.flushInFlight = null;
+    });
+    return this.flushInFlight;
+  }
+
+  private async runFlushLoop(): Promise<{ flushedCount: number; remainingCount: number }> {
+    await this.ensureAckLoaded();
+
+    // Prune any queued items already acknowledged in persistent store
+    if (this.ackedIds.size > 0 && this.queue.length > 0) {
+      this.queue = this.queue.filter((entry) => {
+        if (this.ackedIds.has(entry.event.eventId)) {
+          this.queuedIds.delete(entry.event.eventId);
+          return false;
+        }
+        return true;
+      });
+    }
+
     if (this.queue.length === 0) {
       return { flushedCount: 0, remainingCount: 0 };
     }
@@ -556,22 +749,44 @@ export class OfflineSyncQueue {
         count += 1;
       }
 
-      try {
-        const res = await this.transport.sendBatch({
-          session: first.session,
-          events: batchEvents,
-        });
-        if (!res.ok) {
-          this.onSyncFailure?.(res.error ?? 'Sync transport returned ok=false', this.queue.length);
-          break;
+      let delivered = false;
+      let lastError = 'Sync transport returned ok=false';
+
+      for (let attempt = 0; attempt <= this.maxRetries; attempt += 1) {
+        try {
+          const res = await this.transport.sendBatch({
+            session: first.session,
+            events: batchEvents,
+          });
+          if (res.ok) {
+            delivered = true;
+            break;
+          }
+          lastError = res.error ?? 'Sync transport returned ok=false';
+        } catch (err) {
+          lastError = err instanceof Error ? err.message : String(err);
         }
-        this.queue.splice(0, batchEvents.length);
-        flushedCount += batchEvents.length;
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        this.onSyncFailure?.(message, this.queue.length);
+
+        if (attempt < this.maxRetries) {
+          const delayMs = Math.min(30_000, this.retryBaseDelayMs * Math.pow(2, attempt));
+          if (delayMs > 0) {
+            await this.sleepFn(delayMs);
+          }
+        }
+      }
+
+      if (!delivered) {
+        this.onSyncFailure?.(lastError, this.queue.length);
         break;
       }
+
+      this.queue.splice(0, batchEvents.length);
+      for (const ev of batchEvents) {
+        this.queuedIds.delete(ev.eventId);
+        this.ackedIds.add(ev.eventId);
+      }
+      await this.persistAckedIds(first.session.studyId || this.studyId);
+      flushedCount += batchEvents.length;
     }
 
     return { flushedCount, remainingCount: this.queue.length };

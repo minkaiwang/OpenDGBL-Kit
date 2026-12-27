@@ -13,7 +13,9 @@ export type AssignmentStrategy = 'random' | 'deterministic_hash' | 'blocked';
 
 export type EventCategory = 'session' | 'gameplay' | 'survey' | 'scaffold' | 'fidelity';
 
-export type SurveyPhase = 'pre' | 'mid' | 'post';
+export type SurveyPhase = 'pre' | 'mid' | 'post' | 'delayed';
+
+export type SubjectPseudonymizationAlgorithm = 'fnv1a' | 'sha256';
 
 export type GuardrailAction = 'pass' | 'redact' | 'rewrite' | 'block_fallback';
 
@@ -177,6 +179,17 @@ export interface SyncTransport {
   sendBatch(batch: SyncBatchPayload): Promise<SyncBatchResult>;
 }
 
+export interface SyncStateStore {
+  loadAckedIds(studyId: string): Promise<string[]> | string[];
+  saveAckedIds(studyId: string, eventIds: readonly string[]): Promise<void> | void;
+}
+
+export interface BrowserLifecycleTarget {
+  addEventListener(type: string, listener: () => void): void;
+  removeEventListener(type: string, listener: () => void): void;
+  visibilityState?: string;
+}
+
 export interface StudyConfig {
   studyId: string;
   gameId: string;
@@ -186,6 +199,8 @@ export interface StudyConfig {
   assignmentStrategy?: AssignmentStrategy;
   /** Salt for deterministic subject pseudonymization (defaults to `studyId`). */
   subjectSalt?: string;
+  /** Subject pseudonymization algorithm (`'fnv1a'` default for backward compatibility, or Web Crypto `'sha256'`). */
+  pseudonymization?: SubjectPseudonymizationAlgorithm;
   /** Block size for `'blocked'` randomization (defaults to `arms.length`). */
   blockSize?: number;
   /** Optional pre-generated offline roster mapping entry codes (subjectSeed) directly to arms. */
@@ -200,6 +215,14 @@ export interface StudyConfig {
   syncTransport?: SyncTransport;
   /** Number of events per automatic sync batch (defaults to 10). */
   syncBatchSize?: number;
+  /** Optional persistent watermark store recording acknowledged event IDs across reloads. */
+  syncStateStore?: SyncStateStore;
+  /** Optional exponential-backoff retry attempts per batch on sync failure (defaults to 0). */
+  syncMaxRetries?: number;
+  /** Base delay in ms for sync exponential backoff retries (defaults to 250). */
+  syncRetryBaseDelayMs?: number;
+  /** Injectable sleep function for deterministic sync retry testing. */
+  syncSleepFn?: (ms: number) => Promise<void>;
   /** Injectable clock (returns Unix epoch ms) for deterministic testing. */
   clock?: () => number;
   /** Injectable PRNG returning values in [0, 1) for deterministic testing. */

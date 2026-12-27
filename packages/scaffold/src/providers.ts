@@ -82,6 +82,8 @@ export class MockLLMProvider implements LLMProvider {
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
+export type SleepFn = (ms: number, signal?: AbortSignal) => Promise<void>;
+
 export interface OpenAICompatibleProviderOptions {
   /** Base URL such as `https://api.openai.com/v1` or a local vLLM/Ollama compatible endpoint. */
   baseUrl: string;
@@ -90,6 +92,49 @@ export interface OpenAICompatibleProviderOptions {
   defaultParams?: ScaffoldModelParams;
   extraHeaders?: Record<string, string>;
   fetchFn?: FetchLike;
+  /** Retry count for transient HTTP (429/500/502/503/504) and network TypeError failures (defaults to `2`). */
+  maxRetries?: number;
+  /** Base delay in ms for capped exponential backoff (defaults to `300`). */
+  retryBaseDelayMs?: number;
+  /** Injectable sleep function for deterministic retry unit tests. */
+  sleepFn?: SleepFn;
+  /** Strip `<think>...</think>` and `<reasoning>...</reasoning>` chain-of-thought tags (defaults to `true`). */
+  stripReasoningTags?: boolean;
+}
+
+const RETRYABLE_HTTP_STATUSES = new Set([429, 500, 502, 503, 504]);
+const MAX_RETRY_DELAY_MS = 30_000;
+
+/**
+ * Strips `<think>...</think>` and `<reasoning>...</reasoning>` chain-of-thought blocks
+ * emitted by reasoning LLMs (case-insensitive, multiline). Also safely strips an unclosed
+ * leading `<think>`/`<reasoning>` block (e.g., truncated by `max_tokens`) without altering
+ * benign prose or comparison operators like `<` / `>`.
+ */
+export function stripReasoningTags(text: string): string {
+  let cleaned = text.replace(/<(think|reasoning)(?:\s[^>]*)?>[\s\S]*?<\/\1\s*>/gi, '');
+  if (/^\s*<(?:think|reasoning)(?:\s[^>]*)?>/i.test(cleaned)) {
+    cleaned = '';
+  }
+  return cleaned.trim();
+}
+
+function parseRetryAfterMs(headerValue: string | null | undefined): number | null {
+  if (!headerValue) {
+    return null;
+  }
+  const trimmed = headerValue.trim();
+  if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    if (Number.isFinite(seconds) && seconds >= 0) {
+      return Math.min(MAX_RETRY_DELAY_MS, Math.round(seconds * 1000));
+    }
+  }
+  const parsedDate = Date.parse(trimmed);
+  if (!Number.isNaN(parsedDate)) {
+    return Math.min(MAX_RETRY_DELAY_MS, Math.max(0, parsedDate - Date.now()));
+  }
+  return null;
 }
 
 interface OpenAIChatChoice {
@@ -109,7 +154,9 @@ interface OpenAIChatCompletionResponse {
 }
 
 /**
- * Zero-dependency OpenAI-compatible Chat Completions provider using standard Web `fetch`.
+ * Zero-dependency production-hardened OpenAI-compatible Chat Completions provider
+ * using standard Web `fetch` with transient HTTP/network exponential backoff retries,
+ * `Retry-After` support, structured array-part content parsing, and reasoning-tag stripping.
  */
 export class OpenAICompatibleProvider implements LLMProvider {
   readonly modelId: string;
@@ -118,6 +165,10 @@ export class OpenAICompatibleProvider implements LLMProvider {
   private readonly defaultParams?: ScaffoldModelParams;
   private readonly extraHeaders?: Record<string, string>;
   private readonly fetchFn: FetchLike;
+  private readonly maxRetries: number;
+  private readonly retryBaseDelayMs: number;
+  private readonly sleepFn: SleepFn;
+  private readonly shouldStripReasoningTags: boolean;
 
   constructor(options: OpenAICompatibleProviderOptions) {
     this.modelId = options.modelId;
@@ -131,9 +182,17 @@ export class OpenAICompatibleProvider implements LLMProvider {
     this.fetchFn =
       options.fetchFn ??
       ((input: string, init?: RequestInit) => globalThis.fetch(input, init));
+    this.maxRetries = Math.max(0, Math.floor(options.maxRetries ?? 2));
+    this.retryBaseDelayMs = Math.max(0, options.retryBaseDelayMs ?? 300);
+    this.sleepFn = options.sleepFn ?? delayWithAbort;
+    this.shouldStripReasoningTags = options.stripReasoningTags ?? true;
   }
 
   async generate(request: LLMRequest): Promise<LLMResponse> {
+    if (request.signal?.aborted) {
+      throw new Error('OpenAICompatibleProvider request was aborted.');
+    }
+
     const startedAt = Date.now();
     const mergedParams: ScaffoldModelParams = {
       ...this.defaultParams,
@@ -172,24 +231,79 @@ export class OpenAICompatibleProvider implements LLMProvider {
       headers.Authorization = `Bearer ${this.apiKey}`;
     }
 
-    const response = await this.fetchFn(this.endpoint, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(bodyPayload),
-      signal: request.signal,
-    });
+    const serializedBody = JSON.stringify(bodyPayload);
+    let response: Response | null = null;
 
-    if (!response.ok) {
-      const errorText = await safeReadText(response);
-      throw new Error(
-        `OpenAICompatibleProvider HTTP ${response.status}: ${errorText.slice(0, 200)}`,
-      );
+    for (let attempt = 0; attempt <= this.maxRetries; attempt += 1) {
+      if (request.signal?.aborted) {
+        throw new Error('OpenAICompatibleProvider request was aborted.');
+      }
+
+      try {
+        const res = await this.fetchFn(this.endpoint, {
+          method: 'POST',
+          headers,
+          body: serializedBody,
+          signal: request.signal,
+        });
+
+        if (res.ok) {
+          response = res;
+          break;
+        }
+
+        const errorText = await safeReadText(res);
+        const httpErr = new Error(
+          `OpenAICompatibleProvider HTTP ${res.status}: ${errorText.slice(0, 200)}`,
+        );
+
+        if (!RETRYABLE_HTTP_STATUSES.has(res.status) || attempt >= this.maxRetries) {
+          throw httpErr;
+        }
+
+        const retryAfterHeader =
+          typeof res.headers?.get === 'function' ? res.headers.get('retry-after') : null;
+        const backoffMs = Math.min(
+          MAX_RETRY_DELAY_MS,
+          this.retryBaseDelayMs * Math.pow(2, attempt),
+        );
+        const waitMs = parseRetryAfterMs(retryAfterHeader) ?? backoffMs;
+        if (waitMs > 0) {
+          await this.sleepFn(waitMs, request.signal);
+        }
+      } catch (err) {
+        if (request.signal?.aborted) {
+          throw err instanceof Error ? err : new Error(String(err));
+        }
+        const isTransientNetworkError = err instanceof TypeError;
+        if (!isTransientNetworkError || attempt >= this.maxRetries) {
+          throw err;
+        }
+        const waitMs = Math.min(
+          MAX_RETRY_DELAY_MS,
+          this.retryBaseDelayMs * Math.pow(2, attempt),
+        );
+        if (waitMs > 0) {
+          await this.sleepFn(waitMs, request.signal);
+        }
+      }
+    }
+
+    if (!response) {
+      throw new Error('OpenAICompatibleProvider failed to obtain a response.');
     }
 
     const json = (await response.json()) as OpenAIChatCompletionResponse;
-    const text = extractMessageContent(json);
-    if (text === null) {
+    const rawText = extractMessageContent(json);
+    if (rawText === null) {
       throw new Error('OpenAICompatibleProvider response missing choices[0].message.content.');
+    }
+
+    const text = this.shouldStripReasoningTags ? stripReasoningTags(rawText) : rawText;
+    if (this.shouldStripReasoningTags && text.length === 0 && rawText.trim().length > 0) {
+      throw new Error(
+        'OpenAICompatibleProvider returned empty content after stripping reasoning tags.',
+      );
     }
 
     const resolvedModel =
@@ -212,7 +326,28 @@ function extractMessageContent(data: OpenAIChatCompletionResponse): string | nul
   }
   const first = data.choices[0] as OpenAIChatChoice | undefined;
   const content = first?.message?.content;
-  return typeof content === 'string' ? content : null;
+  if (typeof content === 'string') {
+    return content;
+  }
+  if (Array.isArray(content)) {
+    const parts: string[] = [];
+    for (const item of content) {
+      if (typeof item === 'string') {
+        parts.push(item);
+      } else if (item && typeof item === 'object') {
+        const part = item as Record<string, unknown>;
+        const partType = part['type'];
+        if (
+          (partType === undefined || partType === 'text' || partType === 'output_text') &&
+          typeof part['text'] === 'string'
+        ) {
+          parts.push(part['text']);
+        }
+      }
+    }
+    return parts.length > 0 ? parts.join('') : null;
+  }
+  return null;
 }
 
 function extractTokenUsage(

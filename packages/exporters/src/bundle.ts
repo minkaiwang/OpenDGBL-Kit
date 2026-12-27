@@ -12,6 +12,7 @@ import {
 } from '@opendgbl/core';
 import { computeFidelitySummary, type FidelitySummary } from '@opendgbl/scaffold';
 import { exportENAStanzaCSV, type ENAExportOptions } from './ena.js';
+import { auditDatasetIntegrity, type IntegrityStatus } from './integrity.js';
 import { exportLSASequence, type LSAExportOptions, type LSAExportResult } from './lsa.js';
 import { exportOpenGameDataJSONL, exportOpenGameDataTSV } from './opengamedata.js';
 import { exportSPSSWideCSV, type SPSSExportOptions } from './spss.js';
@@ -44,6 +45,16 @@ export interface AnonymizedBundleOptions {
   xapiOptions?: XAPISGOptions;
 }
 
+export interface AnonymizedBundleIntegritySummary {
+  overallStatus: IntegrityStatus;
+  maxDifferentialAttrition: number;
+  armBalanceChiSquare: number;
+  armBalancePValue: number;
+  uncodedEventRate: number;
+  subjectArmConflictCount: number;
+  issueCount: number;
+}
+
 export interface AnonymizedBundleManifest {
   schemaVersion: SchemaVersion;
   exportedAtIso: string;
@@ -52,6 +63,7 @@ export interface AnonymizedBundleManifest {
   eventCount: number;
   armCounts: Record<string, number>;
   fidelitySummary: FidelitySummary;
+  integritySummary: AnonymizedBundleIntegritySummary;
   piiRedactionCount: number;
   piiRedactionsByRule: Record<string, number>;
   rawResponsesStripped: number;
@@ -274,6 +286,16 @@ export function exportAnonymizedBundle(
   const allSanitizedEvents = sanitizedSessions.flatMap((rec) => rec.events);
 
   const fidelitySummary = computeFidelitySummary(allSanitizedEvents);
+  const integrityReport = auditDatasetIntegrity(sanitizedSessions, { piiRules });
+  const integritySummary: AnonymizedBundleIntegritySummary = {
+    overallStatus: integrityReport.overallStatus,
+    maxDifferentialAttrition: integrityReport.maxDifferentialAttrition,
+    armBalanceChiSquare: integrityReport.armBalance.chiSquare,
+    armBalancePValue: integrityReport.armBalance.pValue,
+    uncodedEventRate: integrityReport.codingCoverage.uncodedEventRate,
+    subjectArmConflictCount: integrityReport.fidelityAndPrivacy.subjectArmConflictCount,
+    issueCount: integrityReport.issues.length,
+  };
   const spssWideCsv = exportSPSSWideCSV(sanitizedSessions, options?.spssOptions);
   const lsa = exportLSASequence(sanitizedSessions, options?.lsaOptions);
   const enaStanzaCsv = exportENAStanzaCSV(sanitizedSessions, options?.enaOptions);
@@ -308,6 +330,7 @@ export function exportAnonymizedBundle(
     eventCount: allSanitizedEvents.length,
     armCounts: sortedArmCounts,
     fidelitySummary,
+    integritySummary,
     piiRedactionCount,
     piiRedactionsByRule: sortedRuleCounts,
     rawResponsesStripped,

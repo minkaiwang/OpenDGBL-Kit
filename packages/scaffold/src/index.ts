@@ -23,10 +23,12 @@ export type {
 export {
   MockLLMProvider,
   OpenAICompatibleProvider,
+  stripReasoningTags,
   type FetchLike,
   type MockLLMHandler,
   type MockLLMProviderOptions,
   type OpenAICompatibleProviderOptions,
+  type SleepFn,
 } from './providers.js';
 
 export {

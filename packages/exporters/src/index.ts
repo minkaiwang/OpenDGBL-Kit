@@ -69,6 +69,7 @@ export {
 export {
   exportAnonymizedBundle,
   type AnonymizedBundle,
+  type AnonymizedBundleIntegritySummary,
   type AnonymizedBundleManifest,
   type AnonymizedBundleOptions,
   type RePseudonymizationMode,

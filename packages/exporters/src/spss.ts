@@ -3,8 +3,13 @@ import { computeFidelitySummary } from '@opendgbl/scaffold';
 import { toCSV, type CSVCellValue } from './csv.js';
 
 export interface SPSSExportOptions {
-  /** Export one row per session (default) or one row per `subjectId x levelId`. */
-  granularity?: 'session' | 'level';
+  /**
+   * Row granularity:
+   * - `'session'` (default): one row per session
+   * - `'level'`: one row per `subjectId x levelId`
+   * - `'subject'`: one longitudinal row per `subjectId` merging all sessions chronologically
+   */
+  granularity?: 'session' | 'level' | 'subject';
   /** Gameplay eventTypes counted as learner attempts. */
   attemptEventTypes?: readonly string[];
   /** Custom predicate to determine whether an attempt event was solved correctly. */
@@ -26,6 +31,7 @@ const PHASE_ORDER: Record<SurveyPhase, number> = {
   pre: 0,
   mid: 1,
   post: 2,
+  delayed: 3,
 };
 
 function sanitizeColumnName(raw: string): string {
@@ -66,6 +72,27 @@ interface ExtractedSurveyColumn {
   value: number | string | boolean;
 }
 
+function parseSurveyPhase(rawPhase: unknown, eventType: string): SurveyPhase {
+  if (
+    rawPhase === 'pre' ||
+    rawPhase === 'mid' ||
+    rawPhase === 'post' ||
+    rawPhase === 'delayed'
+  ) {
+    return rawPhase;
+  }
+  if (eventType.startsWith('pre_') || eventType === 'survey_pre') {
+    return 'pre';
+  }
+  if (eventType.startsWith('mid_') || eventType === 'survey_mid') {
+    return 'mid';
+  }
+  if (eventType.startsWith('delayed_') || eventType === 'survey_delayed') {
+    return 'delayed';
+  }
+  return 'post';
+}
+
 function extractSurveyValues(events: readonly TimelineEvent[]): Map<string, ExtractedSurveyColumn> {
   const result = new Map<string, ExtractedSurveyColumn>();
 
@@ -73,14 +100,12 @@ function extractSurveyValues(events: readonly TimelineEvent[]): Map<string, Extr
     if (ev.category !== 'survey') {
       continue;
     }
-    const rawPhase = ev.payload.phase;
-    const phase: SurveyPhase =
-      rawPhase === 'pre' || rawPhase === 'mid' || rawPhase === 'post' ? rawPhase : 'post';
+    const phase = parseSurveyPhase(ev.payload.phase, ev.eventType);
 
     const rawInstrument =
       typeof ev.payload.instrumentId === 'string' && ev.payload.instrumentId.length > 0
         ? ev.payload.instrumentId
-        : ev.eventType.replace(/^(pre|mid|post)_/, '');
+        : ev.eventType.replace(/^(pre|mid|post|delayed)_/, '');
     const instrument = sanitizeColumnName(rawInstrument) || 'survey';
 
     const rawValues = ev.payload.values;
@@ -145,9 +170,63 @@ function computeLevelDurationMs(events: readonly TimelineEvent[]): number {
   return Math.max(0, maxTs - minTs);
 }
 
+function computeSliceErrorCount(
+  gameplayEvents: readonly TimelineEvent[],
+  attemptsLength: number,
+  correctCount: number,
+  errorCheck?: (event: TimelineEvent) => boolean,
+): number {
+  if (errorCheck) {
+    return gameplayEvents.filter((e) => errorCheck(e)).length;
+  }
+  const explicitErrors = gameplayEvents.filter(
+    (e) => e.eventType === 'error' || e.eventType === 'adverse_event',
+  ).length;
+  return explicitErrors > 0 ? explicitErrors : Math.max(0, attemptsLength - correctCount);
+}
+
+function buildSurveyCellsFromMap(
+  orderedSurveyColumns: readonly string[],
+  surveyMap: ReadonlyMap<string, ExtractedSurveyColumn>,
+): CSVCellValue[] {
+  return orderedSurveyColumns.map((col) => {
+    if (col.startsWith('gain_')) {
+      const instrumentKey = col.slice('gain_'.length);
+      const pre = surveyMap.get(`pre_${instrumentKey}`)?.value;
+      const post = surveyMap.get(`post_${instrumentKey}`)?.value;
+      if (typeof pre === 'number' && typeof post === 'number') {
+        return round4(post - pre);
+      }
+      return '';
+    }
+    if (col.startsWith('retention_gain_')) {
+      const instrumentKey = col.slice('retention_gain_'.length);
+      const pre = surveyMap.get(`pre_${instrumentKey}`)?.value;
+      const delayed = surveyMap.get(`delayed_${instrumentKey}`)?.value;
+      if (typeof pre === 'number' && typeof delayed === 'number') {
+        return round4(delayed - pre);
+      }
+      return '';
+    }
+    if (col.startsWith('retention_change_')) {
+      const instrumentKey = col.slice('retention_change_'.length);
+      const post = surveyMap.get(`post_${instrumentKey}`)?.value;
+      const delayed = surveyMap.get(`delayed_${instrumentKey}`)?.value;
+      if (typeof post === 'number' && typeof delayed === 'number') {
+        return round4(delayed - post);
+      }
+      return '';
+    }
+    return surveyMap.get(col)?.value ?? '';
+  });
+}
+
 /**
  * Exports a wide-format CSV directly importable into SPSS, jamovi, JASP, or R (`read.csv`).
- * Includes gameplay accuracy, scaffolding/fidelity metrics, and flattened pre/mid/post/gain survey columns.
+ * Includes gameplay accuracy, scaffolding/fidelity metrics, and flattened
+ * `pre`/`mid`/`post`/`delayed` survey columns with automatic `gain_*`,
+ * `retention_gain_*` (`delayed - pre`), and `retention_change_*` (`delayed - post`) scores.
+ * Supports `'session'` (default), `'level'`, and longitudinal `'subject'` granularities.
  */
 export function exportSPSSWideCSV(
   sessions: readonly SessionRecord[],
@@ -162,17 +241,27 @@ export function exportSPSSWideCSV(
 
   const sortedSessions = [...sessions].sort((a, b) => {
     const subjCmp = a.session.subjectId.localeCompare(b.session.subjectId);
-    return subjCmp !== 0 ? subjCmp : a.session.sessionId.localeCompare(b.session.sessionId);
+    if (subjCmp !== 0) {
+      return subjCmp;
+    }
+    if (granularity === 'subject') {
+      const startCmp = a.session.startedAtIso.localeCompare(b.session.startedAtIso);
+      if (startCmp !== 0) {
+        return startCmp;
+      }
+    }
+    return a.session.sessionId.localeCompare(b.session.sessionId);
   });
 
-  // Discover all survey columns & gain pairs across the dataset
+  // Discover all survey columns & gain/retention pairs across the dataset
   const surveyMeta = new Map<string, { instrumentKey: string; order: number }>();
   const numericPhasesByInstrument = new Map<string, Set<SurveyPhase>>();
   const surveyMapsBySession = new Map<string, Map<string, ExtractedSurveyColumn>>();
   const metadataKeys = new Set<string>();
 
   for (const record of sortedSessions) {
-    const surveyMap = extractSurveyValues(record.events);
+    const sortedEvents = [...record.events].sort((a, b) => a.seq - b.seq);
+    const surveyMap = extractSurveyValues(sortedEvents);
     surveyMapsBySession.set(record.session.sessionId, surveyMap);
 
     for (const item of surveyMap.values()) {
@@ -196,8 +285,13 @@ export function exportSPSSWideCSV(
 
   for (const [instrumentKey, phases] of numericPhasesByInstrument.entries()) {
     if (phases.has('pre') && phases.has('post')) {
-      const gainCol = `gain_${instrumentKey}`;
-      surveyMeta.set(gainCol, { instrumentKey, order: 3 });
+      surveyMeta.set(`gain_${instrumentKey}`, { instrumentKey, order: 4 });
+    }
+    if (phases.has('pre') && phases.has('delayed')) {
+      surveyMeta.set(`retention_gain_${instrumentKey}`, { instrumentKey, order: 5 });
+    }
+    if (phases.has('post') && phases.has('delayed')) {
+      surveyMeta.set(`retention_change_${instrumentKey}`, { instrumentKey, order: 6 });
     }
   }
 
@@ -218,7 +312,7 @@ export function exportSPSSWideCSV(
 
   const headers: string[] = [
     'subject_id',
-    'session_id',
+    ...(granularity === 'subject' ? ['session_count', 'session_ids'] : ['session_id']),
     'study_id',
     'arm',
     ...(granularity === 'level' ? ['level_id'] : []),
@@ -244,26 +338,119 @@ export function exportSPSSWideCSV(
 
   const rows: CSVCellValue[][] = [];
 
+  if (granularity === 'subject') {
+    const bySubject = new Map<string, SessionRecord[]>();
+    for (const record of sortedSessions) {
+      const list = bySubject.get(record.session.subjectId) ?? [];
+      list.push(record);
+      bySubject.set(record.session.subjectId, list);
+    }
+
+    for (const [subjectId, subjectSessions] of bySubject.entries()) {
+      const chronologicalSessions = [...subjectSessions].sort((a, b) => {
+        const startCmp = a.session.startedAtIso.localeCompare(b.session.startedAtIso);
+        return startCmp !== 0 ? startCmp : a.session.sessionId.localeCompare(b.session.sessionId);
+      });
+
+      const combinedEvents: TimelineEvent[] = [];
+      let totalDurationMs = 0;
+      let totalErrorCount = 0;
+      const completedLevels = new Set<string>();
+      const studyIds: string[] = [];
+      const arms: string[] = [];
+      const mergedMetadata: Record<string, CSVCellValue> = {};
+
+      for (const rec of chronologicalSessions) {
+        totalDurationMs += computeSessionDurationMs(rec);
+        if (!studyIds.includes(rec.session.studyId)) {
+          studyIds.push(rec.session.studyId);
+        }
+        const armVal = String(rec.session.arm);
+        if (!arms.includes(armVal)) {
+          arms.push(armVal);
+        }
+        if (includeMetadata && rec.session.metadata) {
+          for (const [k, v] of Object.entries(rec.session.metadata)) {
+            mergedMetadata[k] = v;
+          }
+        }
+
+        const recEvents = [...rec.events].sort((a, b) => a.seq - b.seq);
+        const recGameplay = recEvents.filter((e) => e.category === 'gameplay');
+        const recAttempts = recGameplay.filter((e) => defaultIsAttempt(e, attemptTypes));
+        const recCorrect = recAttempts.filter((e) => correctCheck(e)).length;
+        totalErrorCount += computeSliceErrorCount(
+          recGameplay,
+          recAttempts.length,
+          recCorrect,
+          options?.errorCheck,
+        );
+
+        for (const ev of recGameplay) {
+          if (
+            ev.eventType === 'puzzle_solved' ||
+            ev.eventType === 'level_complete' ||
+            ev.eventType === 'case_resolved'
+          ) {
+            completedLevels.add(ev.levelId ?? 'session_default');
+          }
+        }
+
+        combinedEvents.push(...recEvents);
+      }
+
+      const gameplayEvents = combinedEvents.filter((e) => e.category === 'gameplay');
+      const attempts = gameplayEvents.filter((e) => defaultIsAttempt(e, attemptTypes));
+      const correctCount = attempts.filter((e) => correctCheck(e)).length;
+      const accuracyRate = attempts.length > 0 ? round4(correctCount / attempts.length) : '';
+      const fidelity = computeFidelitySummary(combinedEvents);
+      const scaffoldAdoptedCount = combinedEvents.filter(
+        (e) => e.eventType === 'scaffold_adopted' && e.payload.adopted === true,
+      ).length;
+      const scaffoldAdoptionRate =
+        fidelity.deliveredCount > 0 ? round4(scaffoldAdoptedCount / fidelity.deliveredCount) : '';
+      const meanScaffoldLatencyMs =
+        fidelity.totalScaffoldRequests > 0 ? fidelity.meanLatencyMs : '';
+
+      const mergedSurveyMap = extractSurveyValues(combinedEvents);
+      const surveyCells = buildSurveyCellsFromMap(orderedSurveyColumns, mergedSurveyMap);
+      const metaCells = orderedMetaKeys.map((k) => mergedMetadata[k] ?? '');
+
+      rows.push([
+        subjectId,
+        chronologicalSessions.length,
+        chronologicalSessions.map((r) => r.session.sessionId).join(';'),
+        studyIds.join(';'),
+        arms.length === 1 ? arms[0]! : [...arms].sort().join(';'),
+        totalDurationMs,
+        combinedEvents.length,
+        gameplayEvents.length,
+        attempts.length,
+        correctCount,
+        accuracyRate,
+        fidelity.totalScaffoldRequests,
+        fidelity.deliveredCount,
+        fidelity.spoilerBlockCount,
+        fidelity.fallbackCount,
+        fidelity.armAdherenceRate,
+        totalErrorCount,
+        completedLevels.size,
+        scaffoldAdoptedCount,
+        scaffoldAdoptionRate,
+        meanScaffoldLatencyMs,
+        ...surveyCells,
+        ...metaCells,
+      ]);
+    }
+
+    return toCSV(headers, rows);
+  }
+
   for (const record of sortedSessions) {
     const sortedEvents = [...record.events].sort((a, b) => a.seq - b.seq);
     const surveyMap = surveyMapsBySession.get(record.session.sessionId) ?? new Map();
-
-    const buildSurveyCells = (): CSVCellValue[] =>
-      orderedSurveyColumns.map((col) => {
-        if (col.startsWith('gain_')) {
-          const instrumentKey = col.slice('gain_'.length);
-          const pre = surveyMap.get(`pre_${instrumentKey}`)?.value;
-          const post = surveyMap.get(`post_${instrumentKey}`)?.value;
-          if (typeof pre === 'number' && typeof post === 'number') {
-            return round4(post - pre);
-          }
-          return '';
-        }
-        return surveyMap.get(col)?.value ?? '';
-      });
-
-    const buildMetaCells = (): CSVCellValue[] =>
-      orderedMetaKeys.map((k) => record.session.metadata?.[k] ?? '');
+    const surveyCells = buildSurveyCellsFromMap(orderedSurveyColumns, surveyMap);
+    const metaCells = orderedMetaKeys.map((k) => record.session.metadata?.[k] ?? '');
 
     const buildMetricsRow = (
       sliceEvents: readonly TimelineEvent[],
@@ -275,15 +462,12 @@ export function exportSPSSWideCSV(
       const correctCount = attempts.filter((e) => correctCheck(e)).length;
       const accuracyRate = attempts.length > 0 ? round4(correctCount / attempts.length) : '';
       const fidelity = computeFidelitySummary(sliceEvents);
-
-      const errorCount = options?.errorCheck
-        ? gameplayEvents.filter((e) => options.errorCheck!(e)).length
-        : (() => {
-            const explicitErrors = gameplayEvents.filter(
-              (e) => e.eventType === 'error' || e.eventType === 'adverse_event',
-            ).length;
-            return explicitErrors > 0 ? explicitErrors : Math.max(0, attempts.length - correctCount);
-          })();
+      const errorCount = computeSliceErrorCount(
+        gameplayEvents,
+        attempts.length,
+        correctCount,
+        options?.errorCheck,
+      );
 
       const completedLevels = new Set<string>();
       for (const ev of gameplayEvents) {
@@ -327,8 +511,8 @@ export function exportSPSSWideCSV(
         scaffoldAdoptedCount,
         scaffoldAdoptionRate,
         meanScaffoldLatencyMs,
-        ...buildSurveyCells(),
-        ...buildMetaCells(),
+        ...surveyCells,
+        ...metaCells,
       ];
     };
 

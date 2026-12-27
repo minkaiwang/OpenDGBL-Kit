@@ -1,8 +1,13 @@
 import { ArmAssigner } from './assignment.js';
 import { generateId } from './hash.js';
-import { isPseudonymizedSubjectId, pseudonymizeSubject } from './privacy.js';
+import {
+  isPseudonymizedSubjectId,
+  pseudonymizeSubject,
+  pseudonymizeSubjectSha256,
+} from './privacy.js';
 import { IndexedDBStorageAdapter, OfflineSyncQueue } from './storage.js';
 import type {
+  BrowserLifecycleTarget,
   EventCategory,
   ExperimentalArm,
   LogEventOptions,
@@ -12,6 +17,7 @@ import type {
   StartSessionOptions,
   StorageAdapter,
   StudyConfig,
+  SubjectPseudonymizationAlgorithm,
   SurveyPhase,
   SurveyScores,
   TimelineEvent,
@@ -95,7 +101,12 @@ export class OpenDGBLClient {
     }
     return new OfflineSyncQueue({
       transport: config.syncTransport,
+      studyId: config.studyId,
       batchSize: config.syncBatchSize,
+      syncStateStore: config.syncStateStore,
+      maxRetries: config.syncMaxRetries,
+      retryBaseDelayMs: config.syncRetryBaseDelayMs,
+      sleepFn: config.syncSleepFn,
       onSyncFailure: (error, bufferedCount) => {
         if (!this.recordingOfflineEvent && this.currentSession) {
           this.recordingOfflineEvent = true;
@@ -114,6 +125,21 @@ export class OpenDGBLClient {
     });
   }
 
+  private getPseudonymizationAlgorithm(): SubjectPseudonymizationAlgorithm {
+    return this.config.pseudonymization ?? 'fnv1a';
+  }
+
+  private async resolveSubjectIdAsync(rawSeedOrId: string): Promise<string> {
+    if (isPseudonymizedSubjectId(rawSeedOrId)) {
+      return rawSeedOrId;
+    }
+    const salt = this.config.subjectSalt ?? this.config.studyId;
+    if (this.getPseudonymizationAlgorithm() === 'sha256') {
+      return pseudonymizeSubjectSha256(rawSeedOrId, salt);
+    }
+    return pseudonymizeSubject(rawSeedOrId, salt);
+  }
+
   getConfig(): Readonly<StudyConfig> {
     return this.config;
   }
@@ -127,8 +153,9 @@ export class OpenDGBLClient {
   }
 
   /**
-   * Assigns an experimental arm for a subject identifier or offline roster entry code.
-   * Accepts either an already-pseudonymized `subj_...` ID or a raw seed (which is pseudonymized first).
+   * Assigns an experimental arm synchronously for a subject identifier or offline roster entry code.
+   * Accepts either an already-pseudonymized `subj_...` ID or a raw seed (pseudonymized via FNV-1a).
+   * When `StudyConfig.pseudonymization === 'sha256'`, prefer `assignArmAsync()`.
    */
   assignArm(subjectSeedOrId: string, forcedArm?: ExperimentalArm): ExperimentalArm {
     const subjectId = isPseudonymizedSubjectId(subjectSeedOrId)
@@ -138,14 +165,25 @@ export class OpenDGBLClient {
   }
 
   /**
+   * Assigns an experimental arm asynchronously while honoring `StudyConfig.pseudonymization`
+   * (`'sha256'` Web Crypto or `'fnv1a'`).
+   */
+  async assignArmAsync(
+    subjectSeedOrId: string,
+    forcedArm?: ExperimentalArm,
+  ): Promise<ExperimentalArm> {
+    const subjectId = await this.resolveSubjectIdAsync(subjectSeedOrId);
+    return this.assigner.assign(subjectId, forcedArm, subjectSeedOrId);
+  }
+
+  /**
    * Starts a new play session, persists it locally, and records the `session_start` timeline event.
    */
   async startSession(options?: StartSessionOptions): Promise<SessionContext> {
     const nowMs = this.clock();
     const rawSeed = options?.subjectSeed ?? generateId('seed', this.rng);
-    const subjectId = isPseudonymizedSubjectId(rawSeed)
-      ? rawSeed
-      : pseudonymizeSubject(rawSeed, this.config.subjectSalt ?? this.config.studyId);
+    const pseudonymizationAlgorithm = this.getPseudonymizationAlgorithm();
+    const subjectId = await this.resolveSubjectIdAsync(rawSeed);
 
     const arm = this.assigner.assign(subjectId, options?.forcedArm, rawSeed);
     const sessionId = options?.sessionId ?? generateId('sess', this.rng);
@@ -172,6 +210,7 @@ export class OpenDGBLClient {
       arm,
       forcedArm: options?.forcedArm !== undefined,
       usingDefaultStudySalt: this.usingDefaultStudySalt,
+      pseudonymizationAlgorithm,
     });
 
     return { ...session };
@@ -297,6 +336,98 @@ export class OpenDGBLClient {
       return { flushedCount: 0, remainingCount: 0 };
     }
     return this.syncQueue.flush();
+  }
+
+  /**
+   * Rehydrates unsynced local storage events into the offline sync queue while skipping
+   * event IDs already persisted as acknowledged in `syncStateStore`.
+   */
+  async rehydrateSyncQueue(): Promise<number> {
+    if (!this.syncQueue) {
+      return 0;
+    }
+    return this.syncQueue.rehydratePendingFromStorage(this.storage, this.config.studyId);
+  }
+
+  /**
+   * Attaches browser lifecycle handlers (`pagehide`, `visibilitychange` when `hidden`,
+   * and `online`) to trigger non-blocking `flushSync()` calls. Safe no-op in non-DOM
+   * environments unless a custom `target` is supplied. Returns an idempotent `detach()` cleanup.
+   */
+  attachBrowserLifecycleHandlers(target?: BrowserLifecycleTarget): () => void {
+    const triggerFlush = (): void => {
+      void this.flushSync().catch(() => undefined);
+    };
+
+    if (target) {
+      const onPageHide = (): void => triggerFlush();
+      const onOnline = (): void => triggerFlush();
+      const onVisibilityChange = (): void => {
+        if (target.visibilityState === 'hidden') {
+          triggerFlush();
+        }
+      };
+
+      target.addEventListener('pagehide', onPageHide);
+      target.addEventListener('visibilitychange', onVisibilityChange);
+      target.addEventListener('online', onOnline);
+
+      let detached = false;
+      return () => {
+        if (detached) {
+          return;
+        }
+        detached = true;
+        target.removeEventListener('pagehide', onPageHide);
+        target.removeEventListener('visibilitychange', onVisibilityChange);
+        target.removeEventListener('online', onOnline);
+      };
+    }
+
+    const cleanups: Array<() => void> = [];
+    const globalObj =
+      typeof globalThis !== 'undefined'
+        ? (globalThis as unknown as {
+            window?: BrowserLifecycleTarget;
+            document?: BrowserLifecycleTarget;
+          })
+        : undefined;
+
+    const win = globalObj?.window;
+    if (win && typeof win.addEventListener === 'function' && typeof win.removeEventListener === 'function') {
+      const onPageHide = (): void => triggerFlush();
+      const onOnline = (): void => triggerFlush();
+      win.addEventListener('pagehide', onPageHide);
+      win.addEventListener('online', onOnline);
+      cleanups.push(() => {
+        win.removeEventListener('pagehide', onPageHide);
+        win.removeEventListener('online', onOnline);
+      });
+    }
+
+    const doc = globalObj?.document;
+    if (doc && typeof doc.addEventListener === 'function' && typeof doc.removeEventListener === 'function') {
+      const onVisibilityChange = (): void => {
+        if (doc.visibilityState === 'hidden') {
+          triggerFlush();
+        }
+      };
+      doc.addEventListener('visibilitychange', onVisibilityChange);
+      cleanups.push(() => {
+        doc.removeEventListener('visibilitychange', onVisibilityChange);
+      });
+    }
+
+    let detached = false;
+    return () => {
+      if (detached) {
+        return;
+      }
+      detached = true;
+      for (const fn of cleanups) {
+        fn();
+      }
+    };
   }
 
   getPendingSyncCount(): number {
