@@ -106,6 +106,36 @@ function mapVerb(event: TimelineEvent): XAPIVerb {
       display: { 'en-US': 'attempted' },
     };
   }
+  if (event.eventType === 'scaffold_suppressed') {
+    return {
+      id: 'https://w3id.org/xapi/seriousgames/verbs/requested',
+      display: { 'en-US': 'requested' },
+    };
+  }
+  if (event.eventType === 'scaffold_delivered') {
+    return {
+      id: 'https://w3id.org/xapi/seriousgames/verbs/received',
+      display: { 'en-US': 'received' },
+    };
+  }
+  if (event.eventType === 'scaffold_blocked' || event.eventType === 'scaffold_rate_limited') {
+    return {
+      id: 'https://w3id.org/xapi/seriousgames/verbs/interrupted',
+      display: { 'en-US': 'interrupted' },
+    };
+  }
+  if (event.eventType === 'scaffold_fallback') {
+    return {
+      id: 'https://w3id.org/xapi/seriousgames/verbs/fallback',
+      display: { 'en-US': 'fallback' },
+    };
+  }
+  if (event.eventType === 'scaffold_adopted') {
+    return {
+      id: 'https://w3id.org/xapi/seriousgames/verbs/applied',
+      display: { 'en-US': 'applied' },
+    };
+  }
   if (event.category === 'survey') {
     return {
       id: 'http://adlnet.gov/expapi/verbs/responded',
@@ -155,14 +185,29 @@ function buildResult(event: TimelineEvent): XAPIResult | undefined {
   } else if (typeof event.payload.isCorrect === 'boolean') {
     result.success = event.payload.isCorrect;
     hasField = true;
+  } else if (event.eventType === 'scaffold_adopted' && typeof event.payload.adopted === 'boolean') {
+    result.success = event.payload.adopted;
+    hasField = true;
+  } else if (
+    event.eventType === 'scaffold_blocked' ||
+    event.eventType === 'scaffold_fallback' ||
+    event.eventType === 'scaffold_rate_limited'
+  ) {
+    result.success = false;
+    hasField = true;
   }
 
   if (
     event.eventType === 'puzzle_solved' ||
     event.eventType === 'level_complete' ||
-    event.eventType === 'session_end'
+    event.eventType === 'case_resolved' ||
+    event.eventType === 'session_end' ||
+    event.eventType === 'scaffold_delivered'
   ) {
     result.completion = true;
+    hasField = true;
+  } else if (event.eventType === 'scaffold_suppressed') {
+    result.completion = false;
     hasField = true;
   }
 
@@ -198,10 +243,21 @@ function buildResult(event: TimelineEvent): XAPIResult | undefined {
     hasField = true;
   }
 
+  const resultExtensions: Record<string, unknown> = {};
   if (Object.keys(event.payload).length > 0) {
-    result.extensions = {
-      [`${XAPI_SG_EXT_BASE}/payload`]: { ...event.payload },
-    };
+    resultExtensions[`${XAPI_SG_EXT_BASE}/payload`] = { ...event.payload };
+  }
+  if (event.eventType === 'scaffold_suppressed') {
+    resultExtensions[`${XAPI_SG_EXT_BASE}/suppressed`] = true;
+  }
+  if (event.eventType === 'scaffold_blocked' || event.eventType === 'scaffold_fallback') {
+    resultExtensions[`${XAPI_SG_EXT_BASE}/fallbackUsed`] = true;
+  }
+  if (event.eventType === 'scaffold_rate_limited') {
+    resultExtensions[`${XAPI_SG_EXT_BASE}/rateLimited`] = true;
+  }
+  if (Object.keys(resultExtensions).length > 0) {
+    result.extensions = resultExtensions;
     hasField = true;
   }
 

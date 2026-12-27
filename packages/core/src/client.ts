@@ -34,17 +34,20 @@ export class OpenDGBLClient {
   private sessionStartMs = 0;
   private seq = 0;
   private recordingOfflineEvent = false;
+  private usingDefaultStudySalt = false;
 
   constructor(config: StudyConfig) {
     this.config = config;
     this.clock = config.clock ?? (() => Date.now());
     this.rng = config.rng;
     this.storage = config.storage ?? new IndexedDBStorageAdapter();
+    this.usingDefaultStudySalt = !config.subjectSalt || config.subjectSalt === config.studyId;
     this.assigner = new ArmAssigner({
       studyId: config.studyId,
       arms: config.arms,
       strategy: config.assignmentStrategy,
       blockSize: config.blockSize,
+      roster: config.roster,
       rng: config.rng,
     });
     this.syncQueue = this.buildSyncQueue(config);
@@ -61,11 +64,13 @@ export class OpenDGBLClient {
     this.clock = config.clock ?? (() => Date.now());
     this.rng = config.rng;
     this.storage = config.storage ?? new IndexedDBStorageAdapter();
+    this.usingDefaultStudySalt = !config.subjectSalt || config.subjectSalt === config.studyId;
     this.assigner = new ArmAssigner({
       studyId: config.studyId,
       arms: config.arms,
       strategy: config.assignmentStrategy,
       blockSize: config.blockSize,
+      roster: config.roster,
       rng: config.rng,
     });
     this.syncQueue = this.buildSyncQueue(config);
@@ -73,6 +78,15 @@ export class OpenDGBLClient {
     this.sessionStartMs = 0;
     this.seq = 0;
     return this;
+  }
+
+  /**
+   * Returns true when `StudyConfig.subjectSalt` was omitted (or equal to public `studyId`).
+   * Researchers passing real school IDs should configure a private `subjectSalt` or
+   * enable `rePseudonymizeOnExport` in `exportAnonymizedBundle`.
+   */
+  isUsingDefaultStudySalt(): boolean {
+    return this.usingDefaultStudySalt;
   }
 
   private buildSyncQueue(config: StudyConfig): OfflineSyncQueue | null {
@@ -113,14 +127,14 @@ export class OpenDGBLClient {
   }
 
   /**
-   * Assigns an experimental arm for a subject identifier.
+   * Assigns an experimental arm for a subject identifier or offline roster entry code.
    * Accepts either an already-pseudonymized `subj_...` ID or a raw seed (which is pseudonymized first).
    */
   assignArm(subjectSeedOrId: string, forcedArm?: ExperimentalArm): ExperimentalArm {
     const subjectId = isPseudonymizedSubjectId(subjectSeedOrId)
       ? subjectSeedOrId
       : pseudonymizeSubject(subjectSeedOrId, this.config.subjectSalt ?? this.config.studyId);
-    return this.assigner.assign(subjectId, forcedArm);
+    return this.assigner.assign(subjectId, forcedArm, subjectSeedOrId);
   }
 
   /**
@@ -133,7 +147,7 @@ export class OpenDGBLClient {
       ? rawSeed
       : pseudonymizeSubject(rawSeed, this.config.subjectSalt ?? this.config.studyId);
 
-    const arm = this.assigner.assign(subjectId, options?.forcedArm);
+    const arm = this.assigner.assign(subjectId, options?.forcedArm, rawSeed);
     const sessionId = options?.sessionId ?? generateId('sess', this.rng);
 
     const session: SessionContext = {
@@ -157,6 +171,7 @@ export class OpenDGBLClient {
       schemaVersion: this.config.schemaVersion,
       arm,
       forcedArm: options?.forcedArm !== undefined,
+      usingDefaultStudySalt: this.usingDefaultStudySalt,
     });
 
     return { ...session };

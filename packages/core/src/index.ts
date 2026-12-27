@@ -43,6 +43,7 @@ export {
   detectPII,
   isPseudonymizedSubjectId,
   pseudonymizeSubject,
+  pseudonymizeSubjectSha256,
   redactPII,
   scrubObjectPII,
   type RedactPIIResult,
@@ -52,7 +53,12 @@ export {
 export {
   ArmAssigner,
   assignArmDeterministic,
+  generateBalancedRoster,
+  parseRosterCSV,
   type ArmAssignerOptions,
+  type BalancedRoster,
+  type GenerateBalancedRosterOptions,
+  type RosterEntry,
 } from './assignment.js';
 
 export {

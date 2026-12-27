@@ -188,6 +188,8 @@ export interface StudyConfig {
   subjectSalt?: string;
   /** Block size for `'blocked'` randomization (defaults to `arms.length`). */
   blockSize?: number;
+  /** Optional pre-generated offline roster mapping entry codes (subjectSeed) directly to arms. */
+  roster?: Record<string, ExperimentalArm>;
   /** Optional mapping from raw eventType (or `category:eventType`) to analytical behavior codes. */
   codingMap?: Record<string, string[]>;
   /** Custom regex/function PII scrubbers merged with built-in scrubbers. */

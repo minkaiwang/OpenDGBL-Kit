@@ -1,8 +1,12 @@
-import type { ScaffoldAuditRecord, SessionRecord } from '@opendgbl/core';
+import { SCHEMA_VERSION, type ScaffoldAuditRecord, type SessionRecord } from '@opendgbl/core';
 
 export interface OpenGameDataExportOptions {
   /** Include `scaffoldAudit.rawResponse` inside `event_data` (defaults to `false`). */
   includeRawResponse?: boolean;
+  /** Schema/log version written to `log_version` column in TSV export (defaults to `'0.1.0'`). */
+  logVersion?: string;
+  /** UTC offset string written to `offset` column in TSV export (defaults to `'+00:00'`). */
+  utcOffset?: string;
 }
 
 export interface OpenGameDataEvent {
@@ -23,6 +27,21 @@ export interface OpenGameDataEvent {
   };
 }
 
+export const OPENGAMEDATA_TSV_HEADERS = [
+  'session_id',
+  'app_id',
+  'app_version',
+  'log_version',
+  'user_id',
+  'timestamp',
+  'client_time',
+  'offset',
+  'event_name',
+  'event_sequence_index',
+  'event_data',
+  'game_state',
+] as const;
+
 function sanitizeAuditForExport(
   audit: ScaffoldAuditRecord,
   includeRawResponse: boolean,
@@ -34,22 +53,20 @@ function sanitizeAuditForExport(
   return rest;
 }
 
-/**
- * Exports sessions as OpenGameData-compatible newline-delimited JSON (JSONL),
- * preserving GenAI scaffolding audit records inside `event_data.scaffold_audit`.
- */
-export function exportOpenGameDataJSONL(
-  sessions: readonly SessionRecord[],
-  options?: OpenGameDataExportOptions,
-): string {
-  const includeRawResponse = options?.includeRawResponse ?? false;
+function sanitizeTsvCell(value: string | number): string {
+  return String(value).replace(/[\t\r\n]+/g, ' ');
+}
 
+function buildSortedOgdRecords(
+  sessions: readonly SessionRecord[],
+  includeRawResponse: boolean,
+): Array<{ event: OpenGameDataEvent; timestampMs: number }> {
   const sortedSessions = [...sessions].sort((a, b) => {
     const subjCmp = a.session.subjectId.localeCompare(b.session.subjectId);
     return subjCmp !== 0 ? subjCmp : a.session.sessionId.localeCompare(b.session.sessionId);
   });
 
-  const lines: string[] = [];
+  const out: Array<{ event: OpenGameDataEvent; timestampMs: number }> = [];
 
   for (const record of sortedSessions) {
     const sortedEvents = [...record.events].sort((a, b) => a.seq - b.seq);
@@ -65,26 +82,79 @@ export function exportOpenGameDataJSONL(
           : {}),
       };
 
-      const ogdEvent: OpenGameDataEvent = {
-        app_id: record.session.gameId,
-        app_version: record.session.gameVersion,
-        session_id: record.session.sessionId,
-        user_id: record.session.subjectId,
-        event_name: ev.eventType,
-        timestamp: new Date(ev.timestampMs).toISOString(),
-        event_sequence_index: ev.seq,
-        event_data: eventData,
-        game_state: {
-          study_id: record.session.studyId,
-          arm: String(ev.arm),
-          level_id: ev.levelId ?? null,
-          stanza_id: ev.stanzaId ?? null,
-          elapsed_ms: ev.elapsedMs,
+      out.push({
+        timestampMs: ev.timestampMs,
+        event: {
+          app_id: record.session.gameId,
+          app_version: record.session.gameVersion,
+          session_id: record.session.sessionId,
+          user_id: record.session.subjectId,
+          event_name: ev.eventType,
+          timestamp: new Date(ev.timestampMs).toISOString(),
+          event_sequence_index: ev.seq,
+          event_data: eventData,
+          game_state: {
+            study_id: record.session.studyId,
+            arm: String(ev.arm),
+            level_id: ev.levelId ?? null,
+            stanza_id: ev.stanzaId ?? null,
+            elapsed_ms: ev.elapsedMs,
+          },
         },
-      };
-
-      lines.push(JSON.stringify(ogdEvent));
+      });
     }
+  }
+
+  return out;
+}
+
+/**
+ * Exports sessions as OpenGameData-compatible newline-delimited JSON (JSONL),
+ * preserving GenAI scaffolding audit records inside `event_data.scaffold_audit`.
+ */
+export function exportOpenGameDataJSONL(
+  sessions: readonly SessionRecord[],
+  options?: OpenGameDataExportOptions,
+): string {
+  const includeRawResponse = options?.includeRawResponse ?? false;
+  const rows = buildSortedOgdRecords(sessions, includeRawResponse);
+  return rows.map((r) => JSON.stringify(r.event)).join('\n');
+}
+
+/**
+ * Exports sessions as UW-Madison `ogd-core` canonical tab-separated values (`.tsv`),
+ * with 12 standard columns (`session_id`, `app_id`, `app_version`, `log_version`,
+ * `user_id`, `timestamp`, `client_time`, `offset`, `event_name`, `event_sequence_index`,
+ * `event_data`, `game_state`).
+ */
+export function exportOpenGameDataTSV(
+  sessions: readonly SessionRecord[],
+  options?: OpenGameDataExportOptions,
+): string {
+  const includeRawResponse = options?.includeRawResponse ?? false;
+  const logVersion = options?.logVersion ?? SCHEMA_VERSION;
+  const utcOffset = options?.utcOffset ?? '+00:00';
+
+  const rows = buildSortedOgdRecords(sessions, includeRawResponse);
+  const lines: string[] = [OPENGAMEDATA_TSV_HEADERS.join('\t')];
+
+  for (const { event, timestampMs } of rows) {
+    lines.push(
+      [
+        sanitizeTsvCell(event.session_id),
+        sanitizeTsvCell(event.app_id),
+        sanitizeTsvCell(event.app_version),
+        sanitizeTsvCell(logVersion),
+        sanitizeTsvCell(event.user_id),
+        sanitizeTsvCell(event.timestamp),
+        sanitizeTsvCell(timestampMs),
+        sanitizeTsvCell(utcOffset),
+        sanitizeTsvCell(event.event_name),
+        sanitizeTsvCell(event.event_sequence_index),
+        sanitizeTsvCell(JSON.stringify(event.event_data)),
+        sanitizeTsvCell(JSON.stringify(event.game_state)),
+      ].join('\t'),
+    );
   }
 
   return lines.join('\n');

@@ -1,4 +1,4 @@
-import { fnv1aHex } from './hash.js';
+import { fnv1aHex, sha256Hex } from './hash.js';
 import type { PIIRedactionHit, PIIRedactionReport, PIIRule } from './types.js';
 
 const EN_STOPWORDS = new Set([
@@ -61,6 +61,7 @@ const ZH_SELF_INTRO_NON_NAMES = new Set([
 /**
  * Generates a deterministic salted pseudonym of the form `subj_<12-hex>`.
  * Never embeds any substring of `rawId`.
+ * Prefer `pseudonymizeSubjectSha256` with a private `studySalt` for high-sensitivity cohorts.
  */
 export function pseudonymizeSubject(rawId: string, studySalt: string): string {
   const normalized = rawId.trim();
@@ -69,10 +70,25 @@ export function pseudonymizeSubject(rawId: string, studySalt: string): string {
 }
 
 /**
- * Checks whether an identifier already conforms to the OpenDGBL pseudonym format.
+ * Generates a cryptographic SHA-256 salted pseudonym of the form `subj_<16-hex>`
+ * via Web Crypto API (with deterministic FNV-1a fallback only when `crypto.subtle` is absent).
+ */
+export async function pseudonymizeSubjectSha256(
+  rawId: string,
+  studySalt: string,
+): Promise<string> {
+  const normalized = rawId.trim();
+  const rawDigest = await sha256Hex(`opendgbl:subject:sha256:v1:${studySalt}:${normalized}`);
+  const hexOnly = rawDigest.startsWith('fnv1a:') ? rawDigest.slice('fnv1a:'.length) : rawDigest;
+  return `subj_${hexOnly.slice(0, 16)}`;
+}
+
+/**
+ * Checks whether an identifier already conforms to the OpenDGBL pseudonym format
+ * (`subj_<12..64 lowercase hex>`).
  */
 export function isPseudonymizedSubjectId(value: string): boolean {
-  return /^subj_[0-9a-f]{12}$/.test(value);
+  return /^subj_[0-9a-f]{12,64}$/.test(value);
 }
 
 function redactEnglishSelfIntro(input: string): { text: string; count: number } {

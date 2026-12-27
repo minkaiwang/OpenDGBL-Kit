@@ -140,12 +140,18 @@ export class OpenAICompatibleProvider implements LLMProvider {
       ...request.modelParams,
     };
 
+    const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [
+      { role: 'system', content: request.systemPrompt },
+      ...(request.history ?? []).map((turn) => ({
+        role: turn.role,
+        content: turn.content,
+      })),
+      { role: 'user', content: request.userPrompt },
+    ];
+
     const bodyPayload: Record<string, unknown> = {
       model: this.modelId,
-      messages: [
-        { role: 'system', content: request.systemPrompt },
-        { role: 'user', content: request.userPrompt },
-      ],
+      messages,
     };
 
     if (mergedParams.temperature !== undefined) {

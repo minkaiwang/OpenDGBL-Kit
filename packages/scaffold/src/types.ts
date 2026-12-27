@@ -55,9 +55,16 @@ export interface PromptTemplate {
   buildUserPrompt(ctx: ScaffoldContext, sanitizedLearnerInput?: string): string;
 }
 
+export interface ScaffoldTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export interface LLMRequest {
   systemPrompt: string;
   userPrompt: string;
+  /** Prior PII-scrubbed multi-turn dialogue turns for this `(sessionId, levelId)`. */
+  history?: readonly ScaffoldTurn[];
   modelParams?: ScaffoldModelParams;
   signal?: AbortSignal;
 }
@@ -113,6 +120,16 @@ export interface ScaffoldEngineOptions {
   modelParams?: ScaffoldModelParams;
   /** Provider call timeout in milliseconds (defaults to 8000). */
   timeoutMs?: number;
+  /** Maximum prior user/assistant turn pairs passed in `LLMRequest.history` (defaults to 6). */
+  maxHistoryTurns?: number;
+  /** Optional cap on scaffold requests per level within one session. */
+  maxScaffoldsPerLevel?: number;
+  /** Optional cap on total scaffold requests within one session. */
+  maxScaffoldsPerSession?: number;
+  /** Optional minimum cooldown interval (ms) between consecutive scaffold requests. */
+  cooldownMs?: number;
+  /** Neutral learner-facing message returned when budget or cooldown limit is exceeded. */
+  rateLimitMessage?: string;
   /** Scrub PII from learnerInput before sending to external LLM (defaults to `true`). */
   scrubLearnerInputBeforeLLM?: boolean;
   /** Scrub PII from learnerInput stored in local event logs (defaults to `false`; bundle export always scrubs). */
@@ -130,6 +147,7 @@ export interface FidelityArmSummary {
   guardrailTriggered: number;
   spoilerBlocks: number;
   fallbacks: number;
+  rateLimited: number;
   meanLatencyMs: number;
 }
 
@@ -141,6 +159,7 @@ export interface FidelitySummary {
   spoilerBlockCount: number;
   piiRedactionCount: number;
   fallbackCount: number;
+  rateLimitedCount: number;
   protocolDeviationCount: number;
   offlineBufferedCount: number;
   armAdherenceRate: number;

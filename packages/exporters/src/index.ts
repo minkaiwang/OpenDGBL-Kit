@@ -1,4 +1,10 @@
-export { escapeCSVCell, parseCSV, toCSV, type CSVCellValue } from './csv.js';
+export {
+  escapeCSVCell,
+  parseCSV,
+  toCSV,
+  type CSVCellValue,
+  type CSVEncodeOptions,
+} from './csv.js';
 
 export { exportSPSSWideCSV, type SPSSExportOptions } from './spss.js';
 
@@ -15,6 +21,8 @@ export { exportENAStanzaCSV, type ENAExportOptions } from './ena.js';
 
 export {
   exportOpenGameDataJSONL,
+  exportOpenGameDataTSV,
+  OPENGAMEDATA_TSV_HEADERS,
   type OpenGameDataEvent,
   type OpenGameDataExportOptions,
 } from './opengamedata.js';
@@ -36,4 +44,5 @@ export {
   type AnonymizedBundle,
   type AnonymizedBundleManifest,
   type AnonymizedBundleOptions,
+  type RePseudonymizationMode,
 } from './bundle.js';

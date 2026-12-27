@@ -59,6 +59,7 @@ export function computeFidelitySummary(
       guardrailTriggered: number;
       spoilerBlocks: number;
       fallbacks: number;
+      rateLimited: number;
       latencySum: number;
     }
   >();
@@ -73,6 +74,7 @@ export function computeFidelitySummary(
       guardrailTriggered: 0,
       spoilerBlocks: 0,
       fallbacks: 0,
+      rateLimited: 0,
       latencySum: 0,
     };
 
@@ -143,12 +145,28 @@ export function computeFidelitySummary(
 
   let protocolDeviationCount = armViolationCount;
   let offlineBufferedCount = 0;
+  let rateLimitedCount = 0;
 
   for (const ev of fidelityEvents) {
     if (ev.eventType === 'protocol_deviation') {
       protocolDeviationCount += 1;
     } else if (ev.eventType === 'offline_buffered') {
       offlineBufferedCount += 1;
+    } else if (ev.eventType === 'scaffold_rate_limited') {
+      rateLimitedCount += 1;
+      const armKey = String(ev.arm);
+      const acc = armAccum.get(armKey) ?? {
+        requests: 0,
+        delivered: 0,
+        suppressed: 0,
+        guardrailTriggered: 0,
+        spoilerBlocks: 0,
+        fallbacks: 0,
+        rateLimited: 0,
+        latencySum: 0,
+      };
+      acc.rateLimited += 1;
+      armAccum.set(armKey, acc);
     }
   }
 
@@ -181,6 +199,7 @@ export function computeFidelitySummary(
       guardrailTriggered: acc.guardrailTriggered,
       spoilerBlocks: acc.spoilerBlocks,
       fallbacks: acc.fallbacks,
+      rateLimited: acc.rateLimited,
       meanLatencyMs: acc.requests === 0 ? 0 : round2(acc.latencySum / acc.requests),
     };
   }
@@ -193,6 +212,7 @@ export function computeFidelitySummary(
     spoilerBlockCount,
     piiRedactionCount,
     fallbackCount,
+    rateLimitedCount,
     protocolDeviationCount,
     offlineBufferedCount,
     armAdherenceRate,

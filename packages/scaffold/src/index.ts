@@ -15,6 +15,7 @@ export type {
   ScaffoldContext,
   ScaffoldEngineOptions,
   ScaffoldResult,
+  ScaffoldTurn,
 } from './types.js';
 
 export {
@@ -30,6 +31,10 @@ export {
   createLengthAndToneGuardrail,
   createPIIGuardrail,
   createSpoilerGuardrail,
+  DEFAULT_FORBIDDEN_DIRECTIVE_PHRASES,
+  integerToChineseWords,
+  integerToEnglishWords,
+  normalizeSpoilerSurface,
   runGuardrailPipeline,
   type LengthAndToneGuardrailOptions,
   type PIIGuardrailOptions,

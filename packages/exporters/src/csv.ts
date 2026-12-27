@@ -1,14 +1,40 @@
 /**
- * RFC-4180 compliant zero-dependency CSV encoder and parser.
+ * RFC-4180 compliant zero-dependency CSV encoder and parser with
+ * default spreadsheet formula-injection neutralization (OWASP CSV Injection defense).
  */
 
 export type CSVCellValue = string | number | boolean | null | undefined;
 
-export function escapeCSVCell(value: CSVCellValue): string {
+export interface CSVEncodeOptions {
+  /**
+   * Neutralize potential Excel/Calc formula-injection prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`)
+   * on non-numeric strings by prepending `'`. Defaults to `true`.
+   */
+  protectFormulaInjection?: boolean;
+}
+
+const FORMULA_TRIGGER_RE = /^[=+\-@\t\r]/;
+const PURE_NUMBER_STRING_RE = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
+
+export function escapeCSVCell(
+  value: CSVCellValue,
+  protectFormulaInjection = true,
+): string {
   if (value === null || value === undefined) {
     return '';
   }
-  const str = String(value);
+
+  let str = String(value);
+
+  if (
+    protectFormulaInjection &&
+    typeof value === 'string' &&
+    FORMULA_TRIGGER_RE.test(str) &&
+    !PURE_NUMBER_STRING_RE.test(str)
+  ) {
+    str = `'${str}`;
+  }
+
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -18,10 +44,12 @@ export function escapeCSVCell(value: CSVCellValue): string {
 export function toCSV(
   headers: readonly string[],
   rows: readonly (readonly CSVCellValue[])[],
+  options?: CSVEncodeOptions,
 ): string {
-  const lines: string[] = [headers.map((h) => escapeCSVCell(h)).join(',')];
+  const protect = options?.protectFormulaInjection ?? true;
+  const lines: string[] = [headers.map((h) => escapeCSVCell(h, protect)).join(',')];
   for (const row of rows) {
-    lines.push(row.map((cell) => escapeCSVCell(cell)).join(','));
+    lines.push(row.map((cell) => escapeCSVCell(cell, protect)).join(','));
   }
   return lines.join('\n');
 }

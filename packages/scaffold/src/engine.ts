@@ -24,6 +24,7 @@ import type {
   ScaffoldContext,
   ScaffoldEngineOptions,
   ScaffoldResult,
+  ScaffoldTurn,
 } from './types.js';
 
 export const DEFAULT_SOCRATIC_PROMPT_TEMPLATE: PromptTemplate = {
@@ -50,7 +51,8 @@ export const DEFAULT_SOCRATIC_PROMPT_TEMPLATE: PromptTemplate = {
 
 /**
  * Experimental scaffolding orchestrator enforcing strict 3-arm routing
- * (`control`, `static_hint`, `llm_adaptive`), spoiler/pedagogy guardrails,
+ * (`control`, `static_hint`, `llm_adaptive`), multi-turn history tracking,
+ * reload state hydration, budget/cooldown rate limiting, spoiler/pedagogy guardrails,
  * deterministic static fallback, and unified timeline fidelity logging.
  */
 export class ScaffoldEngine {
@@ -65,11 +67,22 @@ export class ScaffoldEngine {
   private readonly staticModelId: string;
   private readonly modelParams?: ScaffoldEngineOptions['modelParams'];
   private readonly timeoutMs: number;
+  private readonly maxHistoryTurns: number;
+  private readonly maxScaffoldsPerLevel?: number;
+  private readonly maxScaffoldsPerSession?: number;
+  private readonly cooldownMs?: number;
+  private readonly rateLimitMessage: string;
   private readonly scrubLearnerInputBeforeLLM: boolean;
   private readonly scrubLearnerInputInLocalLog: boolean;
   private readonly clock: () => number;
   private readonly rng?: () => number;
+
+  private readonly hydratedSessions = new Set<string>();
   private readonly progressiveStepCounters = new Map<string, number>();
+  private readonly historyByKey = new Map<string, ScaffoldTurn[]>();
+  private readonly levelScaffoldCounts = new Map<string, number>();
+  private readonly sessionScaffoldCounts = new Map<string, number>();
+  private readonly lastScaffoldTimestampBySession = new Map<string, number>();
 
   constructor(options: ScaffoldEngineOptions) {
     this.client = options.client;
@@ -94,14 +107,95 @@ export class ScaffoldEngine {
     this.staticModelId = options.staticModelId ?? 'static-bank-v1';
     this.modelParams = options.modelParams;
     this.timeoutMs = options.timeoutMs ?? 8000;
+    this.maxHistoryTurns = Math.max(0, options.maxHistoryTurns ?? 6);
+    this.maxScaffoldsPerLevel = options.maxScaffoldsPerLevel;
+    this.maxScaffoldsPerSession = options.maxScaffoldsPerSession;
+    this.cooldownMs = options.cooldownMs;
+    this.rateLimitMessage =
+      options.rateLimitMessage ??
+      'Please test your current idea in the game before requesting another hint.';
     this.scrubLearnerInputBeforeLLM = options.scrubLearnerInputBeforeLLM ?? true;
     this.scrubLearnerInputInLocalLog = options.scrubLearnerInputInLocalLog ?? false;
-    this.clock = options.clock ?? (() => Date.now());
+    this.clock = options.clock ?? options.client.getConfig().clock ?? (() => Date.now());
     this.rng = options.rng;
   }
 
   /**
-   * Processes a scaffolding request according to the active session's experimental arm.
+   * Reconstructs progressive hint step counters, budget/cooldown state, and PII-scrubbed
+   * multi-turn dialogue history from persisted timeline events (essential after `resumeSession`).
+   */
+  async hydrateFromStorage(sessionId?: string): Promise<void> {
+    const targetSessionId = sessionId ?? this.client.getCurrentSession()?.sessionId;
+    if (!targetSessionId) {
+      return;
+    }
+
+    const events = await this.client.getEvents(targetSessionId);
+    const sorted = [...events].sort((a, b) => a.seq - b.seq);
+    const piiRules = this.client.getConfig().piiRules;
+
+    // Reset state for this session before replaying persisted events
+    this.sessionScaffoldCounts.set(targetSessionId, 0);
+    this.lastScaffoldTimestampBySession.delete(targetSessionId);
+    const prefix = `${targetSessionId}::`;
+    for (const k of Array.from(this.progressiveStepCounters.keys())) {
+      if (k.startsWith(prefix)) {
+        this.progressiveStepCounters.delete(k);
+      }
+    }
+    for (const k of Array.from(this.levelScaffoldCounts.keys())) {
+      if (k.startsWith(prefix)) {
+        this.levelScaffoldCounts.delete(k);
+      }
+    }
+    for (const k of Array.from(this.historyByKey.keys())) {
+      if (k.startsWith(prefix)) {
+        this.historyByKey.delete(k);
+      }
+    }
+
+    for (const ev of sorted) {
+      if (ev.category !== 'scaffold' || !ev.scaffoldAudit) {
+        continue;
+      }
+      const levelId = ev.levelId ?? 'default';
+      const key = `${targetSessionId}::${levelId}`;
+
+      const nextStep = (this.progressiveStepCounters.get(key) ?? 0) + 1;
+      this.progressiveStepCounters.set(key, nextStep);
+      this.levelScaffoldCounts.set(key, (this.levelScaffoldCounts.get(key) ?? 0) + 1);
+      this.sessionScaffoldCounts.set(
+        targetSessionId,
+        (this.sessionScaffoldCounts.get(targetSessionId) ?? 0) + 1,
+      );
+      this.lastScaffoldTimestampBySession.set(targetSessionId, ev.timestampMs);
+
+      const isDelivered =
+        ev.eventType !== 'scaffold_suppressed' &&
+        ev.scaffoldAudit.deliveredResponse.trim().length > 0;
+      if (isDelivered) {
+        const scrubbedUser = ev.scaffoldAudit.learnerInput
+          ? redactPII(ev.scaffoldAudit.learnerInput, piiRules, 'learnerInput').text
+          : undefined;
+        this.appendHistory(key, scrubbedUser, ev.scaffoldAudit.deliveredResponse);
+      }
+    }
+
+    this.hydratedSessions.add(targetSessionId);
+  }
+
+  /** Returns a copy of the PII-scrubbed multi-turn dialogue history for a `(sessionId, levelId)`. */
+  getHistory(levelId: string, sessionId?: string): ScaffoldTurn[] {
+    const sid = sessionId ?? this.client.getCurrentSession()?.sessionId;
+    if (!sid) {
+      return [];
+    }
+    return [...(this.historyByKey.get(`${sid}::${levelId}`) ?? [])];
+  }
+
+  /**
+   * Processes a scaffolding request according to the active session's experimental arm,
+   * automatically hydrating persisted state on resumed sessions and enforcing budget/cooldown caps.
    */
   async requestScaffold(ctx: ScaffoldContext): Promise<ScaffoldResult> {
     const session = this.client.getCurrentSession();
@@ -109,11 +203,13 @@ export class ScaffoldEngine {
       throw new Error('Cannot request scaffold without an active OpenDGBL session.');
     }
 
+    if (!this.hydratedSessions.has(session.sessionId)) {
+      await this.hydrateFromStorage(session.sessionId);
+    }
+
     const requestId = generateId('scaf', this.rng);
     const triggerType = ctx.triggerType ?? 'learner_initiated';
-    const mode = this.resolveArmMode(session.arm);
-    const step = this.resolveHintStep(session.sessionId, ctx.levelId, ctx.hintStep);
-    const intendedScaffoldLevel = ctx.intendedScaffoldLevel ?? step;
+    const key = `${session.sessionId}::${ctx.levelId}`;
     const piiRules = this.client.getConfig().piiRules;
 
     const sanitizedLearnerInput =
@@ -128,8 +224,26 @@ export class ScaffoldEngine {
           : ctx.learnerInput
         : undefined;
 
+    // Enforce optional budget & cooldown rate limits before invoking LLM or advancing steps
+    const rateLimitCheck = this.checkRateLimit(session.sessionId, key);
+    if (rateLimitCheck) {
+      return this.handleRateLimited({
+        arm: session.arm,
+        ctx,
+        requestId,
+        triggerType,
+        storedLearnerInput,
+        check: rateLimitCheck,
+      });
+    }
+
+    const mode = this.resolveArmMode(session.arm);
+    const step = this.resolveHintStep(session.sessionId, ctx.levelId, ctx.hintStep);
+    const intendedScaffoldLevel = ctx.intendedScaffoldLevel ?? step;
+
+    let result: ScaffoldResult;
     if (mode === 'control') {
-      return this.handleControlArm(
+      result = await this.handleControlArm(
         session.arm,
         ctx,
         requestId,
@@ -137,10 +251,8 @@ export class ScaffoldEngine {
         intendedScaffoldLevel,
         storedLearnerInput,
       );
-    }
-
-    if (mode === 'static_hint') {
-      return this.handleStaticHintArm(
+    } else if (mode === 'static_hint') {
+      result = await this.handleStaticHintArm(
         session.arm,
         ctx,
         requestId,
@@ -149,18 +261,34 @@ export class ScaffoldEngine {
         intendedScaffoldLevel,
         storedLearnerInput,
       );
+    } else {
+      const history = [...(this.historyByKey.get(key) ?? [])];
+      result = await this.handleLLMAdaptiveArm(
+        session.arm,
+        ctx,
+        requestId,
+        triggerType,
+        step,
+        intendedScaffoldLevel,
+        history,
+        sanitizedLearnerInput,
+        storedLearnerInput,
+      );
     }
 
-    return this.handleLLMAdaptiveArm(
-      session.arm,
-      ctx,
-      requestId,
-      triggerType,
-      step,
-      intendedScaffoldLevel,
-      sanitizedLearnerInput,
-      storedLearnerInput,
+    // Update session/level budget counters, cooldown clock, and multi-turn history
+    this.levelScaffoldCounts.set(key, (this.levelScaffoldCounts.get(key) ?? 0) + 1);
+    this.sessionScaffoldCounts.set(
+      session.sessionId,
+      (this.sessionScaffoldCounts.get(session.sessionId) ?? 0) + 1,
     );
+    this.lastScaffoldTimestampBySession.set(session.sessionId, result.event.timestampMs);
+
+    if (result.delivered && result.response.trim().length > 0) {
+      this.appendHistory(key, sanitizedLearnerInput, result.response);
+    }
+
+    return result;
   }
 
   /**
@@ -193,6 +321,138 @@ export class ScaffoldEngine {
         behaviorCodes: opts?.behaviorCodes,
       },
     );
+  }
+
+  private checkRateLimit(
+    sessionId: string,
+    levelKey: string,
+  ): {
+    reason: 'session_budget_exceeded' | 'level_budget_exceeded' | 'cooldown_active';
+    limit: number;
+    currentCount: number;
+    remainingCooldownMs?: number;
+  } | null {
+    const sessionCount = this.sessionScaffoldCounts.get(sessionId) ?? 0;
+    if (this.maxScaffoldsPerSession !== undefined && sessionCount >= this.maxScaffoldsPerSession) {
+      return {
+        reason: 'session_budget_exceeded',
+        limit: this.maxScaffoldsPerSession,
+        currentCount: sessionCount,
+      };
+    }
+
+    const levelCount = this.levelScaffoldCounts.get(levelKey) ?? 0;
+    if (this.maxScaffoldsPerLevel !== undefined && levelCount >= this.maxScaffoldsPerLevel) {
+      return {
+        reason: 'level_budget_exceeded',
+        limit: this.maxScaffoldsPerLevel,
+        currentCount: levelCount,
+      };
+    }
+
+    if (this.cooldownMs !== undefined && this.cooldownMs > 0) {
+      const lastTs = this.lastScaffoldTimestampBySession.get(sessionId);
+      if (lastTs !== undefined) {
+        const elapsed = this.clock() - lastTs;
+        if (elapsed < this.cooldownMs) {
+          return {
+            reason: 'cooldown_active',
+            limit: this.cooldownMs,
+            currentCount: sessionCount,
+            remainingCooldownMs: Math.max(0, this.cooldownMs - elapsed),
+          };
+        }
+      }
+    }
+
+    return null;
+  }
+
+  private appendHistory(key: string, userMessage: string | undefined, assistantMessage: string): void {
+    if (this.maxHistoryTurns <= 0) {
+      return;
+    }
+    const list = this.historyByKey.get(key) ?? [];
+    if (userMessage && userMessage.trim().length > 0) {
+      list.push({ role: 'user', content: userMessage.trim() });
+    }
+    list.push({ role: 'assistant', content: assistantMessage.trim() });
+    const maxMessages = this.maxHistoryTurns * 2;
+    if (list.length > maxMessages) {
+      list.splice(0, list.length - maxMessages);
+    }
+    this.historyByKey.set(key, list);
+  }
+
+  private async handleRateLimited(params: {
+    arm: ExperimentalArm;
+    ctx: ScaffoldContext;
+    requestId: string;
+    triggerType: ScaffoldAuditRecord['triggerType'];
+    storedLearnerInput?: string;
+    check: {
+      reason: 'session_budget_exceeded' | 'level_budget_exceeded' | 'cooldown_active';
+      limit: number;
+      currentCount: number;
+      remainingCooldownMs?: number;
+    };
+  }): Promise<ScaffoldResult> {
+    const promptHash = await sha256Hex(
+      `rate_limit:${params.check.reason}:${params.ctx.levelId}:${params.check.limit}`,
+    );
+    const audit: ScaffoldAuditRecord = {
+      requestId: params.requestId,
+      arm: params.arm,
+      triggerType: params.triggerType,
+      promptTemplateId: 'rate_limit',
+      promptHash,
+      modelId: 'rate-limiter',
+      ...(params.storedLearnerInput !== undefined
+        ? { learnerInput: params.storedLearnerInput }
+        : {}),
+      deliveredResponse: this.rateLimitMessage,
+      guardrailAction: 'pass',
+      guardrailFindings: [
+        {
+          ruleId: 'scaffold_rate_limited',
+          severity: 'info',
+          message: `Scaffold request blocked by ${params.check.reason} (limit=${params.check.limit}).`,
+        },
+      ],
+      fallbackUsed: false,
+      latencyMs: 0,
+      intendedScaffoldLevel: params.ctx.intendedScaffoldLevel ?? 0,
+      actualScaffoldLevel: 0,
+    };
+
+    const fidelityEvent = await this.client.logFidelity(
+      'scaffold_rate_limited',
+      {
+        requestId: params.requestId,
+        reason: params.check.reason,
+        limit: params.check.limit,
+        currentCount: params.check.currentCount,
+        ...(params.check.remainingCooldownMs !== undefined
+          ? { remainingCooldownMs: params.check.remainingCooldownMs }
+          : {}),
+        ...params.ctx.metadata,
+      },
+      {
+        levelId: params.ctx.levelId,
+        stanzaId: params.ctx.stanzaId,
+        behaviorCodes: params.ctx.behaviorCodes,
+        scaffoldAudit: audit,
+      },
+    );
+
+    return {
+      delivered: false,
+      arm: params.arm,
+      response: this.rateLimitMessage,
+      audit,
+      event: fidelityEvent,
+      fidelityEvent,
+    };
   }
 
   private resolveArmMode(arm: ExperimentalArm): ArmRoutingMode {
@@ -335,6 +595,7 @@ export class ScaffoldEngine {
     triggerType: ScaffoldAuditRecord['triggerType'],
     step: number,
     intendedScaffoldLevel: number,
+    history: readonly ScaffoldTurn[],
     sanitizedLearnerInput?: string,
     storedLearnerInput?: string,
   ): Promise<ScaffoldResult> {
@@ -343,7 +604,10 @@ export class ScaffoldEngine {
     const systemPrompt = this.promptTemplate.systemPrompt;
     const userPrompt = this.promptTemplate.buildUserPrompt(ctx, llmInput);
     const promptTemplateId = `${this.promptTemplate.id}@${this.promptTemplate.version}`;
-    const promptHash = await sha256Hex(`${promptTemplateId}\n${systemPrompt}\n${userPrompt}`);
+    const historySignature = history.length > 0 ? `\n${JSON.stringify(history)}` : '';
+    const promptHash = await sha256Hex(
+      `${promptTemplateId}\n${systemPrompt}${historySignature}\n${userPrompt}`,
+    );
 
     const startedMs = this.clock();
 
@@ -380,6 +644,7 @@ export class ScaffoldEngine {
       const llmResponse = await this.provider.generate({
         systemPrompt,
         userPrompt,
+        ...(history.length > 0 ? { history } : {}),
         modelParams: this.modelParams,
         signal: abortController.signal,
       });
@@ -438,6 +703,7 @@ export class ScaffoldEngine {
         audit,
         {
           guardrailAction: guardrailResult.action,
+          historyTurnCount: history.length,
           ...ctx.metadata,
         },
         {

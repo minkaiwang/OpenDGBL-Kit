@@ -13,6 +13,8 @@ export interface SpoilerGuardrailOptions {
   forbiddenPatterns?: RegExp[];
   /** Minimum token overlap ratio (0..1) for multi-word answers (>=3 tokens). Defaults to 0.75. */
   maxDirectAnswerOverlap?: number;
+  /** Enable EN/ZH number-word equivalence expansion for integer targets 0..100 (defaults to `true`). */
+  expandNumberWords?: boolean;
   /** Action taken when a spoiler is detected. Defaults to `'block_fallback'`. */
   mode?: 'block_fallback' | 'rewrite';
   /** Replacement token when `mode === 'rewrite'`. Defaults to `'[REDACTED_ANSWER]'`. */
@@ -42,12 +44,198 @@ const STOPWORD_TOKENS = new Set([
   'with',
 ]);
 
+const EN_ONES = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
+] as const;
+
+const EN_TENS = [
+  '',
+  '',
+  'twenty',
+  'thirty',
+  'forty',
+  'fifty',
+  'sixty',
+  'seventy',
+  'eighty',
+  'ninety',
+] as const;
+
+const ZH_DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'] as const;
+
+/**
+ * Normalizes adversarial formatting bypasses before spoiler matching:
+ * - Unicode NFKC (fullwidth digits/letters/punctuation -> halfwidth, e.g. `４５` -> `45`)
+ * - Strips LaTeX math delimiters & normalizes common LaTeX symbols (`$45^\circ$` -> `45°`)
+ * - Strips Markdown emphasis/code wrappers (`**45**` -> `45`, `` `photosynthesis` `` -> `photosynthesis`)
+ */
+export function normalizeSpoilerSurface(text: string): string {
+  let s = text.normalize('NFKC');
+  s = s
+    .replace(/\^\s*\{\s*\\circ\s*\}/g, '°')
+    .replace(/\^\\circ/g, '°')
+    .replace(/\\(?:degree|deg)\b/g, '°')
+    .replace(/\\(?:Omega|ohm)\b/gi, 'Ω')
+    .replace(/\\(?:times|cdot)\b/g, '*')
+    .replace(/\\div\b/g, '/')
+    .replace(/\\%/g, '%')
+    .replace(/\\(?:text|mathrm|mathbf|mathit|textbf)\{([^}]*)\}/g, '$1')
+    .replace(/\\[,;:!]/g, ' ')
+    .replace(/\$\$|\$|\\\(|\\\)|\\\[|\\\]/g, '');
+
+  s = s
+    .replace(/\*\*|__|~~|`/g, '')
+    .replace(/(?<![0-9A-Za-z])\*([^\s*][^*\n]*?)\*(?![0-9A-Za-z])/g, '$1')
+    .replace(/(?<![0-9A-Za-z])_([^\s_][^_\n]*?)_(?![0-9A-Za-z])/g, '$1');
+
+  return s.replace(/\s+/g, ' ').trim();
+}
+
+/** Converts an integer in `0..100` into English number-word variants (hyphenated & spaced). */
+export function integerToEnglishWords(n: number): string[] {
+  if (!Number.isInteger(n) || n < 0 || n > 100) {
+    return [];
+  }
+  if (n < 20) {
+    return [EN_ONES[n]!];
+  }
+  if (n === 100) {
+    return ['one hundred', 'a hundred'];
+  }
+  const ten = EN_TENS[Math.floor(n / 10)]!;
+  const rem = n % 10;
+  if (rem === 0) {
+    return [ten];
+  }
+  const one = EN_ONES[rem]!;
+  return [`${ten}-${one}`, `${ten} ${one}`];
+}
+
+/** Converts an integer in `0..100` into Simplified Chinese number-word variants. */
+export function integerToChineseWords(n: number): string[] {
+  if (!Number.isInteger(n) || n < 0 || n > 100) {
+    return [];
+  }
+  if (n === 0) {
+    return ['零', '〇'];
+  }
+  if (n < 10) {
+    return [ZH_DIGITS[n]!];
+  }
+  if (n === 10) {
+    return ['十'];
+  }
+  if (n < 20) {
+    const ones = ZH_DIGITS[n - 10]!;
+    return [`十${ones}`, `一十${ones}`];
+  }
+  if (n === 100) {
+    return ['一百'];
+  }
+  const ten = ZH_DIGITS[Math.floor(n / 10)]!;
+  const rem = n % 10;
+  return rem === 0 ? [`${ten}十`] : [`${ten}十${ZH_DIGITS[rem]!}`];
+}
+
+function extractIntegerTarget(normalizedAnswer: string): number | null {
+  const trimmed = normalizedAnswer.trim();
+  const patterns = [
+    /^(\d{1,3})$/,
+    /^(\d{1,3})\s*(?:°|度|degrees?|deg|%|percent|ohms?|Ω|a|v|mg|mcg|ml|cm|m|s)\b/i,
+    /^(\d{1,3})(?:°|度|%|Ω)$/,
+    /^[a-zA-Z]\s*=\s*(\d{1,3})(?:\s*(?:°|度|degrees?|ohms?|Ω|%|a|v))?$/i,
+  ];
+  for (const pat of patterns) {
+    const m = pat.exec(trimmed);
+    if (m?.[1] !== undefined) {
+      const value = Number.parseInt(m[1], 10);
+      if (Number.isInteger(value) && value >= 0 && value <= 100) {
+        return value;
+      }
+    }
+  }
+  return null;
+}
+
+function buildNumberWordRegexes(n: number): RegExp[] {
+  const regexes: RegExp[] = [];
+  const enWords = integerToEnglishWords(n);
+  const zhWords = integerToChineseWords(n);
+
+  if (n >= 11) {
+    for (const w of enWords) {
+      regexes.push(new RegExp(`(?<![A-Za-z])${escapeRegex(w)}(?![A-Za-z])`, 'gi'));
+    }
+    for (const w of zhWords) {
+      regexes.push(new RegExp(escapeRegex(w), 'g'));
+    }
+    return regexes;
+  }
+
+  if (n >= 3) {
+    for (const w of enWords) {
+      regexes.push(new RegExp(`(?<![A-Za-z])${escapeRegex(w)}(?![A-Za-z])`, 'gi'));
+    }
+    for (const w of zhWords) {
+      if (n === 10) {
+        // Avoid false positives on idioms like "十分明显" or compound numbers like "十五"
+        regexes.push(/(?<![一二三四五六七八九十百千万第])十(?![一二三四五六七八九百千万分])/g);
+      } else {
+        regexes.push(
+          new RegExp(`(?<![一二三四五六七八九十百千万第])${escapeRegex(w)}(?![十百千万])`, 'g'),
+        );
+      }
+    }
+    return regexes;
+  }
+
+  // Conservative context-aware rules for 0, 1, 2 to prevent false positives on "vary one variable" / "改变一个变量"
+  for (const w of enWords) {
+    const escaped = escapeRegex(w);
+    regexes.push(
+      new RegExp(
+        `(?:\\b(?:equals|is|be|to)\\s+${escaped}\\b|\\b${escaped}\\s*(?:degrees?|ohms?|percent|%|amps?|volts?|mg|ml)\\b)`,
+        'gi',
+      ),
+    );
+  }
+  for (const w of zhWords) {
+    const escaped = escapeRegex(w);
+    regexes.push(
+      new RegExp(
+        `(?:(?:等于|设为|调到|调至|答案是|就是)\\s*${escaped}(?=$|[度欧安伏%，。！？\\s])|${escaped}(?:度|欧姆?|安培?|伏特?|%))`,
+        'g',
+      ),
+    );
+  }
+  return regexes;
+}
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function normalizeForComparison(text: string): string {
-  return text
+  return normalizeSpoilerSurface(text)
     .toLowerCase()
     .replace(/\s*([=+\-*/^])\s*/g, '$1')
     .replace(/[^\p{L}\p{N}=+\-*/^.\s]/gu, ' ')
@@ -56,12 +244,12 @@ function normalizeForComparison(text: string): string {
 }
 
 function isNumericOrFormula(answer: string): boolean {
-  const compact = answer.replace(/\s+/g, '');
+  const compact = normalizeSpoilerSurface(answer).replace(/\s+/g, '');
   if (compact.length === 0) {
     return false;
   }
   return (
-    /^[+-]?\d+(?:\.\d+)?%?$/.test(compact) ||
+    /^[+-]?\d+(?:\.\d+)?(?:°|度|%|Ω)?$/.test(compact) ||
     /^[a-zA-Z0-9_()^]+[=+\-*/][a-zA-Z0-9_.()^+-]+$/.test(compact)
   );
 }
@@ -71,7 +259,7 @@ function isAsciiWord(text: string): boolean {
 }
 
 function buildAnswerRegex(answer: string): RegExp {
-  const trimmed = answer.trim();
+  const trimmed = normalizeSpoilerSurface(answer);
   const compactOps = trimmed.replace(/\s*([=+\-*/^])\s*/g, '$1');
   const patternParts = compactOps
     .split(/([=+\-*/^]|\s+)/)
@@ -110,13 +298,15 @@ function tokenizeMeaningful(text: string): string[] {
 }
 
 /**
- * Detects direct answer spoilers (exact strings, numbers/formulas, regex patterns,
- * and high multi-token overlap) and either blocks to static fallback or rewrites.
+ * Detects direct answer spoilers (exact strings, numbers/formulas, Unicode/Markdown/LaTeX
+ * obfuscations, EN/ZH number words, regex patterns, and high multi-token overlap)
+ * and either blocks to static fallback or rewrites.
  */
 export function createSpoilerGuardrail(options?: SpoilerGuardrailOptions): Guardrail {
   const staticAnswers = options?.forbiddenAnswers ?? [];
   const patterns = options?.forbiddenPatterns ?? [];
   const maxOverlap = options?.maxDirectAnswerOverlap ?? 0.75;
+  const expandNumberWords = options?.expandNumberWords ?? true;
   const mode = options?.mode ?? 'block_fallback';
   const placeholder = options?.rewritePlaceholder ?? '[REDACTED_ANSWER]';
 
@@ -133,31 +323,69 @@ export function createSpoilerGuardrail(options?: SpoilerGuardrailOptions): Guard
 
       const findings: GuardrailFinding[] = [];
       let text = ctx.responseText;
+      const normalizedText = normalizeSpoilerSurface(text);
+      const checkedNumbers = new Set<number>();
 
       for (const answer of mergedAnswers) {
-        const regex = buildAnswerRegex(answer);
-        const match = regex.exec(text);
+        const normalizedAnswer = normalizeSpoilerSurface(answer);
+        const regex = buildAnswerRegex(normalizedAnswer);
+        const match = regex.exec(normalizedText);
         if (match) {
-          const numericOrFormula = isNumericOrFormula(answer);
+          const numericOrFormula = isNumericOrFormula(normalizedAnswer);
           findings.push({
             ruleId: numericOrFormula ? 'spoiler_numeric_leak' : 'spoiler_exact_answer',
             severity: 'block',
-            matchedExcerpt: makeRedactedExcerpt(text, match.index, match[0].length),
+            matchedExcerpt: makeRedactedExcerpt(normalizedText, match.index, match[0].length),
             message: numericOrFormula
               ? 'Tutor output leaked a forbidden numeric or formula answer.'
               : 'Tutor output leaked a forbidden direct answer.',
           });
           if (mode === 'rewrite') {
             regex.lastIndex = 0;
-            text = text.replace(regex, placeholder);
+            text = normalizeSpoilerSurface(text).replace(regex, placeholder);
           }
           continue;
         }
 
+        // Bilingual EN/ZH number-word equivalence expansion (0..100)
+        if (expandNumberWords) {
+          const numTarget = extractIntegerTarget(normalizedAnswer);
+          if (numTarget !== null && !checkedNumbers.has(numTarget)) {
+            checkedNumbers.add(numTarget);
+            const wordRegexes = buildNumberWordRegexes(numTarget);
+            let wordMatched = false;
+            for (const wordRegex of wordRegexes) {
+              const wordMatch = wordRegex.exec(normalizedText);
+              if (wordMatch) {
+                findings.push({
+                  ruleId: 'spoiler_numeric_leak',
+                  severity: 'block',
+                  matchedExcerpt: makeRedactedExcerpt(
+                    normalizedText,
+                    wordMatch.index,
+                    wordMatch[0].length,
+                  ),
+                  message:
+                    'Tutor output leaked a forbidden numeric target via English or Chinese number words.',
+                });
+                if (mode === 'rewrite') {
+                  wordRegex.lastIndex = 0;
+                  text = normalizeSpoilerSurface(text).replace(wordRegex, placeholder);
+                }
+                wordMatched = true;
+                break;
+              }
+            }
+            if (wordMatched) {
+              continue;
+            }
+          }
+        }
+
         // Token-overlap check for longer multi-word answers
-        const answerTokens = tokenizeMeaningful(answer);
+        const answerTokens = tokenizeMeaningful(normalizedAnswer);
         if (answerTokens.length >= 3) {
-          const responseTokenSet = new Set(tokenizeMeaningful(text));
+          const responseTokenSet = new Set(tokenizeMeaningful(normalizedText));
           let overlapCount = 0;
           for (const tok of answerTokens) {
             if (responseTokenSet.has(tok)) {
@@ -178,17 +406,17 @@ export function createSpoilerGuardrail(options?: SpoilerGuardrailOptions): Guard
       for (const pattern of patterns) {
         const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`;
         const cloned = new RegExp(pattern.source, flags);
-        const match = cloned.exec(text);
+        const match = cloned.exec(normalizedText);
         if (match) {
           findings.push({
             ruleId: 'spoiler_pattern_match',
             severity: 'block',
-            matchedExcerpt: makeRedactedExcerpt(text, match.index, match[0].length),
+            matchedExcerpt: makeRedactedExcerpt(normalizedText, match.index, match[0].length),
             message: 'Tutor output matched a forbidden spoiler pattern.',
           });
           if (mode === 'rewrite') {
             cloned.lastIndex = 0;
-            text = text.replace(cloned, placeholder);
+            text = normalizeSpoilerSurface(text).replace(cloned, placeholder);
           }
         }
       }
@@ -221,16 +449,33 @@ export interface LengthAndToneGuardrailOptions {
   forbiddenPhrases?: string[];
 }
 
-const DEFAULT_FORBIDDEN_DIRECTIVE_PHRASES = [
+export const DEFAULT_FORBIDDEN_DIRECTIVE_PHRASES: readonly string[] = [
   'the final answer is',
   'the exact answer is',
+  'the correct answer is',
+  'the answer is',
+  'answer is:',
   'just enter the answer',
   'type this exact answer',
+  'just set it to',
+  'set it to',
+  'select option',
+  '正确答案是',
+  '最终答案是',
+  '标准答案是',
+  '答案就是',
+  '答案是:',
+  '答案是：',
+  '直接填入',
+  '直接输入',
+  '直接设为',
+  '直接设置为',
+  '直接选',
 ];
 
 /**
  * Enforces concise Socratic scaffolding constraints (length cap, optional questioning prompt,
- * and blocking overtly directive answer-giving phrasing).
+ * and blocking overtly directive bilingual answer-giving phrasing).
  */
 export function createLengthAndToneGuardrail(options?: LengthAndToneGuardrailOptions): Guardrail {
   const maxChars = options?.maxChars ?? 400;
@@ -246,14 +491,16 @@ export function createLengthAndToneGuardrail(options?: LengthAndToneGuardrailOpt
       let text = ctx.responseText.trim();
       let action: GuardrailAction = 'pass';
 
-      const lower = text.toLowerCase();
+      const normalized = normalizeSpoilerSurface(text);
+      const lower = normalized.toLowerCase();
       for (const phrase of forbiddenPhrases) {
-        const idx = lower.indexOf(phrase.toLowerCase());
+        const normPhrase = normalizeSpoilerSurface(phrase).toLowerCase();
+        const idx = lower.indexOf(normPhrase);
         if (idx !== -1) {
           findings.push({
             ruleId: 'directive_tone_violation',
             severity: 'block',
-            matchedExcerpt: makeRedactedExcerpt(text, idx, phrase.length),
+            matchedExcerpt: makeRedactedExcerpt(normalized, idx, normPhrase.length),
             message: 'Tutor output used overtly directive answer-giving phrasing.',
           });
           return {
@@ -319,10 +566,7 @@ export function createPIIGuardrail(options?: PIIGuardrailOptions): Guardrail {
   return {
     id: 'pii_guardrail',
     evaluate(ctx: GuardrailContext): GuardrailResult {
-      const mergedRules = [
-        ...(options?.piiRules ?? []),
-        ...(ctx.piiRules ?? []),
-      ];
+      const mergedRules = [...(options?.piiRules ?? []), ...(ctx.piiRules ?? [])];
       const { text, report } = redactPII(
         ctx.responseText,
         mergedRules.length > 0 ? mergedRules : undefined,
@@ -382,7 +626,6 @@ export function runGuardrailPipeline(
     currentText = result.text;
 
     if (result.action === 'block_fallback') {
-      // Ensure fallback text itself does not contain PII
       const safeFallback = redactPII(ctx.fallbackText, ctx.piiRules, 'fallbackText').text;
       return {
         action: 'block_fallback',

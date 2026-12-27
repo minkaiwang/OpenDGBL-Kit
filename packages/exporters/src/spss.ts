@@ -9,6 +9,8 @@ export interface SPSSExportOptions {
   attemptEventTypes?: readonly string[];
   /** Custom predicate to determine whether an attempt event was solved correctly. */
   correctCheck?: (event: TimelineEvent) => boolean;
+  /** Custom predicate to count explicit error events (defaults to `error`/`adverse_event` or failed attempts). */
+  errorCheck?: (event: TimelineEvent) => boolean;
   /** Include scalar `session.metadata` keys as `meta_<key>` columns (defaults to false). */
   includeMetadata?: boolean;
 }
@@ -231,6 +233,11 @@ export function exportSPSSWideCSV(
     'spoiler_blocks',
     'fallback_count',
     'fidelity_adherence_rate',
+    'error_count',
+    'levels_completed',
+    'scaffold_adopted_count',
+    'scaffold_adoption_rate',
+    'mean_scaffold_latency_ms',
     ...orderedSurveyColumns,
     ...orderedMetaKeys.map((k) => `meta_${sanitizeColumnName(k)}`),
   ];
@@ -269,6 +276,35 @@ export function exportSPSSWideCSV(
       const accuracyRate = attempts.length > 0 ? round4(correctCount / attempts.length) : '';
       const fidelity = computeFidelitySummary(sliceEvents);
 
+      const errorCount = options?.errorCheck
+        ? gameplayEvents.filter((e) => options.errorCheck!(e)).length
+        : (() => {
+            const explicitErrors = gameplayEvents.filter(
+              (e) => e.eventType === 'error' || e.eventType === 'adverse_event',
+            ).length;
+            return explicitErrors > 0 ? explicitErrors : Math.max(0, attempts.length - correctCount);
+          })();
+
+      const completedLevels = new Set<string>();
+      for (const ev of gameplayEvents) {
+        if (
+          ev.eventType === 'puzzle_solved' ||
+          ev.eventType === 'level_complete' ||
+          ev.eventType === 'case_resolved'
+        ) {
+          completedLevels.add(ev.levelId ?? 'session_default');
+        }
+      }
+      const levelsCompleted = completedLevels.size;
+
+      const scaffoldAdoptedCount = sliceEvents.filter(
+        (e) => e.eventType === 'scaffold_adopted' && e.payload.adopted === true,
+      ).length;
+      const scaffoldAdoptionRate =
+        fidelity.deliveredCount > 0 ? round4(scaffoldAdoptedCount / fidelity.deliveredCount) : '';
+      const meanScaffoldLatencyMs =
+        fidelity.totalScaffoldRequests > 0 ? fidelity.meanLatencyMs : '';
+
       return [
         record.session.subjectId,
         record.session.sessionId,
@@ -286,6 +322,11 @@ export function exportSPSSWideCSV(
         fidelity.spoilerBlockCount,
         fidelity.fallbackCount,
         fidelity.armAdherenceRate,
+        errorCount,
+        levelsCompleted,
+        scaffoldAdoptedCount,
+        scaffoldAdoptionRate,
+        meanScaffoldLatencyMs,
         ...buildSurveyCells(),
         ...buildMetaCells(),
       ];
