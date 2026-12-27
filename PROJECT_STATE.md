@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.5.0 Milestone M12 Completed (Pending Master Control Final v0.5.0 Acceptance)`
-- **Current Main Branch / Baseline**: `main` (M12 Dev Window #12 complete on top of `24e487e`; ready for Master Control final v0.5.0 acceptance)
+- **Current Phase**: `v0.5.0 Complete & Officially Accepted (M0–M12 All Done)`
+- **Current Main Branch / Baseline**: `main` (M12 accepted + surgical hardening on top of `f2aa174`; awaiting PI next decision)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -28,24 +28,18 @@
 | **M9** | v0.4.0 Durable Offline Sync, SHA-256 Client Pseudonymization, Longitudinal/Delayed RCT & Production LLM Hardening | `packages/{core,scaffold,exporters}/**` | **Done** | Persisted ack-watermark `OfflineSyncQueue` + exponential backoff + `rehydratePendingFromStorage` + `attachBrowserLifecycleHandlers()`; `StudyConfig.pseudonymization: 'sha256' \| 'fnv1a'` + `assignArmAsync`; `SurveyPhase` `'delayed'` + SPSS `granularity: 'subject'` longitudinal merge (`retention_gain_*`/`retention_change_*`); `subject_arm_conflict` check + `manifest.integritySummary`; `OpenAICompatibleProvider` 429/5xx retry + array content + `<think>`/`<reasoning>` stripping. |
 | **M10** | v0.4.0 Unity WebGL Bridge, Longitudinal Inspector Workbench, Analysis Sync & Chrome E2E | `bridges/unity-webgl/**`, `apps/inspector/**`, `examples/microgame-demo/**`, `analysis/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Zero-dep Unity WebGL bridge (`.jslib` + `OpenDGBLBridge.cs` + `opendgbl-unity-host.js`); Inspector SPSS Session vs Subject longitudinal export + Integrity Audit Report (`.json`/`.md`) export; Demo SHA-256 + lifecycle hook; Python/R Lag-2/collapse & integrity sync; v0.4.0 IIFE + real Chrome same-origin E2E. |
 | **M11** | v0.5.0 Sync Scale & HTTP Transport, JSON Schemas, LSA BH-FDR & ICR Qualitative Coding Bridge | `packages/{core,scaffold,exporters}/**`, `schemas/**` | **Done** | Bounded/compact `localStorage` ack store + zero-dep `createHttpSyncTransport` (`fetch` + `keepalive`) + safe `navigator.locks` serialized writes; LSA two-tailed $p$ & Benjamini–Hochberg FDR $q$-values (`qValueFdr`, `significantFdr`); bidirectional ICR qualitative coding worksheet (`exportCodingWorksheetCSV` + `mergeAdjudicatedCodes`); machine-readable Draft 2020-12 JSON Schemas in `schemas/**` + full Vitest validation; zero external runtime deps preserved. |
-| **M12** | v0.5.0 LAN Classroom Collector, Narrative Dilemma Adapter, Real-LLM Red-Team Harness, 50k-Event Chrome Stress & Python/R/CI Upgrade | `tools/classroom-collector/**`, `examples/narrative-dilemma-adapter/**`, `benchmarks/**`, `apps/inspector/**`, `analysis/**`, `.github/workflows/ci.yml`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done (Pending Acceptance)** | Zero-dep Node LAN classroom collector (`tools/classroom-collector/server.mjs`) solving school reboot-card data loss; <120 LOC non-STEM open-ended narrative dilemma adapter (role-break/moralizing guardrails); real-LLM red-team & Tier-2 Pareto harness (`--mode=offline-sim \| live`); Inspector lazy derived caching + ICR coding worksheet UI + LSA FDR column; real Chrome 50k-event stress & 6x CPU throttle benchmark; Python ENA SVD1/2 group stats + Cronbach's $\alpha$ + CI live R execution; v0.5.0 manifests & Threat Model docs. |
+| **M12** | v0.5.0 LAN Classroom Collector, Narrative Dilemma Adapter, Real-LLM Red-Team Harness, 50k-Event Chrome Stress & Python/R/CI Upgrade | `tools/classroom-collector/**`, `examples/narrative-dilemma-adapter/**`, `benchmarks/**`, `apps/inspector/**`, `analysis/**`, `.github/workflows/ci.yml`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Zero-dep Node LAN classroom collector (`tools/classroom-collector/server.mjs`) solving school reboot-card data loss; <120 LOC non-STEM open-ended narrative dilemma adapter (role-break/moralizing guardrails); real-LLM red-team & Tier-2 Pareto harness (`--mode=offline-sim \| live`); Inspector lazy derived caching + ICR coding worksheet UI + LSA FDR column; real Chrome 50k-event stress & 6x CPU throttle benchmark; Python ENA SVD1/2 group stats + Cronbach's $\alpha$ + CI live R execution; v0.5.0 manifests & Threat Model docs. |
 
 ---
 
-## Active Assignment (Completed: M12 Dev Window #12 — Pending Master Control Final v0.5.0 Acceptance)
+## Active Assignment (None — `v0.5.0` Complete; Awaiting PI Next Decision)
 
-- **Assigned Milestone**: `M12 — v0.5.0 LAN Classroom Collector, Narrative Dilemma Adapter, Real-LLM Red-Team Harness, 50k-Event Chrome Stress & Python/R/CI Upgrade`
-- **Allowed Write Scope**:
-  - `tools/classroom-collector/**` (new)
-  - `examples/narrative-dilemma-adapter/**` (new) + `pnpm-workspace.yaml` (register new example if workspace-tested)
-  - `benchmarks/**` (new red-team & Chrome stress harnesses + outputs; DO NOT modify `benchmarks/guardrail-cases.ts`)
-  - `apps/inspector/**`
-  - `analysis/**`
-  - `.github/workflows/ci.yml`
-  - `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md`, `package.json`, `packages/{core,scaffold,exporters}/package.json` (version bump `0.4.0` -> `0.5.0` ONLY), `PROJECT_STATE.md`
-- **Explicitly Out of Scope**:
-  - Do NOT modify `packages/{core,scaffold,exporters}/src/**` (keep `SCHEMA_VERSION = '0.1.0'` backward-compatible).
-  - Do NOT modify `datasets/sample-v0.1/**` or `benchmarks/guardrail-cases.ts`.
+- **Status**: All `v0.1.0`–`v0.5.0` milestones (**M0–M12**) are implemented, verified, and accepted on local `main`.
+- **Available Next Steps (Requires PI Direction)**:
+  1. **External Tool & Live-LLM Validation**: Import `datasets/sample-v0.1` into GSEQ 5.1 / ENA Web Tool / jamovi, or run `benchmarks/llm-redteam-eval.ts --mode=live --judge-base-url=... --judge-model=...` against real commercial/local LLM endpoints (e.g., Ollama / DeepSeek / Qwen / GPT) to collect empirical Tier-2 Pareto numbers.
+  2. **Public Release**: Confirm GitHub repository URL (`CITATION.cff`, `README.md`, `packages/*/package.json`), push to remote, trigger live GitHub Actions (including Linux R execution + GitHub Pages), and mint Zenodo DOI.
+  3. **Real Game & Classroom Pilot**: Wire `@opendgbl/*` into a real game in PI's portfolio (with optional `tools/classroom-collector` on a lab laptop) for pilot empirical data collection.
+  4. **Manuscript Drafting**: Draft the *SoftwareX* / *Behavior Research Methods* / *IEEE ToG* paper from `docs/PAPER_BLUEPRINT.md`.
 
 ---
 
@@ -418,3 +412,14 @@
   - `pnpm run build:browser && pnpm run build:site`, `node --test tools/classroom-collector/collector.test.mjs`, `pnpm run benchmark:redteam`, `node benchmarks/browser-stress.mjs`, and `D:\PYTHON313\python.exe analysis/python/run_analysis.py` ALL PASSED with zero leftover servers or browsers.
 - **Notes**: Local commit only (no remote push or npm publish); R live execution job runs on GitHub Actions Linux runners via RSPM binaries (Windows host lacks local `Rscript`).
 - **Next**: Master Control final acceptance of M12 & `v0.5.0` sign-off.
+
+### [2026-12-27] M12 Final Acceptance & v0.5.0 Sign-Off · Master Control
+- **Verdict**: **v0.5.0 Officially Accepted** (`f2aa174` + 2 surgical Master Control hardening fixes). All M12 boundaries respected (`packages/*/src/**`, `datasets/sample-v0.1/**`, and `benchmarks/guardrail-cases.ts` untouched; zero external runtime deps in core packages, LAN collector, adapters, and Inspector; `SCHEMA_VERSION = '0.1.0'` preserved).
+- **Independently Verified Gates**:
+  - Full workspace, browser bundle, static site, LAN collector, red-team, and Python reproducibility gate passed: `pnpm -r typecheck && pnpm -r test && pnpm -r build && pnpm run build:browser && pnpm run build:site && node --test tools/classroom-collector/collector.test.mjs && pnpm run benchmark:redteam && D:\PYTHON313\python.exe analysis/python/run_analysis.py` (**7/7 packages**, **19 Vitest files / 79/79 tests**, **1/1 LAN collector test**, `0` diff on `analysis/python/outputs/`, LSA BH-FDR `max |Δq| = 0.0`, ENA SVD1 Hedges' $g = 4.1371$).
+  - Single-file browser IIFE (`dist-browser/opendgbl-kit.global.min.js`: `102.12 kB` min / **`33.60 kB` gzipped**) verified in clean Node `vm` sandbox (`OPENDGBL_KIT_VERSION === '0.5.0'`, zero missing exports across M1–M11 APIs).
+  - Real Chrome (`159.0.8154.113`, `channel: 'chrome'`) 50,000-event stress & 6x CPU throttle report audited (`SPSS 68.1 ms`, `LSA+FDR 192.7 ms`, `ENA 108.6 ms`, `Integrity 773.2 ms`, full bundle `7,418.1 ms`; 6x CPU throttle `logGameplay` p50 `0.5 ms` / p95 `5.4 ms`; `0 console.error` / `0 pageerror`).
+- **Surgical Master Control Fixes Applied**:
+  1. `apps/inspector/src/main.ts` (`handleImportCodedCsv`): Switched IndexedDB persistence on ICR coded CSV re-import from rewriting all sessions/events to persisting **only** modified events and their parent sessions, preventing unnecessary multi-thousand-write stalls on large datasets.
+  2. `benchmarks/llm-redteam-eval.ts` (`--mode=live`): Made live evaluation methodologically sound — `--mode=live` now accepts `--judge-base-url` + `--judge-model` standalone to benchmark a live Tier-2 Semantic Judge against the fixed 60-case ground-truth corpus with valid Precision/Recall/F1/FPR, while optional `--tutor-base-url` + `--tutor-model` injects realistic puzzle context (`levelId` + hidden `forbiddenAnswers`) and explicitly marks live-tutor counts as Guardrail Block Rates rather than fixed-corpus F1.
+- **Next**: Awaiting PI decision on external validation (GSEQ 5.1 / ENA Web Tool / live LLM judge run), GitHub repo push/Pages/Zenodo, real game pilot integration, or manuscript drafting.

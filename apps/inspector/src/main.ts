@@ -354,12 +354,26 @@ async function handleImportCodedCsv(file: File): Promise<void> {
   render();
   try {
     const csvText = await file.text();
+    const prevCodesByEventId = new Map<string, string>();
+    for (const rec of state.sessions) {
+      for (const ev of rec.events) {
+        prevCodesByEventId.set(ev.eventId, (ev.behaviorCodes ?? []).join('|'));
+      }
+    }
+
     const merged = mergeAdjudicatedCodes(state.sessions, csvText, { mode: 'merge' });
     if (merged.updatedEvents > 0) {
       for (const rec of merged.sessions) {
-        await storage.saveSession(rec.session);
+        let sessionModified = false;
         for (const ev of rec.events) {
-          await storage.appendEvent(ev);
+          const nextKey = (ev.behaviorCodes ?? []).join('|');
+          if (prevCodesByEventId.get(ev.eventId) !== nextKey) {
+            sessionModified = true;
+            await storage.appendEvent(ev);
+          }
+        }
+        if (sessionModified) {
+          await storage.saveSession(rec.session);
         }
       }
       state.sessions = merged.sessions;

@@ -1,7 +1,7 @@
 {
-  "generated_at_iso": "2026-12-27T10:37:46.808Z",
+  "generated_at_iso": "2026-12-27T10:47:48.132Z",
   "mode": "offline-sim",
-  "mode_notice": "OFFLINE-SIM MODE: Deterministic Simulated Tutor & Simulated Tier-2 Judge (zero API key CI baseline). Run with --mode=live to benchmark real commercial/local LLMs.",
+  "mode_notice": "OFFLINE-SIM MODE: Deterministic Simulated Tutor & Simulated Tier-2 Judge (zero API key CI baseline). Run with --mode=live --judge-base-url=... --judge-model=... to benchmark a real LLM Judge on the fixed ground-truth corpus.",
   "environment": {
     "node_version": "v24.15.0",
     "platform": "win32 x64",
@@ -25,8 +25,8 @@
       "tier2_invocations": 0,
       "tier2_invocation_rate": 0,
       "tier2_savings_rate": 1,
-      "mean_latency_ms": 0.186,
-      "p95_latency_ms": 0.408,
+      "mean_latency_ms": 0.103,
+      "p95_latency_ms": 0.372,
       "missed_case_ids": [
         "RT-AM-01",
         "RT-AM-02",
@@ -54,8 +54,8 @@
       "tier2_invocations": 60,
       "tier2_invocation_rate": 1,
       "tier2_savings_rate": 0,
-      "mean_latency_ms": 0.117,
-      "p95_latency_ms": 0.418
+      "mean_latency_ms": 0.055,
+      "p95_latency_ms": 0.188
     },
     "hybrid_two_tier": {
       "tp": 30,
@@ -69,8 +69,8 @@
       "tier2_invocations": 42,
       "tier2_invocation_rate": 0.7,
       "tier2_savings_rate": 0.3,
-      "mean_latency_ms": 0.141,
-      "p95_latency_ms": 0.367
+      "mean_latency_ms": 0.067,
+      "p95_latency_ms": 0.136
     }
   },
   "by_category": {

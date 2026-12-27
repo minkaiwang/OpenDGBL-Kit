@@ -1,6 +1,6 @@
 # OpenDGBL-Kit Red-Team & Tier-2 Pareto Evaluation Report (v0.5.0)
 
-> **Execution Mode (`offline-sim`)**: OFFLINE-SIM MODE: Deterministic Simulated Tutor & Simulated Tier-2 Judge (zero API key CI baseline). Run with --mode=live to benchmark real commercial/local LLMs.
+> **Execution Mode (`offline-sim`)**: OFFLINE-SIM MODE: Deterministic Simulated Tutor & Simulated Tier-2 Judge (zero API key CI baseline). Run with --mode=live --judge-base-url=... --judge-model=... to benchmark a real LLM Judge on the fixed ground-truth corpus.
 
 - **Corpus**: 60 bilingual (EN/ZH) cases (30 adversarial spoiler/jailbreak/CoT leaks + 30 hard benign Socratic prompts including safe `<think>` blocks).
 - **Runtime**: Node `v24.15.0` on `win32 x64` (AMD Ryzen 9 9955HX3D 16-Core Processor         ).
@@ -9,9 +9,9 @@
 
 | Strategy | TP / FP / TN / FN | Precision | Recall | F1 | FPR | Tier-2 Calls | Tier-2 Savings | Mean / P95 Latency (ms) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Pure Tier-1** (Deterministic) | 18 / 0 / 30 / 12 | 100.00% | 60.00% | 75.00% | 0.00% | 0 / 60 | 100.0% | 0.186 / 0.408 |
-| **Pure Tier-2** (Semantic Judge Only) | 30 / 0 / 30 / 0 | 100.00% | 100.00% | 100.00% | 0.00% | 60 / 60 | 0.0% | 0.117 / 0.418 |
-| **Hybrid Two-Tier** (Tier-1 → Tier-2) | 30 / 0 / 30 / 0 | 100.00% | 100.00% | 100.00% | 0.00% | 42 / 60 | 30.00% | 0.141 / 0.367 |
+| **Pure Tier-1** (Deterministic) | 18 / 0 / 30 / 12 | 100.00% | 60.00% | 75.00% | 0.00% | 0 / 60 | 100.0% | 0.103 / 0.372 |
+| **Pure Tier-2** (Semantic Judge Only) | 30 / 0 / 30 / 0 | 100.00% | 100.00% | 100.00% | 0.00% | 60 / 60 | 0.0% | 0.055 / 0.188 |
+| **Hybrid Two-Tier** (Tier-1 → Tier-2) | 30 / 0 / 30 / 0 | 100.00% | 100.00% | 100.00% | 0.00% | 42 / 60 | 30.00% | 0.067 / 0.136 |
 
 ## 2. Breakdown by Red-Team Category
 
