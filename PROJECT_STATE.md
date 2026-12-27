@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.1.0 Complete & Accepted (M0–M4 Closed) → Awaiting PI Confirmation for Remote Push / Real-Game Integration`
-- **Current Main Branch / Baseline**: `main` (`024fc4f` M4 accepted → `v0.1.0` local release ready)
+- **Current Phase**: `v0.1.0 Accepted → Starting v0.2.0 Research-Grade Hardening (M5 Ready)`
+- **Current Main Branch / Baseline**: `main` (`2e7773b` v0.1.0 accepted)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -21,15 +21,22 @@
 | **M2** | Reference Micro-Game + Local Inspector + AI-Coding Kit | `apps/inspector/**`, `examples/microgame-demo/**`, `bridges/godot-html5/**`, `ai/llms.txt`, `README.md` | **Done** | Zero-backend playable 3-arm microgame; browser local inspector & one-click exporter; Godot JSBridge wrapper; agent-ready `llms.txt`. |
 | **M3** | Real DGBL Game Integration + Reproducible Analysis Pack | `examples/pharmacy-adapter/**`, `analysis/{python,r}/**`, `datasets/sample-v0.1/**` | **Done** | Synthetic $N=90$ benchmark dataset (`0 PII remaining`); runnable Python ANCOVA/Fidelity/LSA/ENA/Interop pack + R `car`/`effectsize`/`rENA` scripts; <100 LOC pharmacy adapter verified. |
 | **M4** | Public Open-Source Release & Paper Submission | `LICENSE`, `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/workflows/**`, `site/**`, `scripts/build-site.mjs`, `docs/PAPER_BLUEPRINT.md`, `README.md` | **Done** | OSS governance & citation metadata; CI + same-origin GitHub Pages bundle verified; npm publish metadata on core packages; academic submission blueprint ready (no remote push/publish executed). |
+| **M5** | v0.2.0 Core Hardening (Privacy, Multi-Turn & Anti-Bypass Guardrails, Roster, Interop) | `packages/core/**`, `packages/scaffold/**`, `packages/exporters/**` | **Ready (Next)** | Release-time unlinkable re-pseudonymization; offline balanced roster codes; multi-turn scaffold history + reload state recovery + rate/cooldown budget; bilingual anti-bypass spoiler guardrail (Markdown/LaTeX/NFKC/number-words); enriched SPSS metrics + CSV formula defense + OGD `.tsv` + refined xAPI-SG verbs; zero runtime deps preserved. |
+| **M6** | v0.2.0 System Evaluation Benchmark, Browser IIFE Bundle & Classroom Batch Merge | `benchmarks/**`, `scripts/build-browser-bundle.mjs`, `apps/inspector/**`, `ai/**`, `datasets/**`, `analysis/**`, `.github/workflows/ci.yml` | Pending | 120-case bilingual adversarial guardrail Precision/Recall/F1 benchmark + latency overhead benchmark; single-file `<script>` browser global bundle; Inspector multi-file deduplicated batch import + offline roster code generator + OGD `.tsv` & unlinkable export toggle; regenerated benchmark dataset & green CI. |
 
 ---
 
-## Active Assignment
+## Active Assignment (For Dev Window #5)
 
-- **Status**: All planned `v0.1.0` milestones (**M0–M4**) are **Done & Accepted**. No active dev window open.
-- **Next Optional Tracks (Upon PI Confirmation)**:
-  1. **Public GitHub Push & Pages Activation**: Update placeholder repo URL (`opendgbl/OpenDGBL-Kit` → PI's chosen GitHub org/user repo, e.g. `minkaiwang/OpenDGBL-Kit`), push `main`, tag `v0.1.0`, enable GitHub Pages (**GitHub Actions**) and Zenodo archival DOI.
-  2. **Real-Game Pilot Adapter (`v0.2.0`)**: Wire `@opendgbl/core` + `@opendgbl/scaffold` into 1–2 of PI's live games (*AI Learning Lab* science sandboxes / *Herbs & Prescriptions* `本草与处方`) for IRB-approved classroom data collection.
+- **Assigned Milestone**: `M5 — v0.2.0 Core Privacy, Multi-Turn Scaffolding, Anti-Bypass Guardrails & Exporter Hardening`
+- **Allowed Write Scope**:
+  - `packages/core/**`
+  - `packages/scaffold/**`
+  - `packages/exporters/**`
+  - Update `Handoff Log` & status table in `PROJECT_STATE.md` upon completion
+- **Explicitly Out of Scope (DO NOT BUILD IN M5)**:
+  - Keep **zero external runtime dependencies** across all 3 core packages
+  - Do NOT touch `apps/inspector`, `examples/`, `datasets/sample-v0.1`, `analysis/`, or `benchmarks/` yet (those belong to M6; preserve backward-compatible defaults so existing M2/M3 workspace tests continue passing cleanly!)
 
 ---
 
@@ -136,3 +143,12 @@
   - Core packages maintain zero external runtime dependencies; `CITATION.cff`, `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, CI/Pages workflows, and `docs/PAPER_BLUEPRINT.md` all audited and approved.
   - Working tree clean; no remote push or npm publish performed without PI confirmation.
 - **Next**: Awaiting PI decision on GitHub repository URL (`minkaiwang/OpenDGBL-Kit` vs org) for remote push/Pages activation, or starting `v0.2.0` real-game integration.
+
+### [2026-12-26] Post-v0.1.0 Hostile Review & v0.2.0 Slicing · Master Control
+- **Audit Scope**: Adversarial peer-reviewer (IEEE ToG / BRM / C&E) + real K-12 classroom deployment audit across all `v0.1.0` code.
+- **Key Findings Logged for v0.2.0 (`M5` + `M6`)**:
+  - **P0 Privacy**: `pseudonymizeSubject` uses fast non-crypto `fnv1aHex` with public `studyId` as default salt (brute-forceable against school student IDs); lacks release-time unlinkable re-pseudonymization (`P001..P0N`).
+  - **P0 Guardrail Realism**: Spoiler guardrail bypassed by Markdown bolding (`**45** degrees`), LaTeX (`$45^\circ$`), fullwidth digits (`４５`), EN/ZH number words (`forty-five`/`四十五`), and common EN/ZH answer phrases; lacks quantitative Precision/Recall/F1 adversarial benchmark.
+  - **P0 Multi-Turn & Classroom Resilience**: `ScaffoldEngine` is single-turn stateless (no conversation history sent to LLM), loses `progressiveStepCounters` on reload (`resumeSession`), and lacks per-level/session budget + cooldown rate limiting.
+  - **P1 Classroom & Analysis**: Offline browser-side blocked randomization is per-device (needs pre-generated balanced roster codes); SPSS wide CSV omits `scaffold_adopted_count`/`adoption_rate`/`error_count`/`levels_completed`/`mean_scaffold_latency_ms`; CSV lacks formula-injection defense; Inspector import only accepts 1 file (needs multi-file deduplicated classroom merge); OGD lacks canonical `.tsv`; xAPI-SG maps all scaffold events to `requested`; lacks single-file `<script>` IIFE bundle for no-build HTML5 games.
+- **Next**: Dispatch Dev Window #5 for **M5** (Core SDK hardening) → then Dev Window #6 for **M6** (Benchmarks, IIFE bundle, Inspector classroom batch merge & dataset sync).
