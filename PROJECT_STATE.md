@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `M3 Accepted → Ready for M4 (Public Open-Source Release, CI/Pages & Academic Packaging)`
-- **Current Main Branch / Baseline**: `main` (`b518382` M3 accepted)
+- **Current Phase**: `M4 Completed (v0.1.0 Release-Ready) → Ready for Master Control Final Acceptance`
+- **Current Main Branch / Baseline**: `main` (M0 `63c9142` → M1 `899d6d6`/`9c1d1c8` → M2 `0f0d75a`/`2a0ea52` → M3 `b518382`/`5f8d690` → M4 Release Packaging)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -20,7 +20,7 @@
 | **M1** | Headless TypeScript SDK (`core` + `scaffold` + `exporters`) | Root `pnpm` config, `packages/core/**`, `packages/scaffold/**`, `packages/exporters/**` | **Done** | Zero runtime deps; strict TS builds; Vitest passes covering timeline logging, condition randomization, spoiler guardrail + fidelity audit, PII redaction, and SPSS/LSA/ENA/OGD/xAPI-SG exports. |
 | **M2** | Reference Micro-Game + Local Inspector + AI-Coding Kit | `apps/inspector/**`, `examples/microgame-demo/**`, `bridges/godot-html5/**`, `ai/llms.txt`, `README.md` | **Done** | Zero-backend playable 3-arm microgame; browser local inspector & one-click exporter; Godot JSBridge wrapper; agent-ready `llms.txt`. |
 | **M3** | Real DGBL Game Integration + Reproducible Analysis Pack | `examples/pharmacy-adapter/**`, `analysis/{python,r}/**`, `datasets/sample-v0.1/**` | **Done** | Synthetic $N=90$ benchmark dataset (`0 PII remaining`); runnable Python ANCOVA/Fidelity/LSA/ENA/Interop pack + R `car`/`effectsize`/`rENA` scripts; <100 LOC pharmacy adapter verified. |
-| **M4** | Public Open-Source Release & Paper Submission | `LICENSE`, `CHANGELOG.md`, `paper/**`, GitHub release / Zenodo | **Ready (Next)** | English flagship repo release; target IEEE ToG / BRM / C&E / SoftwareX + 2027 Fall Tools Competition. |
+| **M4** | Public Open-Source Release & Paper Submission | `LICENSE`, `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/workflows/**`, `site/**`, `scripts/build-site.mjs`, `docs/PAPER_BLUEPRINT.md`, `README.md` | **Done** | OSS governance & citation metadata; CI + same-origin GitHub Pages bundle verified; npm publish metadata on core packages; academic submission blueprint ready (no remote push/publish executed). |
 
 ---
 
@@ -122,3 +122,18 @@
   - Full workspace gate passed across all 6 packages (`pnpm -r typecheck && pnpm -r test && pnpm -r build`; 7 test files / 23 tests passed, including `<100 LOC` `examples/pharmacy-adapter`).
   - Size note: `anonymized_bundle.json` (11.9 MB) and `xapi_sg.json` (6.5 MB) are within GitHub limits and acceptable for direct Zenodo/reviewer inspection.
 - **Next**: Spin up Dev Window #4 for **M4** (final OSS release packaging, GitHub Actions CI + same-origin GitHub Pages bundle, `CITATION.cff`, npm metadata polish, and `docs/PAPER_BLUEPRINT.md`).
+
+### [2026-12-26] M4 · Dev Window #4
+- **Baseline**: `main` @ `5f8d690` (`packages/*/src/**`, `datasets/sample-v0.1/**`, `analysis/**`, `examples/pharmacy-adapter/src/**` untouched).
+- **Files Created / Updated**:
+  - Root OSS & citation: `LICENSE` (MIT), `CITATION.cff` (CFF v1.2.0, Minkai Wang, ORCID `0009-0003-9591-1076`), `CHANGELOG.md` (`v0.1.0`), `CONTRIBUTING.md`, `SECURITY.md`, `.gitignore` (`dist-site/` ignored), `package.json` (`build:site`).
+  - CI & Same-Origin GitHub Pages: `.github/workflows/ci.yml` (Node 24 + pnpm 10 + Python 3.13 reproducibility), `.github/workflows/pages.yml`, `site/index.html`, `scripts/build-site.mjs`, plus `VITE_BASE_PATH` env support in `examples/microgame-demo/vite.config.ts` and `apps/inspector/vite.config.ts`.
+  - Core npm publish metadata: `packages/{core,scaffold,exporters}/package.json` (`license`, `author`, `repository`, `homepage`, `bugs`, `keywords`, `sideEffects: false`; zero runtime deps added).
+  - Final documentation: `README.md` (updated with M3 benchmark, Python/R analysis, Pharmacy adapter, same-origin Pages workflow, BibTeX, `v0.1.0 Ready`) and `docs/PAPER_BLUEPRINT.md` (venue matrix, double-anonymous review checklist, 5-step real-RCT swap-in protocol, 2027 Fall Tools Competition alignment; zero fabricated human results).
+- **Verified**:
+  - `pnpm -r typecheck && pnpm -r test && pnpm -r build && pnpm run build:site`: all passed (6 packages 0 TS errors, 7 test files / 23 tests passed, `dist-site/{index.html,demo/index.html,inspector/index.html,.nojekyll}` generated with all relative `./assets/*` verified present).
+- **Pre-Publish Human Checks**:
+  1. Confirm final GitHub organization/repo URL (`https://github.com/opendgbl/OpenDGBL-Kit` placeholder in `CITATION.cff`, `README.md`, and `packages/*/package.json`) before pushing or tagging `v0.1.0`.
+  2. Enable GitHub Pages (Source: **GitHub Actions**) and Zenodo GitHub webhook after initial push.
+  3. Confirm npm scope (`@opendgbl/*`) availability and maintainer 2FA before any `npm publish`.
+- **Next**: Master Control final acceptance of M4 (`v0.1.0` local release complete; awaiting explicit PI confirmation before remote push/release).

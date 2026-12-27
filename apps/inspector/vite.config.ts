@@ -6,7 +6,7 @@ const dir = fileURLToPath(new URL('.', import.meta.url));
 const rootDir = resolve(dir, '../..');
 
 export default defineConfig({
-  base: './',
+  base: process.env.VITE_BASE_PATH || './',
   resolve: {
     alias: {
       '@opendgbl/core': resolve(rootDir, 'packages/core/src/index.ts'),

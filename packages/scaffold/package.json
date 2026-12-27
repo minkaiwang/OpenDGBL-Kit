@@ -2,6 +2,27 @@
   "name": "@opendgbl/scaffold",
   "version": "0.1.0",
   "description": "Three-arm GenAI scaffolding middleware, spoiler & pedagogy guardrails, pluggable LLM providers, and intervention fidelity auditing.",
+  "license": "MIT",
+  "author": "Minkai Wang <https://orcid.org/0009-0003-9591-1076>",
+  "homepage": "https://github.com/opendgbl/OpenDGBL-Kit#readme",
+  "bugs": {
+    "url": "https://github.com/opendgbl/OpenDGBL-Kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/opendgbl/OpenDGBL-Kit.git",
+    "directory": "packages/scaffold"
+  },
+  "keywords": [
+    "dgbl",
+    "serious-games",
+    "genai",
+    "scaffolding",
+    "spoiler-guardrail",
+    "intervention-fidelity",
+    "educational-ai"
+  ],
+  "sideEffects": false,
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",

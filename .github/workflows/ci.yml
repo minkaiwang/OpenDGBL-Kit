@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  sdk-and-apps:
+    name: TypeScript SDK, Apps & Unified Site Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, test, and build all workspace packages
+        run: pnpm -r typecheck && pnpm -r test && pnpm -r build
+
+      - name: Build unified same-origin static site bundle
+        run: pnpm run build:site
+
+      - name: Verify generated dist-site entrypoints
+        run: |
+          test -f dist-site/index.html
+          test -f dist-site/demo/index.html
+          test -f dist-site/inspector/index.html
+
+  python-reproducibility:
+    name: Python Synthetic Benchmark Analysis Reproducibility
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Python analysis dependencies
+        run: pip install -r analysis/python/requirements.txt
+
+      - name: Run reproducible Python pipeline and verify outputs
+        run: |
+          python analysis/python/run_analysis.py --output-dir /tmp/opendgbl-ci-outputs
+          test -s /tmp/opendgbl-ci-outputs/summary_report.md
+          test -s /tmp/opendgbl-ci-outputs/summary_metrics.json

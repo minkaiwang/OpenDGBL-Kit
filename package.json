@@ -18,7 +18,8 @@
     "dev:inspector": "pnpm --filter @opendgbl/inspector dev",
     "preview:demo": "pnpm --filter @opendgbl/microgame-demo preview",
     "preview:inspector": "pnpm --filter @opendgbl/inspector preview",
-    "dataset:generate": "node datasets/generate-benchmark-dataset.ts"
+    "dataset:generate": "node datasets/generate-benchmark-dataset.ts",
+    "build:site": "node scripts/build-site.mjs"
   },
   "devDependencies": {
     "tsup": "^8.4.0",

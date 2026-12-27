@@ -2,6 +2,28 @@
   "name": "@opendgbl/exporters",
   "version": "0.1.0",
   "description": "Research exporters for SPSS/R wide tables, LSA sequences + GSEQ .sds + Bakeman-Quera z-scores, ENA binary stanza tables, OpenGameData JSONL, xAPI-SG, and PII-scrubbed bundles.",
+  "license": "MIT",
+  "author": "Minkai Wang <https://orcid.org/0009-0003-9591-1076>",
+  "homepage": "https://github.com/opendgbl/OpenDGBL-Kit#readme",
+  "bugs": {
+    "url": "https://github.com/opendgbl/OpenDGBL-Kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/opendgbl/OpenDGBL-Kit.git",
+    "directory": "packages/exporters"
+  },
+  "keywords": [
+    "dgbl",
+    "learning-analytics",
+    "spss",
+    "lsa",
+    "gseq",
+    "ena",
+    "opengamedata",
+    "xapi-sg"
+  ],
+  "sideEffects": false,
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
