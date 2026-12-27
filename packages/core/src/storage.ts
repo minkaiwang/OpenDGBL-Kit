@@ -301,14 +301,50 @@ function runIdbTransaction<T = unknown>(
   operation: (store: IDBObjectStore) => IDBRequest,
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    let hasResult = false;
+    let capturedResult: T;
+
+    const finishResolve = (value: T): void => {
+      if (!settled) {
+        settled = true;
+        resolve(value);
+      }
+    };
+
+    const finishReject = (err: unknown): void => {
+      if (!settled) {
+        settled = true;
+        reject(err instanceof Error ? err : new Error(String(err)));
+      }
+    };
+
     const tx = db.transaction(storeName, mode);
     const store = tx.objectStore(storeName);
     const request = operation(store);
+
     request.onsuccess = () => {
-      resolve(request.result as T);
+      hasResult = true;
+      capturedResult = request.result as T;
+      if (mode === 'readonly') {
+        finishResolve(capturedResult);
+      }
     };
+
     request.onerror = () => {
-      reject(request.error ?? new Error(`IndexedDB operation failed on ${storeName}.`));
+      finishReject(request.error ?? new Error(`IndexedDB operation failed on ${storeName}.`));
+    };
+
+    tx.oncomplete = () => {
+      finishResolve(hasResult ? capturedResult : (request.result as T));
+    };
+
+    tx.onerror = () => {
+      finishReject(tx.error ?? new Error(`IndexedDB transaction error on ${storeName}.`));
+    };
+
+    tx.onabort = () => {
+      finishReject(tx.error ?? new Error(`IndexedDB transaction aborted on ${storeName}.`));
     };
   });
 }

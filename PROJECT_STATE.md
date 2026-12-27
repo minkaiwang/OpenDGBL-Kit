@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `M1 Completed → Ready for Master Control Acceptance & M2`
-- **Current Main Branch / Baseline**: `main` (M0 `63c9142` → M1 Headless SDK committed)
+- **Current Phase**: `M1 Accepted (Hardened) → Ready for M2 (Demo + Local Inspector + AI-Coding Kit)`
+- **Current Main Branch / Baseline**: `main` (M0 `63c9142` → M1 `899d6d6` → M1 acceptance hardening commit)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -24,20 +24,22 @@
 
 ---
 
-## Active Assignment (For Dev Window #1)
+## Active Assignment (For Dev Window #2)
 
-- **Assigned Milestone**: `M1 — Headless TypeScript SDK`
+- **Assigned Milestone**: `M2 — Reference Micro-Game + Local Inspector + AI-Coding Kit`
 - **Allowed Write Scope**:
-  - Root workspace config (`package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `vitest.config.ts`)
-  - `packages/core/**`
-  - `packages/scaffold/**`
-  - `packages/exporters/**`
+  - `pnpm-workspace.yaml` and root `package.json` scripts/devDependencies (only as needed to register `apps/*` & `examples/*`, e.g. `vite`)
+  - `examples/microgame-demo/**` — Zero-backend playable browser micro-game (e.g., 3-level science inquiry / optics or energy puzzle) demonstrating all 3 arms (`control` / `static_hint` / `llm_adaptive` with built-in Mock LLM + optional BYO OpenAI-compatible API key/endpoint, pre/post mini-survey, deliberate spoiler-test toggle, and real browser IndexedDB persistence)
+  - `apps/inspector/**` — Minimal local-only Browser Inspector & Exporter (reads local IndexedDB or uploaded JSON bundle, displays unified gameplay+scaffold timeline, fidelity summary cards, PII audit preview, and 1-click download for SPSS CSV / LSA CSV + GSEQ `.sds` / ENA CSV / OpenGameData JSONL / xAPI-SG JSON / Anonymized Bundle JSON)
+  - `bridges/godot-html5/**` — Lightweight Godot 4 `JavaScriptBridge` adapter (`OpenDGBLBridge.gd` + minimal HTML5 snippet + README) forwarding gameplay & scaffold calls to `window.OpenDGBL`
+  - `ai/llms.txt` & `ai/skill/SKILL.md` — AI-Coding-Native specification so Coding Agents can wire `OpenDGBL-Kit` into any HTML5 game cleanly in one shot
+  - Root `README.md` (concise English project overview + Quickstart + architecture comparison vs. OpenGameData/SIMVA)
   - Update `Handoff Log` & status table in `PROJECT_STATE.md` upon completion
-- **Explicitly Out of Scope (DO NOT BUILD IN M1)**:
-  - No React/Vue/HTML UI or visualization dashboard (`apps/inspector` is M2)
-  - No playable demo game (`examples/` is M2)
-  - No Godot bridge or R/Python notebooks (M2/M3)
-  - No external backend server or database setup
+- **Explicitly Out of Scope (DO NOT BUILD IN M2)**:
+  - Do NOT modify `packages/core`, `packages/scaffold`, or `packages/exporters` unless a verified blocking browser bug is discovered (and if so, keep any fix minimal with a regression test)
+  - No heavy multi-page BI dashboard / chart bloat (keep `apps/inspector` focused, clean, fast, zero-backend)
+  - No backend server, auth system, or external database
+  - No R/Python analysis notebooks yet (`analysis/` is M3)
 
 ---
 
@@ -66,3 +68,10 @@
   - Built-in PII redactor is regex/heuristic-based (covers email, CN/intl phone, CN ID, US SSN, labeled student IDs, EN/ZH self-intros); domain-specific identifiers should add custom `piiRules`.
   - `pnpm install` displayed pnpm 10 ignored-build-scripts notice for `esbuild` (non-blocking on Windows because prebuilt platform binary works cleanly).
 - **Next**: Master Control acceptance review of M1, then open Dev Window #2 for **M2** (`apps/inspector`, `examples/microgame-demo`, `bridges/godot-html5`, `ai/llms.txt`, `README.md`).
+
+### [2026-12-26] M1 Acceptance & Hardening · Master Control
+- **Verdict**: **Accepted** (`899d6d6`). All M1 boundaries respected (zero external runtime deps, zero `node:` imports, zero `any` in `src/`, ESM+CJS+DTS built cleanly, 30-student 3-arm E2E verified).
+- **Hardening Fixes Applied**:
+  1. `packages/core/src/storage.ts` (+ fake IDB test in `core.test.ts`): Fixed `runIdbTransaction` so `'readwrite'` transactions resolve on `tx.oncomplete` and reject on `tx.onerror`/`tx.onabort` (preventing false-positive writes in real browsers before commit).
+  2. `packages/exporters/src/lsa.ts` (+ IPF test in `exporters.test.ts`): Added Bakeman & Quera (2011) Iterative Proportional Fitting (IPF) for structural diagonal zeros when `allowSelfTransitions: false`, preventing biased off-diagonal $z$-scores and false significant self-transitions.
+- **Next**: Spin up Dev Window #2 for **M2** (zero-backend reference microgame + local Inspector/Exporter + Godot HTML5 bridge + `ai/llms.txt` + English `README.md`).

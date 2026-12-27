@@ -130,17 +130,88 @@ export function computeLag1TransitionMatrix(
   const significantTransitions: LSATransitionCell[] = [];
 
   if (totalTransitions > 0) {
+    // Compute expected frequencies:
+    // - allowSelf === true: standard independence E_ij = (R_i * C_j) / N
+    // - allowSelf === false: Iterative Proportional Fitting (IPF) for structural diagonal zeros
+    //   (Bakeman & Quera, 2011; GSEQ quasi-independence model)
+    const rawExpected: Record<string, Record<string, number>> = {};
+    for (const given of sortedCodes) {
+      rawExpected[given] = {};
+      for (const target of sortedCodes) {
+        if (!allowSelf && given === target) {
+          rawExpected[given]![target] = 0;
+        } else if (allowSelf) {
+          rawExpected[given]![target] =
+            ((rowTotals[given] ?? 0) * (colTotals[target] ?? 0)) / totalTransitions;
+        } else {
+          rawExpected[given]![target] =
+            (rowTotals[given] ?? 0) > 0 && (colTotals[target] ?? 0) > 0 ? 1 : 0;
+        }
+      }
+    }
+
+    if (!allowSelf && sortedCodes.length >= 2) {
+      const MAX_IPF_ITERS = 200;
+      const TOLERANCE = 1e-9;
+      for (let iter = 0; iter < MAX_IPF_ITERS; iter += 1) {
+        let maxDiff = 0;
+        for (const r of sortedCodes) {
+          const rTarget = rowTotals[r] ?? 0;
+          let rSum = 0;
+          for (const c of sortedCodes) {
+            rSum += rawExpected[r]![c] ?? 0;
+          }
+          if (rSum > 0) {
+            const factor = rTarget / rSum;
+            for (const c of sortedCodes) {
+              rawExpected[r]![c] = (rawExpected[r]![c] ?? 0) * factor;
+            }
+          }
+        }
+        for (const c of sortedCodes) {
+          const cTarget = colTotals[c] ?? 0;
+          let cSum = 0;
+          for (const r of sortedCodes) {
+            cSum += rawExpected[r]![c] ?? 0;
+          }
+          if (cSum > 0) {
+            const factor = cTarget / cSum;
+            for (const r of sortedCodes) {
+              rawExpected[r]![c] = (rawExpected[r]![c] ?? 0) * factor;
+            }
+          }
+        }
+        for (const r of sortedCodes) {
+          let rSum = 0;
+          for (const c of sortedCodes) {
+            rSum += rawExpected[r]![c] ?? 0;
+          }
+          maxDiff = Math.max(maxDiff, Math.abs(rSum - (rowTotals[r] ?? 0)));
+        }
+        if (maxDiff < TOLERANCE) {
+          break;
+        }
+      }
+    }
+
     for (const given of sortedCodes) {
       const rTotal = rowTotals[given] ?? 0;
-      const pRow = rTotal / totalTransitions;
       for (const target of sortedCodes) {
+        if (!allowSelf && given === target) {
+          expected[given]![target] = 0;
+          zScores[given]![target] = 0;
+          continue;
+        }
         const cTotal = colTotals[target] ?? 0;
-        const pCol = cTotal / totalTransitions;
         const obs = counts[given]![target] ?? 0;
-        const exp = (rTotal * cTotal) / totalTransitions;
+        const exp = rawExpected[given]![target] ?? 0;
         expected[given]![target] = round4(exp);
 
-        const variance = exp * (1 - pRow) * (1 - pCol);
+        // Reduces identically to exp * (1 - R_i/N) * (1 - C_j/N) under standard independence,
+        // and remains valid under IPF structural-zero quasi-independence.
+        const pColGivenRow = rTotal > 0 ? exp / rTotal : 0;
+        const pRowGivenCol = cTotal > 0 ? exp / cTotal : 0;
+        const variance = exp * (1 - pColGivenRow) * (1 - pRowGivenCol);
         const z = variance > 1e-12 ? (obs - exp) / Math.sqrt(variance) : 0;
         const roundedZ = round4(z);
         zScores[given]![target] = roundedZ;

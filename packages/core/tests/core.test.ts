@@ -59,41 +59,65 @@ function makeFakeIdbFactory(): IDBFactory {
         createIndex: () => ({}),
       };
     },
-    transaction: (storeName: string) => ({
-      objectStore: () => {
-        const store = stores.get(storeName) ?? new Map<string, Record<string, unknown>>();
-        stores.set(storeName, store);
-        const keyField = storeName === 'sessions' ? 'sessionId' : 'eventId';
-        return {
-          put: (value: Record<string, unknown>) =>
-            makeRequest(() => {
-              const key = String(value[keyField]);
-              store.set(key, structuredClone(value));
-              return key;
+    transaction: (storeName: string) => {
+      const tx = {
+        error: null as DOMException | null,
+        oncomplete: null as ((ev: Event) => void) | null,
+        onerror: null as ((ev: Event) => void) | null,
+        onabort: null as ((ev: Event) => void) | null,
+        objectStore: () => {
+          const store = stores.get(storeName) ?? new Map<string, Record<string, unknown>>();
+          stores.set(storeName, store);
+          const keyField = storeName === 'sessions' ? 'sessionId' : 'eventId';
+          const wrapReq = <T>(executor: () => T): IDBRequest<T> => {
+            const req = makeRequest(executor);
+            const origSuccess = () => {
+              queueMicrotask(() => {
+                tx.oncomplete?.({} as Event);
+              });
+            };
+            queueMicrotask(() => {
+              if (!req.error) {
+                origSuccess();
+              } else {
+                tx.error = req.error;
+                tx.onerror?.({} as Event);
+              }
+            });
+            return req;
+          };
+          return {
+            put: (value: Record<string, unknown>) =>
+              wrapReq(() => {
+                const key = String(value[keyField]);
+                store.set(key, structuredClone(value));
+                return key;
+              }),
+            get: (key: string) =>
+              wrapReq(() => {
+                const found = store.get(key);
+                return found ? structuredClone(found) : undefined;
+              }),
+            getAll: () =>
+              wrapReq(() => Array.from(store.values()).map((v) => structuredClone(v))),
+            clear: () =>
+              wrapReq(() => {
+                store.clear();
+                return undefined;
+              }),
+            index: (indexName: string) => ({
+              getAll: (matchKey: string) =>
+                wrapReq(() =>
+                  Array.from(store.values())
+                    .filter((v) => v[indexName] === matchKey)
+                    .map((v) => structuredClone(v)),
+                ),
             }),
-          get: (key: string) =>
-            makeRequest(() => {
-              const found = store.get(key);
-              return found ? structuredClone(found) : undefined;
-            }),
-          getAll: () =>
-            makeRequest(() => Array.from(store.values()).map((v) => structuredClone(v))),
-          clear: () =>
-            makeRequest(() => {
-              store.clear();
-              return undefined;
-            }),
-          index: (indexName: string) => ({
-            getAll: (matchKey: string) =>
-              makeRequest(() =>
-                Array.from(store.values())
-                  .filter((v) => v[indexName] === matchKey)
-                  .map((v) => structuredClone(v)),
-              ),
-          }),
-        };
-      },
-    }),
+          };
+        },
+      };
+      return tx;
+    },
   } as unknown as IDBDatabase;
 
   return {

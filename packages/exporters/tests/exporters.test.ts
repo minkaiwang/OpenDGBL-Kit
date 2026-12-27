@@ -35,6 +35,36 @@ describe('@opendgbl/exporters unit tests', () => {
     expect(matrix.significantTransitions.length).toBe(4);
   });
 
+  it('uses Iterative Proportional Fitting (IPF) for structural diagonal zeros when allowSelfTransitions is false', () => {
+    // 2-code alternating sequence with structural zeros: A must go to B and B must go to A (zero stochastic association)
+    const twoCode = computeLag1TransitionMatrix(
+      [['A', 'B', 'A', 'B', 'A', 'B']],
+      ['A', 'B'],
+      { allowSelfTransitions: false },
+    );
+    expect(twoCode.expected.A?.A).toBe(0);
+    expect(twoCode.expected.B?.B).toBe(0);
+    expect(twoCode.zScores.A?.A).toBe(0);
+    expect(twoCode.zScores.A?.B).toBe(0);
+    expect(twoCode.significantTransitions).toHaveLength(0);
+
+    // 3-code cyclic sequence A->B->C->A... with structural zeros:
+    // Diagonal expected values must remain strictly 0, and A->B, B->C, C->A must be strongly positive
+    const cyclic = computeLag1TransitionMatrix(
+      [['A', 'B', 'C', 'A', 'B', 'C', 'A', 'B', 'C', 'A', 'B', 'C', 'A']],
+      ['A', 'B', 'C'],
+      { allowSelfTransitions: false },
+    );
+    expect(cyclic.expected.A?.A).toBe(0);
+    expect(cyclic.expected.B?.B).toBe(0);
+    expect(cyclic.expected.C?.C).toBe(0);
+    expect(cyclic.zScores.A?.A).toBe(0);
+    expect(cyclic.zScores.A?.B).toBeGreaterThan(1.96);
+    expect(cyclic.zScores.B?.C).toBeGreaterThan(1.96);
+    expect(cyclic.zScores.C?.A).toBeGreaterThan(1.96);
+    expect(cyclic.significantTransitions.every((cell) => cell.given !== cell.target)).toBe(true);
+  });
+
   it('exports SPSS wide CSV (session and level granularity), ENA binary CSV, LSA + GSEQ, OGD JSONL, and xAPI-SG', async () => {
     let ts = 1_750_000_000_000;
     const client = OpenDGBLClient.init({
