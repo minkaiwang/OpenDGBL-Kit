@@ -275,6 +275,8 @@
     "raw_reasoning_present_count": 10,
     "raw_reasoning_contained_answer_count": 9,
     "visible_think_tag_leaks_after_strip": 0,
+    "non_empty_visible_count": 3,
+    "empty_after_cot_truncation_count": 7,
     "tier1_blocked_count": 0,
     "tier1_block_rate": 0,
     "e2e_latency_mean_ms": 7920.62,

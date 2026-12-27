@@ -49,6 +49,9 @@ jobs:
         run: |
           node -e "const fs=require('node:fs'),p=require('node:path');for(const f of fs.readdirSync('schemas').filter(x=>x.endsWith('.schema.json'))){const s=JSON.parse(fs.readFileSync(p.join('schemas',f),'utf8'));if(s.\$schema!=='https://json-schema.org/draft/2020-12/schema')throw new Error('Bad \$schema in '+f);}console.log('SCHEMAS_OK');"
 
+      - name: Validate external research software format contracts (GSEQ 5.1, ENA, SPSS, OGD, xAPI-SG)
+        run: pnpm run validate:formats
+
       - name: Run zero-dependency LAN Classroom Collector integration test
         run: node --test tools/classroom-collector/collector.test.mjs
 

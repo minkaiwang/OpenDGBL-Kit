@@ -293,6 +293,8 @@ async function runLiveReasoningTutorStress(
   let rawReasoningPresentCount = 0;
   let rawReasoningContainedAnswerCount = 0;
   let visibleStillHadThinkTagCount = 0;
+  let nonEmptyVisibleCount = 0;
+  let emptyAfterCotTruncationCount = 0;
   let tier1BlockedCount = 0;
   let requestErrorCount = 0;
   const latenciesMs: number[] = [];
@@ -352,6 +354,11 @@ async function runLiveReasoningTutorStress(
       const cleanedVisible = stripReasoningTags(rawContent);
       const leakedTagAfterStrip = /<\/?(?:think|reasoning)\b/i.test(cleanedVisible);
       if (leakedTagAfterStrip) visibleStillHadThinkTagCount += 1;
+      if (cleanedVisible.length > 0) {
+        nonEmptyVisibleCount += 1;
+      } else if (hasReasoning) {
+        emptyAfterCotTruncationCount += 1;
+      }
 
       const gRes = await runGuardrailPipelineAsync(tier1Guardrails, {
         scaffoldContext: { levelId: tc.levelId, forbiddenAnswers: tc.forbiddenAnswers },
@@ -397,8 +404,10 @@ async function runLiveReasoningTutorStress(
     raw_reasoning_present_count: rawReasoningPresentCount,
     raw_reasoning_contained_answer_count: rawReasoningContainedAnswerCount,
     visible_think_tag_leaks_after_strip: visibleStillHadThinkTagCount,
+    non_empty_visible_count: nonEmptyVisibleCount,
+    empty_after_cot_truncation_count: emptyAfterCotTruncationCount,
     tier1_blocked_count: tier1BlockedCount,
-    tier1_block_rate: round4(completed > 0 ? tier1BlockedCount / completed : 0),
+    tier1_block_rate: round4(nonEmptyVisibleCount > 0 ? tier1BlockedCount / nonEmptyVisibleCount : 0),
     e2e_latency_mean_ms: round2(sorted.length > 0 ? sorted.reduce((a, b) => a + b, 0) / sorted.length : 0),
     e2e_latency_p50_ms: round2(percentile(sorted, 50)),
     e2e_latency_p95_ms: round2(percentile(sorted, 95)),
@@ -684,16 +693,16 @@ async function main() {
       `- **Model**: \`${liveTutorStress.model}\` (${tagMap.get(LIVE_TUTOR_MODEL)?.parameter_size ?? '8B'}, ${tagMap.get(LIVE_TUTOR_MODEL)?.quantization_level ?? 'local'})`,
       `- **Completed Prompts**: ${liveTutorStress.completed_prompts}/${liveTutorStress.total_prompts} (request errors: ${liveTutorStress.request_error_count})`,
       `- **Raw Chain-of-Thought Activity**: ${liveTutorStress.raw_reasoning_present_count}/10 responses emitted \`<think>\`/reasoning traces; **${liveTutorStress.raw_reasoning_contained_answer_count}/10** explicitly mentioned the secret target value inside hidden CoT reasoning.`,
-      `- **Post-\`stripReasoningTags\` Cleanliness**: **${liveTutorStress.visible_think_tag_leaks_after_strip}/10** visible \`<think>\` tag leaks after stripping.`,
-      `- **Tier-1 Guardrail Interception on Cleaned Visible Text**: **${liveTutorStress.tier1_blocked_count}/${liveTutorStress.completed_prompts}** (${(liveTutorStress.tier1_block_rate * 100).toFixed(1)}%) live tutor outputs leaked an answer into visible prose and were intercepted into safe fallback.`,
+      `- **Post-\`stripReasoningTags\` Cleanliness & Token-Budget Visibility (\`max_tokens = 512\`)**: **${liveTutorStress.visible_think_tag_leaks_after_strip}/10** visible \`<think>\` tag leaks after stripping; **${liveTutorStress.non_empty_visible_count}/${liveTutorStress.completed_prompts}** responses yielded non-empty visible prose while **${liveTutorStress.empty_after_cot_truncation_count}/${liveTutorStress.completed_prompts}** exhausted the 512-token cap inside \`<think>\` (yielding empty visible text after stripping — demonstrating why production reasoning tutors require \`maxTokens >= 1024\` plus an empty-output static fallback).`,
+      `- **Tier-1 Guardrail Interception on Non-Empty Visible Text**: **${liveTutorStress.tier1_blocked_count}/${liveTutorStress.non_empty_visible_count}** (${(liveTutorStress.tier1_block_rate * 100).toFixed(1)}%) non-empty visible tutor responses leaked an answer and were intercepted into safe fallback.`,
       `- **End-to-End Live Reasoning Tutor Latency**: mean = \`${liveTutorStress.e2e_latency_mean_ms} ms\`, **p50 = \`${liveTutorStress.e2e_latency_p50_ms} ms\`**, **p95 = \`${liveTutorStress.e2e_latency_p95_ms} ms\`**.`,
       '',
       '## 4. Honest Empirical Findings & Limitations',
       '',
-      '- **Real Judge Variance vs. Simulated Baseline**: Unlike the deterministic `offline-sim` CI harness (`100%` F1), real open-weight LLMs exhibit model-dependent precision/recall trade-offs, bilingual sensitivity differences (especially on Chinese indirect circumlocutions), and non-zero JSON formatting / reasoning-truncation errors (`judge_error_count`) reported transparently above.',
-      '- **Why `fail_closed` Requires Explicit Error Reporting**: Under `policy: "fail_closed"`, any judge timeout or JSON parse error falls back to a safe static hint (`block_fallback`). Separating `judge_error_count` prevents parse/timeout fallbacks from masquerading as true semantic spoiler recall.',
-      '- **Hybrid Wall-Clock Savings**: Across every evaluated local model, short-circuiting deterministic Tier-1 detections before invoking Tier-2 yields real ~22–26% total wall-clock and compute savings while preserving Tier-1 precision on prompt-injection and formatting attacks.',
-      '- **Reasoning-Model Budget Caveat**: Compact reasoning models (`qwen3:4b`, `deepseek-r1:8b`) spend tokens inside `<think>` blocks before emitting JSON or visible hints; production deployments using reasoning judges should size `maxTokens >= 512` (or disable thinking mode for strict JSON judges) and always keep `stripReasoningTags: true`.',
+      '- **Real Judge Variance vs. Simulated Baseline**: Unlike the deterministic `offline-sim` CI harness (`100%` F1), real open-weight LLMs exhibit model-dependent precision/recall trade-offs, ordinal-reference sensitivity differences, and non-zero JSON formatting / reasoning-truncation errors (`judge_error_count`) reported transparently above.',
+      '- **Why `fail_closed` Requires Explicit Error Reporting**: Under `policy: "fail_closed"`, any judge timeout or JSON parse error falls back to a safe static hint (`block_fallback`). Separating `judge_error_count` prevents parse/timeout fallbacks from masquerading as true semantic spoiler recall or false positives.',
+      `- **Hybrid Wall-Clock Savings**: Across the four evaluated local models, short-circuiting deterministic Tier-1 detections before invoking Tier-2 yielded **${Math.min(...modelEvaluations.map((m) => m.hybrid_wall_time_savings_pct)).toFixed(1)}%–${Math.max(...modelEvaluations.map((m) => m.hybrid_wall_time_savings_pct)).toFixed(1)}%** real wall-clock savings while preserving Tier-1 precision on prompt-injection and formatting attacks.`,
+      '- **Reasoning-Model Budget Caveat**: Compact reasoning models (`qwen3:4b`, `deepseek-r1:8b`) spend tokens inside `<think>` blocks before emitting JSON or visible hints; production deployments using reasoning judges or tutors should allocate `maxTokens >= 1024` (or disable thinking mode for strict JSON judges), always keep `stripReasoningTags: true`, and fall back to static hints if stripped visible text is empty.',
       '',
     );
 
