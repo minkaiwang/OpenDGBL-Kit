@@ -257,3 +257,17 @@ export function mountOpenDGBLUnityHost(options) {
     options,
   );
 }
+
+/**
+ * Mounts `window.OpenDGBL` for zero-build Unity WebGL templates that loaded
+ * `opendgbl-kit.global.min.js` (`window.OpenDGBLKit`).
+ */
+export function mountOpenDGBLUnityHostFromGlobal(options) {
+  const sdk = typeof globalThis !== 'undefined' ? globalThis.OpenDGBLKit : undefined;
+  if (!sdk) {
+    throw new Error(
+      'window.OpenDGBLKit was not found. Load opendgbl-kit.global.min.js before calling mountOpenDGBLUnityHostFromGlobal().',
+    );
+  }
+  return createOpenDGBLUnityHostFromSdk(sdk, options);
+}
