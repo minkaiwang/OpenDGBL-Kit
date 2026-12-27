@@ -17,6 +17,7 @@ import {
   type LLMProvider,
   type ScaffoldEngine,
   type ScaffoldResult,
+  type ScaffoldTurn,
 } from '@opendgbl/scaffold';
 import { exportAnonymizedBundle } from '@opendgbl/exporters';
 import {
@@ -32,10 +33,18 @@ import {
   type LevelEvaluation,
   type LevelSpec,
 } from './puzzles.js';
+import {
+  createDebouncedParameterLogger,
+  DEFAULT_DEMO_ROSTER,
+  parseCustomRosterCsv,
+  resolveRosterEntry,
+  SCAFFOLD_BUDGET_CONFIG,
+} from './session-helpers.js';
 import { renderLevelSvg } from './svg-views.js';
 
 type Screen = 'setup' | 'play' | 'post' | 'summary';
 type ArmChoice = 'auto' | 'control' | 'static_hint' | 'llm_adaptive';
+type EntryMode = 'quick' | 'roster';
 
 interface DemoCursor {
   sessionId: string;
@@ -48,8 +57,13 @@ const CURSOR_STORAGE_KEY = 'opendgbl_photon_lab_cursor_v1';
 
 interface AppState {
   screen: Screen;
+  entryMode: EntryMode;
   subjectSeed: string;
   armChoice: ArmChoice;
+  rosterCode: string;
+  customRosterCsv: string;
+  activeRoster: Record<string, ExperimentalArm>;
+  rosterError: string;
   llmMode: 'mock' | 'byo';
   byoBaseUrl: string;
   byoApiKey: string;
@@ -69,23 +83,28 @@ interface AppState {
   events: TimelineEvent[];
   session: SessionContext | null;
   resumableSession: SessionContext | null;
+  resumedNotice: boolean;
   statusMessage: string;
 }
 
 const storage = new IndexedDBStorageAdapter();
 
-const client = OpenDGBLClient.init({
-  studyId: STUDY_ID,
-  gameId: GAME_ID,
-  gameVersion: GAME_VERSION,
-  schemaVersion: SCHEMA_VERSION,
-  arms: ['control', 'static_hint', 'llm_adaptive'],
-  assignmentStrategy: 'deterministic_hash',
-  subjectSalt: 'photon-lab-salt-v1',
-  codingMap: CODING_MAP,
-  storage,
-});
+function createClient(roster?: Record<string, ExperimentalArm>): OpenDGBLClient {
+  return OpenDGBLClient.init({
+    studyId: STUDY_ID,
+    gameId: GAME_ID,
+    gameVersion: GAME_VERSION,
+    schemaVersion: SCHEMA_VERSION,
+    arms: ['control', 'static_hint', 'llm_adaptive'],
+    assignmentStrategy: 'deterministic_hash',
+    subjectSalt: 'photon-lab-salt-v1',
+    roster: roster && Object.keys(roster).length > 0 ? roster : undefined,
+    codingMap: CODING_MAP,
+    storage,
+  });
+}
 
+let client: OpenDGBLClient = createClient();
 let forceSpoilerNextCall = false;
 let scaffoldEngine: ScaffoldEngine | null = null;
 
@@ -103,8 +122,13 @@ function initialControlValues(): Record<string, Record<string, number>> {
 
 const state: AppState = {
   screen: 'setup',
+  entryMode: 'quick',
   subjectSeed: 'learner-demo-01',
   armChoice: 'llm_adaptive',
+  rosterCode: DEFAULT_DEMO_ROSTER.entries[0]?.code ?? 'P01',
+  customRosterCsv: '',
+  activeRoster: { ...DEFAULT_DEMO_ROSTER.lookup },
+  rosterError: '',
   llmMode: 'mock',
   byoBaseUrl: 'https://api.openai.com/v1',
   byoApiKey: '',
@@ -124,8 +148,22 @@ const state: AppState = {
   events: [],
   session: null,
   resumableSession: null,
+  resumedNotice: false,
   statusMessage: '',
 };
+
+const parameterLogger = createDebouncedParameterLogger(async (adj) => {
+  if (!client.getCurrentSession()) {
+    return;
+  }
+  await client.logGameplay(
+    'parameter_adjust',
+    { control: adj.control, value: adj.value },
+    { levelId: adj.levelId, stanzaId: adj.stanzaId },
+  );
+  await refreshEvents();
+  patchLiveTelemetryDom();
+}, 250);
 
 function currentLevel(): LevelSpec {
   return LEVELS[state.levelIndex] ?? LEVELS[0]!;
@@ -159,14 +197,19 @@ function buildProvider(): LLMProvider {
     modelId: 'mock-socratic-photon-v1',
     simulatedLatencyMs: 60,
     tokenUsage: { promptTokens: 96, completionTokens: 28, totalTokens: 124 },
-    handler: () => {
+    handler: (req) => {
       const level = currentLevel();
       if (forceSpoilerNextCall) {
         forceSpoilerNextCall = false;
         return level.spoilerTestResponse;
       }
       const vals = state.controlValues[level.id] ?? {};
-      return level.socraticMockReply(vals, state.learnerQuestion);
+      const priorTurns = req.history?.length ?? 0;
+      const baseReply = level.socraticMockReply(vals, state.learnerQuestion);
+      if (priorTurns >= 2) {
+        return `Building on our earlier check (${Math.ceil(priorTurns / 2)} prior turn${priorTurns > 2 ? 's' : ''}): ${baseReply}`;
+      }
+      return baseReply;
     },
   });
 }
@@ -177,12 +220,47 @@ function initScaffoldEngine(): void {
     hintBank: HINT_BANK,
     provider: buildProvider(),
     modelParams: { temperature: 0.3, maxTokens: 160, seed: 42 },
+    maxHistoryTurns: SCAFFOLD_BUDGET_CONFIG.maxHistoryTurns,
+    maxScaffoldsPerLevel: SCAFFOLD_BUDGET_CONFIG.maxScaffoldsPerLevel,
+    maxScaffoldsPerSession: SCAFFOLD_BUDGET_CONFIG.maxScaffoldsPerSession,
+    cooldownMs: SCAFFOLD_BUDGET_CONFIG.cooldownMs,
+    rateLimitMessage:
+      'Hint cooldown or budget reached — test your hypothesis in the lab before requesting another hint.',
     guardrails: [
       createPIIGuardrail(),
       createSpoilerGuardrail(),
       createLengthAndToneGuardrail({ maxChars: 280, requireQuestionPrompt: true }),
     ],
   });
+}
+
+function getScaffoldBudgetStats(levelId: string): {
+  levelUsed: number;
+  levelRemaining: number;
+  sessionUsed: number;
+  sessionRemaining: number;
+  rateLimitedCount: number;
+} {
+  let levelUsed = 0;
+  let sessionUsed = 0;
+  let rateLimitedCount = 0;
+  for (const ev of state.events) {
+    if (ev.category === 'scaffold' && ev.scaffoldAudit) {
+      sessionUsed += 1;
+      if ((ev.levelId ?? 'default') === levelId) {
+        levelUsed += 1;
+      }
+    } else if (ev.category === 'fidelity' && ev.eventType === 'scaffold_rate_limited') {
+      rateLimitedCount += 1;
+    }
+  }
+  return {
+    levelUsed,
+    levelRemaining: Math.max(0, SCAFFOLD_BUDGET_CONFIG.maxScaffoldsPerLevel - levelUsed),
+    sessionUsed,
+    sessionRemaining: Math.max(0, SCAFFOLD_BUDGET_CONFIG.maxScaffoldsPerSession - sessionUsed),
+    rateLimitedCount,
+  };
 }
 
 function saveCursor(): void {
@@ -240,6 +318,38 @@ async function refreshEvents(): Promise<void> {
   state.events = await client.getEvents();
 }
 
+function renderRecentTimelineItems(): string {
+  const recentEvents = [...state.events].slice(-8).reverse();
+  return recentEvents
+    .map(
+      (ev) => `<div class="timeline-row">
+        <span class="seq">#${ev.seq}</span>
+        <span class="pill">${escapeHtml(ev.category)}</span>
+        <strong>${escapeHtml(ev.eventType)}</strong>
+        ${
+          ev.behaviorCodes && ev.behaviorCodes.length > 0
+            ? ev.behaviorCodes.map((c) => `<span class="pill mono">${escapeHtml(c)}</span>`).join('')
+            : ''
+        }
+        ${ev.levelId ? `<span class="muted">${escapeHtml(ev.levelId)}</span>` : ''}
+        ${ev.scaffoldAudit ? `<span class="pill ${ev.scaffoldAudit.fallbackUsed ? 'warn' : ''}">${escapeHtml(ev.scaffoldAudit.guardrailAction)}</span>` : ''}
+      </div>`,
+    )
+    .join('');
+}
+
+/** Updates event-counter badge and live timeline DOM in-place without interrupting slider focus. */
+function patchLiveTelemetryDom(): void {
+  const counterEl = document.querySelector<HTMLElement>('[data-testid="event-count"]');
+  if (counterEl) {
+    counterEl.textContent = `seq #${state.events.length}`;
+  }
+  const timelineEl = document.getElementById('live-timeline-list');
+  if (timelineEl) {
+    timelineEl.innerHTML = renderRecentTimelineItems();
+  }
+}
+
 async function handleStartNewSession(): Promise<void> {
   const preAnswered = PRE_SURVEY_QUESTIONS.every((q) => Boolean(state.preAnswers[q.id]));
   if (!preAnswered) {
@@ -248,17 +358,41 @@ async function handleStartNewSession(): Promise<void> {
     return;
   }
 
+  parameterLogger.cancel();
   state.statusMessage = '';
-  const forcedArm: ExperimentalArm | undefined =
+  state.resumedNotice = false;
+
+  let subjectSeed = state.subjectSeed.trim() || `learner-${Date.now()}`;
+  let forcedArm: ExperimentalArm | undefined =
     state.armChoice === 'auto' ? undefined : state.armChoice;
 
+  if (state.entryMode === 'roster') {
+    if (state.rosterError) {
+      state.statusMessage = state.rosterError;
+      render();
+      return;
+    }
+    const resolved = resolveRosterEntry(state.activeRoster, state.rosterCode);
+    if (!resolved.matched) {
+      state.statusMessage = `Roster code "${state.rosterCode.trim() || '(empty)'}" was not found in the active classroom roster.`;
+      render();
+      return;
+    }
+    subjectSeed = resolved.normalizedCode;
+    forcedArm = undefined;
+    client = createClient(state.activeRoster);
+  } else {
+    client = createClient();
+  }
+
   const session = await client.startSession({
-    subjectSeed: state.subjectSeed.trim() || `learner-${Date.now()}`,
+    subjectSeed,
     forcedArm,
     locale: navigator.language || 'en-US',
     metadata: {
       demoApp: 'photon-lab',
       llmMode: state.llmMode,
+      entryMode: state.entryMode,
     },
   });
 
@@ -293,6 +427,8 @@ async function handleResumeSession(): Promise<void> {
   if (!state.resumableSession) {
     return;
   }
+  parameterLogger.cancel();
+  client = createClient(state.activeRoster);
   const resumed = await client.resumeSession(state.resumableSession.sessionId);
   if (!resumed) {
     state.resumableSession = null;
@@ -302,7 +438,11 @@ async function handleResumeSession(): Promise<void> {
 
   state.session = resumed;
   state.resumableSession = null;
+  state.resumedNotice = true;
   initScaffoldEngine();
+  if (scaffoldEngine) {
+    await scaffoldEngine.hydrateFromStorage(resumed.sessionId);
+  }
   await refreshEvents();
 
   // Reconstruct solved levels from timeline events + saved UI cursor
@@ -330,12 +470,14 @@ async function handleResumeSession(): Promise<void> {
 
   state.lastEval = null;
   state.lastScaffold = null;
-  state.statusMessage = `Resumed session ${resumed.sessionId} at event seq #${state.events.length}.`;
+  state.statusMessage = `Resumed session ${resumed.sessionId} at event seq #${state.events.length} (multi-turn history & hint budget hydrated).`;
   render();
 }
 
 async function handleSubmitAttempt(): Promise<void> {
   const level = currentLevel();
+  await parameterLogger.flush(level.id);
+
   const vals = state.controlValues[level.id] ?? {};
   const evaluation = level.evaluate(vals);
   state.lastEval = evaluation;
@@ -371,6 +513,8 @@ async function handleSubmitAttempt(): Promise<void> {
 }
 
 async function handleNextLevel(): Promise<void> {
+  await parameterLogger.flush(currentLevel().id);
+
   if (state.levelIndex + 1 < LEVELS.length) {
     state.levelIndex += 1;
     state.lastEval = null;
@@ -395,12 +539,14 @@ async function handleRequestScaffold(simulateSpoiler: boolean): Promise<void> {
   if (!scaffoldEngine || state.busyScaffold) {
     return;
   }
+  const level = currentLevel();
+  await parameterLogger.flush(level.id);
+
   state.busyScaffold = true;
   forceSpoilerNextCall = simulateSpoiler;
   render();
 
   try {
-    const level = currentLevel();
     const vals = state.controlValues[level.id] ?? {};
     const result = await scaffoldEngine.requestScaffold({
       levelId: level.id,
@@ -412,6 +558,9 @@ async function handleRequestScaffold(simulateSpoiler: boolean): Promise<void> {
     });
     state.lastScaffold = result;
     state.adoptionRecordedFor = null;
+    if (result.delivered) {
+      state.learnerQuestion = '';
+    }
     await refreshEvents();
   } finally {
     forceSpoilerNextCall = false;
@@ -441,6 +590,7 @@ async function handleCompletePostTest(): Promise<void> {
     render();
     return;
   }
+  await parameterLogger.flush();
   state.statusMessage = '';
   const postScore = scoreSurvey(POST_SURVEY_QUESTIONS, state.postAnswers);
   await client.logSurvey('post', 'optics_knowledge', postScore);
@@ -470,9 +620,9 @@ async function handleDownloadBundle(anonymized: boolean): Promise<void> {
   const records = await storage.listSessionRecords(STUDY_ID);
   if (anonymized) {
     const bundle = exportAnonymizedBundle(records);
-    downloadJson(`photon-lab-anonymized-bundle.json`, bundle);
+    downloadJson('photon-lab-anonymized-bundle.json', bundle);
   } else {
-    downloadJson(`photon-lab-raw-sessions.json`, records);
+    downloadJson('photon-lab-raw-sessions.json', records);
   }
 }
 
@@ -489,7 +639,7 @@ function renderTopbar(): string {
   const armClass = session ? `arm-${session.arm}` : '';
   return `<header class="topbar">
     <div class="brand">
-      <h1>Photon Lab · OpenDGBL-Kit Reference Micro-Game</h1>
+      <h1>Photon Lab · OpenDGBL-Kit Reference Micro-Game (v0.3.0)</h1>
       <span>Zero-backend 3-arm science inquiry experiment (IndexedDB: <code>opendgbl_kit_v1</code>)</span>
     </div>
     <div class="meta-strip">
@@ -501,6 +651,7 @@ function renderTopbar(): string {
              <button class="btn small" id="btn-reset-setup" type="button">New Session / Switch Arm</button>`
           : `<span class="pill">Local-First · Zero Backend</span>`
       }
+      <a class="btn small" href="../inspector/" data-testid="header-inspector-link">Open Inspector →</a>
     </div>
   </header>`;
 }
@@ -521,28 +672,83 @@ function renderSetupScreen(): string {
   const armOptions: Array<{ id: ArmChoice; title: string; desc: string }> = [
     { id: 'control', title: 'control', desc: 'No hints; logs help-seeking suppression cleanly' },
     { id: 'static_hint', title: 'static_hint', desc: 'Progressive curated hint bank (levels 1–3)' },
-    { id: 'llm_adaptive', title: 'llm_adaptive', desc: 'Socratic LLM + spoiler & PII guardrail pipeline' },
+    { id: 'llm_adaptive', title: 'llm_adaptive', desc: 'Multi-turn Socratic LLM + spoiler & PII guardrails' },
     { id: 'auto', title: 'Auto (hash)', desc: 'Deterministic salted assignment by subject ID' },
   ];
+
+  const rosterResolved = resolveRosterEntry(state.activeRoster, state.rosterCode);
+  const activeRosterEntries = Object.entries(state.activeRoster).slice(0, 12);
 
   return `${resumeBanner}
   <section class="card">
     <h2>1. Experiment Setup &amp; Pre-Test</h2>
     <p class="muted">All identifiers are pseudonymized client-side into <code>subj_...</code> before storage. Events persist directly in browser IndexedDB.</p>
 
-    <div class="form-grid">
-      <div class="field">
-        <label for="input-seed">Participant Seed (Pseudonymized Locally)</label>
-        <input id="input-seed" type="text" value="${escapeHtml(state.subjectSeed)}" placeholder="e.g., student-2026-01" />
-      </div>
-      <div class="field">
-        <label for="select-llm-mode">LLM Provider (used in <code>llm_adaptive</code> arm)</label>
-        <select id="select-llm-mode">
-          <option value="mock" ${state.llmMode === 'mock' ? 'selected' : ''}>Offline Mock Socratic Tutor (Zero API Key)</option>
-          <option value="byo" ${state.llmMode === 'byo' ? 'selected' : ''}>BYO OpenAI-Compatible Endpoint</option>
-        </select>
-      </div>
+    <div class="mode-switch" role="tablist" aria-label="Assignment Entry Mode">
+      <button type="button" class="mode-btn ${state.entryMode === 'quick' ? 'active' : ''}" data-entry-mode="quick" data-testid="mode-quick">
+        Quick Demo Arm Selector
+      </button>
+      <button type="button" class="mode-btn ${state.entryMode === 'roster' ? 'active' : ''}" data-entry-mode="roster" data-testid="mode-roster">
+        Offline Classroom Roster Code
+      </button>
     </div>
+
+    ${
+      state.entryMode === 'quick'
+        ? `<div class="form-grid">
+            <div class="field">
+              <label for="input-seed">Participant Seed (Pseudonymized Locally)</label>
+              <input id="input-seed" type="text" value="${escapeHtml(state.subjectSeed)}" placeholder="e.g., student-2026-01" />
+            </div>
+            <div class="field">
+              <label for="select-llm-mode">LLM Provider (used in <code>llm_adaptive</code> arm)</label>
+              <select id="select-llm-mode">
+                <option value="mock" ${state.llmMode === 'mock' ? 'selected' : ''}>Offline Mock Socratic Tutor (Zero API Key)</option>
+                <option value="byo" ${state.llmMode === 'byo' ? 'selected' : ''}>BYO OpenAI-Compatible Endpoint</option>
+              </select>
+            </div>
+          </div>`
+        : `<div class="form-grid" data-testid="roster-setup-panel">
+            <div class="field">
+              <label for="input-roster-code">Classroom Roster Entry Code (Offline Block-Balanced)</label>
+              <input id="input-roster-code" data-testid="input-roster-code" type="text" value="${escapeHtml(state.rosterCode)}" placeholder="e.g., P01" />
+              <div style="margin-top:4px;font-size:0.8rem;" data-testid="roster-resolution-preview">
+                ${
+                  rosterResolved.matched && rosterResolved.arm
+                    ? `<span class="pill arm-${escapeHtml(rosterResolved.arm)}">Code ${escapeHtml(rosterResolved.normalizedCode)} → ${escapeHtml(rosterResolved.arm)}</span>`
+                    : `<span class="pill danger">Code not in active roster (${Object.keys(state.activeRoster).length} codes loaded)</span>`
+                }
+              </div>
+            </div>
+            <div class="field">
+              <label for="select-llm-mode">LLM Provider (used in <code>llm_adaptive</code> arm)</label>
+              <select id="select-llm-mode">
+                <option value="mock" ${state.llmMode === 'mock' ? 'selected' : ''}>Offline Mock Socratic Tutor (Zero API Key)</option>
+                <option value="byo" ${state.llmMode === 'byo' ? 'selected' : ''}>BYO OpenAI-Compatible Endpoint</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:8px;">
+            <span class="muted">Quick-pick built-in balanced preview roster (<code>P01..P12</code>):</span>
+            <div class="roster-chip-row">
+              ${activeRosterEntries
+                .map(
+                  ([code, arm]) => `<button type="button" class="roster-chip ${rosterResolved.normalizedCode === code ? 'active' : ''}" data-roster-pick="${escapeHtml(code)}">
+                    ${escapeHtml(code)} · ${escapeHtml(arm)}
+                  </button>`,
+                )
+                .join('')}
+            </div>
+          </div>
+          <details>
+            <summary>Paste Custom Classroom Roster CSV (exported from Inspector)</summary>
+            <div class="field" style="margin-top:8px;">
+              <label for="input-roster-csv">CSV Format (<code>code,arm</code>)</label>
+              <textarea id="input-roster-csv" placeholder="code,arm&#10;C01,control&#10;C02,static_hint&#10;C03,llm_adaptive">${escapeHtml(state.customRosterCsv)}</textarea>
+              ${state.rosterError ? `<div class="feedback-box error">${escapeHtml(state.rosterError)}</div>` : ''}
+            </div>
+          </details>`
+    }
 
     ${
       state.llmMode === 'byo'
@@ -563,19 +769,23 @@ function renderSetupScreen(): string {
         : ''
     }
 
-    <div class="field" style="margin-top: 14px;">
-      <label>Experimental Arm</label>
-      <div class="arm-selector">
-        ${armOptions
-          .map(
-            (opt) => `<button type="button" class="arm-option ${state.armChoice === opt.id ? 'active' : ''}" data-arm="${opt.id}">
-              <strong>${opt.title}</strong>
-              <small>${opt.desc}</small>
-            </button>`,
-          )
-          .join('')}
-      </div>
-    </div>
+    ${
+      state.entryMode === 'quick'
+        ? `<div class="field" style="margin-top: 14px;">
+            <label>Experimental Arm</label>
+            <div class="arm-selector">
+              ${armOptions
+                .map(
+                  (opt) => `<button type="button" class="arm-option ${state.armChoice === opt.id ? 'active' : ''}" data-arm="${opt.id}">
+                    <strong>${opt.title}</strong>
+                    <small>${opt.desc}</small>
+                  </button>`,
+                )
+                .join('')}
+            </div>
+          </div>`
+        : ''
+    }
 
     <h3 style="margin-top: 18px;">Pre-Test Mini-Survey (3 Items)</h3>
     <div class="survey-list">
@@ -611,6 +821,37 @@ function renderSetupScreen(): string {
   </section>`;
 }
 
+function renderDialogueHistory(turns: readonly ScaffoldTurn[]): string {
+  if (turns.length === 0) {
+    return `<div class="history-box" data-testid="scaffold-history">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong style="font-size:0.82rem;">Multi-Turn Level Dialogue History</strong>
+        <span class="pill mono">0 turns</span>
+      </div>
+      <div class="muted" style="margin-top:4px;font-size:0.78rem;">
+        PII-scrubbed tutor conversation history for this level will appear here and persist across page reloads.
+      </div>
+    </div>`;
+  }
+
+  return `<div class="history-box" data-testid="scaffold-history">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <strong style="font-size:0.82rem;">Multi-Turn Level Dialogue History (PII-Scrubbed)</strong>
+      <span class="pill mono" data-testid="history-turn-count">${turns.length} msg${turns.length === 1 ? '' : 's'}</span>
+    </div>
+    <div class="history-list">
+      ${turns
+        .map(
+          (turn) => `<div class="chat-turn ${turn.role}" data-turn-role="${turn.role}">
+            <span class="role-tag">${turn.role === 'user' ? 'Learner (Scrubbed)' : 'Tutor'}</span>
+            <span>${escapeHtml(turn.content)}</span>
+          </div>`,
+        )
+        .join('')}
+    </div>
+  </div>`;
+}
+
 function renderPlayScreen(): string {
   const level = currentLevel();
   const vals = state.controlValues[level.id] ?? {};
@@ -618,8 +859,12 @@ function renderPlayScreen(): string {
   const isSolved = state.solvedLevels.has(level.id);
   const arm = state.session?.arm ?? 'control';
   const lastScaf = state.lastScaffold;
-
-  const recentEvents = [...state.events].slice(-6).reverse();
+  const budget = getScaffoldBudgetStats(level.id);
+  const historyTurns = scaffoldEngine ? scaffoldEngine.getHistory(level.id) : [];
+  const isRateLimited =
+    lastScaf !== null &&
+    (lastScaf.event.eventType === 'scaffold_rate_limited' ||
+      lastScaf.audit.modelId === 'rate-limiter');
 
   return `<div class="grid-2">
     <section class="card">
@@ -681,6 +926,11 @@ function renderPlayScreen(): string {
             </div>`
           : ''
       }
+      ${
+        state.resumedNotice && state.statusMessage
+          ? `<div class="feedback-box" data-testid="resume-status">${escapeHtml(state.statusMessage)}</div>`
+          : ''
+      }
     </section>
 
     <aside class="card">
@@ -692,9 +942,22 @@ function renderPlayScreen(): string {
             ? 'Control condition suppresses hints while logging help-seeking attempts.'
             : arm === 'static_hint'
               ? 'Delivers deterministic progressive hints from the study hint bank.'
-              : 'Calls Socratic LLM through PII + Spoiler + Tone guardrails with automatic static fallback.'
+              : 'Calls multi-turn Socratic LLM through PII + Spoiler + Tone guardrails with automatic static fallback.'
         }
       </p>
+
+      <div class="budget-hud" data-testid="budget-hud">
+        <span class="pill mono" data-testid="budget-level">Level budget: ${budget.levelRemaining}/${SCAFFOLD_BUDGET_CONFIG.maxScaffoldsPerLevel}</span>
+        <span class="pill mono" data-testid="budget-session">Session budget: ${budget.sessionRemaining}/${SCAFFOLD_BUDGET_CONFIG.maxScaffoldsPerSession}</span>
+        <span class="pill mono">Cooldown: ${(SCAFFOLD_BUDGET_CONFIG.cooldownMs / 1000).toFixed(1)}s</span>
+        ${
+          isRateLimited
+            ? '<span class="pill warn" data-testid="rate-limit-badge">Rate-Limited</span>'
+            : budget.rateLimitedCount > 0
+              ? `<span class="pill">Rate-limits: ${budget.rateLimitedCount}</span>`
+              : ''
+        }
+      </div>
 
       <div class="field" style="margin-top: 10px;">
         <label for="input-question">Ask the tutor a question (optional)</label>
@@ -722,18 +985,20 @@ function renderPlayScreen(): string {
 
       ${
         lastScaf
-          ? `<div class="scaffold-response ${lastScaf.audit.fallbackUsed ? 'blocked' : ''}" data-testid="scaffold-response">
+          ? `<div class="scaffold-response ${lastScaf.audit.fallbackUsed || isRateLimited ? 'blocked' : ''}" data-testid="scaffold-response">
               <div class="meta-strip" style="margin-bottom: 6px;">
-                <span class="pill ${lastScaf.audit.guardrailAction === 'block_fallback' ? 'danger' : lastScaf.delivered ? 'ok' : ''}" data-testid="guardrail-action">
-                  guardrail: ${escapeHtml(lastScaf.audit.guardrailAction)}
+                <span class="pill ${lastScaf.audit.guardrailAction === 'block_fallback' ? 'danger' : isRateLimited ? 'warn' : lastScaf.delivered ? 'ok' : ''}" data-testid="guardrail-action">
+                  ${isRateLimited ? 'fidelity: scaffold_rate_limited' : `guardrail: ${escapeHtml(lastScaf.audit.guardrailAction)}`}
                 </span>
                 ${lastScaf.audit.fallbackUsed ? '<span class="pill warn" data-testid="fallback-badge">Static Fallback Triggered</span>' : ''}
               </div>
               <p style="margin: 6px 0;" data-testid="scaffold-text">
                 ${
-                  lastScaf.delivered
+                  isRateLimited
                     ? escapeHtml(lastScaf.response)
-                    : '<em>[Control condition] No scaffold delivered. Your help-seeking request was recorded for experimental comparison.</em>'
+                    : lastScaf.delivered
+                      ? escapeHtml(lastScaf.response)
+                      : '<em>[Control condition] No scaffold delivered. Your help-seeking request was recorded for experimental comparison.</em>'
                 }
               </p>
               <div class="audit-meta">
@@ -762,20 +1027,12 @@ function renderPlayScreen(): string {
           : ''
       }
 
+      ${renderDialogueHistory(historyTurns)}
+
       <div class="timeline-strip">
         <h3>Live Unified Timeline (Recent Events)</h3>
-        <div class="timeline-list">
-          ${recentEvents
-            .map(
-              (ev) => `<div class="timeline-row">
-                <span class="seq">#${ev.seq}</span>
-                <span class="pill">${escapeHtml(ev.category)}</span>
-                <strong>${escapeHtml(ev.eventType)}</strong>
-                ${ev.levelId ? `<span class="muted">${escapeHtml(ev.levelId)}</span>` : ''}
-                ${ev.scaffoldAudit ? `<span class="pill ${ev.scaffoldAudit.fallbackUsed ? 'warn' : ''}">${escapeHtml(ev.scaffoldAudit.guardrailAction)}</span>` : ''}
-              </div>`,
-            )
-            .join('')}
+        <div class="timeline-list" id="live-timeline-list" data-testid="live-timeline-list">
+          ${renderRecentTimelineItems()}
         </div>
       </div>
     </aside>
@@ -826,7 +1083,7 @@ function renderSummaryScreen(): string {
   return `<section class="card" data-testid="session-summary">
     <h2>Session Completed &amp; Stored in IndexedDB</h2>
     <p class="muted">
-      Session <code>${escapeHtml(state.session?.sessionId ?? '')}</code> is saved locally. Open the <strong>Local Browser Inspector</strong> (<code>pnpm dev:inspector</code>) or download the anonymized bundle below.
+      Session <code>${escapeHtml(state.session?.sessionId ?? '')}</code> is saved locally in <code>opendgbl_kit_v1</code>. Open the same-origin <strong>Local Browser Inspector</strong> directly below to inspect timelines, ENA networks, and RCT integrity, or download the bundle.
     </p>
 
     <div class="kpi-grid">
@@ -839,7 +1096,8 @@ function renderSummaryScreen(): string {
     </div>
 
     <div class="btn-row">
-      <button class="btn primary" id="btn-dl-anon" type="button">Download Anonymized Bundle (.json)</button>
+      <a class="btn primary" href="../inspector/" data-testid="summary-inspector-link">Open Same-Origin Inspector →</a>
+      <button class="btn" id="btn-dl-anon" type="button">Download Anonymized Bundle (.json)</button>
       <button class="btn" id="btn-dl-raw" type="button">Download Local Sessions (.json for Inspector)</button>
       <button class="btn" id="btn-play-again" type="button">Start Another Participant</button>
     </div>
@@ -869,10 +1127,12 @@ function render(): void {
 
 function bindEvents(): void {
   document.getElementById('btn-reset-setup')?.addEventListener('click', async () => {
+    parameterLogger.cancel();
     state.screen = 'setup';
     state.session = null;
     state.lastEval = null;
     state.lastScaffold = null;
+    state.resumedNotice = false;
     await detectResumableSession();
     render();
   });
@@ -881,9 +1141,58 @@ function bindEvents(): void {
     void handleResumeSession();
   });
 
+  document.querySelectorAll<HTMLButtonElement>('[data-entry-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.entryMode as EntryMode | undefined;
+      if (mode && mode !== state.entryMode) {
+        state.entryMode = mode;
+        state.statusMessage = '';
+        render();
+      }
+    });
+  });
+
   const seedInput = document.getElementById('input-seed') as HTMLInputElement | null;
   seedInput?.addEventListener('input', () => {
     state.subjectSeed = seedInput.value;
+  });
+
+  const rosterCodeInput = document.getElementById('input-roster-code') as HTMLInputElement | null;
+  rosterCodeInput?.addEventListener('input', () => {
+    state.rosterCode = rosterCodeInput.value;
+    const resolved = resolveRosterEntry(state.activeRoster, state.rosterCode);
+    const preview = document.querySelector<HTMLElement>('[data-testid="roster-resolution-preview"]');
+    if (preview) {
+      preview.innerHTML =
+        resolved.matched && resolved.arm
+          ? `<span class="pill arm-${escapeHtml(resolved.arm)}">Code ${escapeHtml(resolved.normalizedCode)} → ${escapeHtml(resolved.arm)}</span>`
+          : `<span class="pill danger">Code not in active roster (${Object.keys(state.activeRoster).length} codes loaded)</span>`;
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-roster-pick]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const code = btn.dataset.rosterPick;
+      if (code) {
+        state.rosterCode = code;
+        render();
+      }
+    });
+  });
+
+  const rosterCsvEl = document.getElementById('input-roster-csv') as HTMLTextAreaElement | null;
+  rosterCsvEl?.addEventListener('change', () => {
+    state.customRosterCsv = rosterCsvEl.value;
+    const parsed = parseCustomRosterCsv(state.customRosterCsv);
+    state.rosterError = parsed.error ?? '';
+    if (!parsed.error) {
+      state.activeRoster = parsed.roster;
+      const firstCode = Object.keys(parsed.roster)[0];
+      if (firstCode && !resolveRosterEntry(parsed.roster, state.rosterCode).matched) {
+        state.rosterCode = firstCode;
+      }
+    }
+    render();
   });
 
   const llmSelect = document.getElementById('select-llm-mode') as HTMLSelectElement | null;
@@ -936,7 +1245,7 @@ function bindEvents(): void {
     void handleStartNewSession();
   });
 
-  // Gameplay sliders: update SVG and reading live without tearing down DOM focus
+  // Gameplay sliders: update SVG and reading live + emit debounced `parameter_adjust` (`MANIPULATE`)
   document.querySelectorAll<HTMLInputElement>('input[data-ctrl]').forEach((slider) => {
     slider.addEventListener('input', () => {
       const key = slider.dataset.ctrl;
@@ -945,13 +1254,14 @@ function bindEvents(): void {
       }
       const level = currentLevel();
       const map = state.controlValues[level.id] ?? {};
-      map[key] = Number(slider.value);
+      const numericValue = Number(slider.value);
+      map[key] = numericValue;
       state.controlValues[level.id] = map;
 
       const spec = level.controls.find((c) => c.key === key);
       const out = document.getElementById(`out_${key}`);
       if (out && spec) {
-        out.textContent = `${map[key]}${spec.unit}`;
+        out.textContent = `${numericValue}${spec.unit}`;
       }
       const stage = document.getElementById('svg-stage');
       if (stage) {
@@ -961,6 +1271,33 @@ function bindEvents(): void {
       if (reading) {
         reading.textContent = level.evaluate(map).readingLabel;
       }
+
+      parameterLogger.schedule({
+        levelId: level.id,
+        stanzaId: level.stanzaId,
+        control: key,
+        value: numericValue,
+      });
+    });
+
+    slider.addEventListener('change', () => {
+      const key = slider.dataset.ctrl;
+      if (!key) {
+        return;
+      }
+      const level = currentLevel();
+      const map = state.controlValues[level.id] ?? {};
+      const numericValue = Number(slider.value);
+      map[key] = numericValue;
+      state.controlValues[level.id] = map;
+
+      parameterLogger.schedule({
+        levelId: level.id,
+        stanzaId: level.stanzaId,
+        control: key,
+        value: numericValue,
+      });
+      void parameterLogger.flush(level.id, key);
     });
   });
 
@@ -1029,10 +1366,12 @@ function bindEvents(): void {
   });
 
   document.getElementById('btn-play-again')?.addEventListener('click', async () => {
+    parameterLogger.cancel();
     state.screen = 'setup';
     state.session = null;
     state.preAnswers = {};
     state.postAnswers = {};
+    state.resumedNotice = false;
     state.subjectSeed = `learner-demo-${Math.floor(10 + Math.random() * 89)}`;
     await detectResumableSession();
     render();

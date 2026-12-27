@@ -1,8 +1,9 @@
 /**
- * Minimal browser host glue exposing `window.OpenDGBL` for Godot 4 HTML5 exports.
+ * Minimal browser host glue exposing `window.OpenDGBL` for Godot 4 HTML5 exports (v0.3.0).
  *
- * Bundle this module with your bundler (Vite/esbuild) or load your built SDK bundle
- * in the Godot HTML5 Export -> Head Include section, then call `mountOpenDGBLGodotHost(...)`.
+ * Bundle this module with your bundler (Vite/esbuild) or load the single-file
+ * `opendgbl-kit.global.min.js` bundle in Godot HTML5 Export -> Head Include,
+ * then call `mountOpenDGBLGodotHost(...)`.
  */
 import { IndexedDBStorageAdapter, OpenDGBLClient, SCHEMA_VERSION } from '@opendgbl/core';
 import {
@@ -26,28 +27,52 @@ function parseJsonSafe(raw, fallback = {}) {
   }
 }
 
+function normalizeRePseudonymizeMode(mode) {
+  return mode === 'sequential' || mode === 'ephemeral_hash' ? mode : 'none';
+}
+
+function triggerFileDownload(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 /**
- * Initializes OpenDGBL-Kit and attaches the synchronous/callback `window.OpenDGBL`
+ * Initializes OpenDGBL-Kit (v0.3.0) and attaches the synchronous/callback `window.OpenDGBL`
  * facade expected by `OpenDGBLBridge.gd`.
  *
  * @param {object} options
  * @param {string} options.studyId
+ * @param {string} [options.subjectSalt]
  * @param {string} options.gameId
  * @param {string} options.gameVersion
  * @param {string[]} [options.arms]
+ * @param {'deterministic_hash' | 'random' | 'blocked'} [options.assignmentStrategy]
+ * @param {Record<string, string>} [options.roster]
  * @param {Record<string, string[]>} [options.codingMap]
  * @param {Record<string, Array<{ level: number; text: string }>>} [options.hintBank]
+ * @param {number} [options.maxHistoryTurns]
+ * @param {number} [options.maxScaffoldsPerLevel]
+ * @param {number} [options.maxScaffoldsPerSession]
+ * @param {number} [options.cooldownMs]
+ * @param {string} [options.rateLimitMessage]
  * @param {{ baseUrl?: string; apiKey?: string; modelId?: string }} [options.llm]
  */
 export function mountOpenDGBLGodotHost(options) {
   const storage = new IndexedDBStorageAdapter();
   const client = OpenDGBLClient.init({
     studyId: options.studyId,
+    subjectSalt: options.subjectSalt,
     gameId: options.gameId,
     gameVersion: options.gameVersion,
     schemaVersion: SCHEMA_VERSION,
     arms: options.arms ?? ['control', 'static_hint', 'llm_adaptive'],
     assignmentStrategy: options.assignmentStrategy ?? 'deterministic_hash',
+    roster: options.roster,
     codingMap: options.codingMap,
     storage,
   });
@@ -73,6 +98,11 @@ export function mountOpenDGBLGodotHost(options) {
       ],
     },
     provider,
+    maxHistoryTurns: options.maxHistoryTurns,
+    maxScaffoldsPerLevel: options.maxScaffoldsPerLevel,
+    maxScaffoldsPerSession: options.maxScaffoldsPerSession,
+    cooldownMs: options.cooldownMs,
+    rateLimitMessage: options.rateLimitMessage,
     guardrails: [
       createPIIGuardrail(),
       createSpoilerGuardrail(),
@@ -96,7 +126,12 @@ export function mountOpenDGBLGodotHost(options) {
     resumeSession(sessionId, onSuccess, onError) {
       client
         .resumeSession(sessionId)
-        .then((session) => onSuccess?.(JSON.stringify(session ?? {})))
+        .then(async (session) => {
+          if (session) {
+            await scaffoldEngine.hydrateFromStorage(session.sessionId);
+          }
+          onSuccess?.(JSON.stringify(session ?? {}));
+        })
         .catch((err) => onError?.(err instanceof Error ? err.message : String(err)));
     },
 
@@ -141,6 +176,7 @@ export function mountOpenDGBLGodotHost(options) {
               requestId: result.audit.requestId,
               guardrailAction: result.audit.guardrailAction,
               fallbackUsed: result.audit.fallbackUsed,
+              rateLimited: result.event.eventType === 'scaffold_rate_limited',
             }),
           ),
         )
@@ -153,16 +189,33 @@ export function mountOpenDGBLGodotHost(options) {
       });
     },
 
-    downloadAnonymizedBundle(filename = 'opendgbl_anonymized_bundle.json') {
+    downloadAnonymizedBundle(
+      filename = 'opendgbl_anonymized_bundle.json',
+      rePseudonymizeOnExport = 'none',
+    ) {
+      const mode = normalizeRePseudonymizeMode(rePseudonymizeOnExport);
       void storage.listSessionRecords(options.studyId).then((records) => {
-        const bundle = exportAnonymizedBundle(records);
-        const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        URL.revokeObjectURL(url);
+        const bundle = exportAnonymizedBundle(records, { rePseudonymizeOnExport: mode });
+        triggerFileDownload(
+          filename || 'opendgbl_anonymized_bundle.json',
+          JSON.stringify(bundle, null, 2),
+          'application/json;charset=utf-8',
+        );
+      });
+    },
+
+    downloadOpenGameDataTSV(
+      filename = 'opendgbl_opengamedata.tsv',
+      rePseudonymizeOnExport = 'none',
+    ) {
+      const mode = normalizeRePseudonymizeMode(rePseudonymizeOnExport);
+      void storage.listSessionRecords(options.studyId).then((records) => {
+        const bundle = exportAnonymizedBundle(records, { rePseudonymizeOnExport: mode });
+        triggerFileDownload(
+          filename || 'opendgbl_opengamedata.tsv',
+          bundle.exports.openGameDataTsv,
+          'text/tab-separated-values;charset=utf-8',
+        );
       });
     },
   };

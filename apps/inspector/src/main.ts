@@ -6,8 +6,12 @@ import {
 } from '@opendgbl/core';
 import { computeFidelitySummary } from '@opendgbl/scaffold';
 import {
+  auditDatasetIntegrity,
+  computeENAAdjacencyMatrix,
   exportAnonymizedBundle,
   type AnonymizedBundle,
+  type DatasetIntegrityReport,
+  type ENAAdjacencyResult,
   type RePseudonymizationMode,
 } from '@opendgbl/exporters';
 import {
@@ -16,15 +20,30 @@ import {
   mergeSessionRecords,
   parseImportedSessionsJson,
 } from './demo-data.js';
+import {
+  normalizeLSALag,
+  renderENAContrastSvg,
+  renderENANetworkSvg,
+  renderIntegrityAuditView,
+  resolveENAArmContrast,
+  type LSALagOption,
+} from './views.js';
 
-type DetailTab = 'timeline' | 'pii' | 'lsa';
+type DetailTab = 'timeline' | 'pii' | 'lsa' | 'ena' | 'integrity';
 
 interface InspectorState {
   sessions: SessionRecord[];
   bundle: AnonymizedBundle | null;
+  enaResult: ENAAdjacencyResult | null;
+  integrityReport: DatasetIntegrityReport | null;
   selectedSessionId: string | null;
   armFilter: string;
   activeTab: DetailTab;
+  lsaLag: LSALagOption;
+  lsaCollapseDuplicates: boolean;
+  enaSelectedArm: string;
+  enaContrastArmA: string;
+  enaContrastArmB: string;
   rePseudonymizeMode: RePseudonymizationMode;
   rosterStudyId: string;
   rosterCount: number;
@@ -40,9 +59,16 @@ const storage = new IndexedDBStorageAdapter();
 const state: InspectorState = {
   sessions: [],
   bundle: null,
+  enaResult: null,
+  integrityReport: null,
   selectedSessionId: null,
   armFilter: 'all',
   activeTab: 'timeline',
+  lsaLag: 1,
+  lsaCollapseDuplicates: false,
+  enaSelectedArm: 'llm_adaptive',
+  enaContrastArmA: 'llm_adaptive',
+  enaContrastArmB: 'control',
   rePseudonymizeMode: 'none',
   rosterStudyId: 'photon-lab-classroom-2026',
   rosterCount: 40,
@@ -56,15 +82,52 @@ const state: InspectorState = {
 function recomputeDerived(): void {
   if (state.sessions.length === 0) {
     state.bundle = null;
+    state.enaResult = null;
+    state.integrityReport = null;
     state.selectedSessionId = null;
     return;
   }
 
   state.bundle = exportAnonymizedBundle(state.sessions, {
     rePseudonymizeOnExport: state.rePseudonymizeMode,
-    lsaOptions: { includeCategories: ['gameplay', 'scaffold'] },
+    lsaOptions: {
+      includeCategories: ['gameplay', 'scaffold'],
+      lag: state.lsaLag,
+      collapseConsecutiveDuplicates: state.lsaCollapseDuplicates,
+    },
     enaOptions: { includeCategories: ['gameplay', 'scaffold'] },
   });
+
+  state.enaResult = computeENAAdjacencyMatrix(state.sessions, {
+    includeCategories: ['gameplay', 'scaffold'],
+    windowSize: 4,
+  });
+
+  state.integrityReport = auditDatasetIntegrity(state.sessions);
+
+  const availableArms = Object.keys(state.enaResult.byArm).sort();
+  if (availableArms.length > 0) {
+    if (!availableArms.includes(state.enaSelectedArm)) {
+      state.enaSelectedArm = availableArms.includes('llm_adaptive')
+        ? 'llm_adaptive'
+        : availableArms[0]!;
+    }
+    if (!availableArms.includes(state.enaContrastArmA)) {
+      state.enaContrastArmA = availableArms.includes('llm_adaptive')
+        ? 'llm_adaptive'
+        : availableArms[0]!;
+    }
+    if (
+      availableArms.length >= 2 &&
+      (!availableArms.includes(state.enaContrastArmB) ||
+        state.enaContrastArmB === state.enaContrastArmA)
+    ) {
+      state.enaContrastArmB =
+        availableArms.find((a) => a === 'control' && a !== state.enaContrastArmA) ??
+        availableArms.find((a) => a !== state.enaContrastArmA) ??
+        availableArms[0]!;
+    }
+  }
 
   const filtered = getFilteredSessions();
   if (!state.selectedSessionId || !filtered.some((r) => r.session.sessionId === state.selectedSessionId)) {
@@ -191,6 +254,8 @@ async function handleClearDb(): Promise<void> {
   await storage.clear();
   state.sessions = [];
   state.bundle = null;
+  state.enaResult = null;
+  state.integrityReport = null;
   state.selectedSessionId = null;
   state.confirmClear = false;
   state.statusMessage = 'Cleared all sessions from local IndexedDB.';
@@ -499,6 +564,108 @@ function renderEventCard(ev: TimelineEvent): string {
   </article>`;
 }
 
+function renderENATab(ena: ENAAdjacencyResult): string {
+  const arms = Object.keys(ena.byArm).sort();
+  const singleNet = ena.byArm[state.enaSelectedArm] ?? ena.byArm[arms[0] ?? ''];
+  const contrast = resolveENAArmContrast(ena, state.enaContrastArmA, state.enaContrastArmB);
+  const topDiffs = contrast?.topDifferences.slice(0, 10) ?? [];
+
+  return `<div data-testid="ena-panel">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <span class="pill mono">Window: W=${ena.windowSize} (Shaffer-Ruis)</span>
+      <span class="pill">Sphere Norm: L2 Unit</span>
+      <span class="pill mono">Units: ${ena.totalUnits}</span>
+      <span class="pill mono">Codes: ${ena.codes.length}</span>
+    </div>
+
+    <div class="ena-grid">
+      <div class="ena-card">
+        <div class="ena-card-head">
+          <h3>Single-Arm Epistemic Network</h3>
+          <select id="select-ena-single-arm" data-testid="select-ena-single-arm">
+            ${arms
+              .map(
+                (arm) => `<option value="${escapeHtml(arm)}" ${state.enaSelectedArm === arm ? 'selected' : ''}>${escapeHtml(arm)} (n=${ena.byArm[arm]!.unitCount})</option>`,
+              )
+              .join('')}
+          </select>
+        </div>
+        ${singleNet ? renderENANetworkSvg(singleNet, ena.codes) : '<div class="empty-state">No arm data.</div>'}
+        <div class="ena-legend">
+          <span><span class="legend-dot" style="background:#0f766e;"></span>Edge thickness &amp; opacity = mean normalized co-occurrence</span>
+          <span><span class="legend-dot" style="background:#0f172a;"></span>Node radius = node strength</span>
+        </div>
+      </div>
+
+      <div class="ena-card">
+        <div class="ena-card-head">
+          <h3>Pairwise Arm Contrast</h3>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <select id="select-ena-arm-a" data-testid="select-ena-arm-a" ${arms.length < 2 ? 'disabled' : ''}>
+              ${arms
+                .map(
+                  (arm) => `<option value="${escapeHtml(arm)}" ${state.enaContrastArmA === arm ? 'selected' : ''}>${escapeHtml(arm)}</option>`,
+                )
+                .join('')}
+            </select>
+            <span style="font-size:0.78rem;color:var(--muted);">vs</span>
+            <select id="select-ena-arm-b" data-testid="select-ena-arm-b" ${arms.length < 2 ? 'disabled' : ''}>
+              ${arms
+                .map(
+                  (arm) => `<option value="${escapeHtml(arm)}" ${state.enaContrastArmB === arm ? 'selected' : ''}>${escapeHtml(arm)}</option>`,
+                )
+                .join('')}
+            </select>
+          </div>
+        </div>
+        ${
+          contrast
+            ? `${renderENAContrastSvg(contrast, ena.codes, ena.byArm)}
+               <div class="ena-legend">
+                 <span><span class="legend-dot" style="background:#0f766e;"></span>${escapeHtml(contrast.armA)} &gt; ${escapeHtml(contrast.armB)} (+)</span>
+                 <span><span class="legend-dot" style="background:#ea580c;"></span>${escapeHtml(contrast.armB)} &gt; ${escapeHtml(contrast.armA)} (-)</span>
+               </div>`
+            : '<div class="empty-state">Load at least two distinct experimental arms to compare ENA contrast networks.</div>'
+        }
+      </div>
+    </div>
+
+    ${
+      contrast
+        ? `<h3 class="section-subhead">Top Pairwise Co-Occurrence Differences (${escapeHtml(contrast.armA)} − ${escapeHtml(contrast.armB)})</h3>
+           <table>
+             <thead>
+               <tr>
+                 <th>Edge Pair</th>
+                 <th>${escapeHtml(contrast.armA)}</th>
+                 <th>${escapeHtml(contrast.armB)}</th>
+                 <th>Difference (Δ)</th>
+               </tr>
+             </thead>
+             <tbody>
+               ${
+                 topDiffs.length > 0
+                   ? topDiffs
+                       .map(
+                         (e) => `<tr>
+                           <td class="mono">${escapeHtml(e.source)} ↔ ${escapeHtml(e.target)}</td>
+                           <td class="mono">${e.weightA.toFixed(4)}</td>
+                           <td class="mono">${e.weightB.toFixed(4)}</td>
+                           <td class="mono" style="color:${e.diff >= 0 ? '#0f766e' : '#ea580c'};font-weight:700;">
+                             ${e.diff >= 0 ? '+' : ''}${e.diff.toFixed(4)}
+                           </td>
+                         </tr>`,
+                       )
+                       .join('')
+                   : '<tr><td colspan="4" style="color:var(--muted);">No co-occurrence edges recorded.</td></tr>'
+               }
+             </tbody>
+           </table>`
+        : ''
+    }
+  </div>`;
+}
+
 function renderDetailPane(): string {
   const selectedRaw = state.sessions.find((s) => s.session.sessionId === state.selectedSessionId) ?? null;
   const selectedClean =
@@ -577,18 +744,33 @@ function renderDetailPane(): string {
         </div>
       </div>
     </div>`;
-  } else {
+  } else if (state.activeTab === 'lsa') {
     const lsa = state.bundle.exports.lsa;
     const sig = lsa.transitionMatrix.significantTransitions.slice(0, 12);
     tabContent = `<div data-testid="lsa-panel">
+      <div class="lsa-controls">
+        <div class="lag-group" role="group" aria-label="LSA Lag Order">
+          <span style="font-weight:600;color:var(--muted);margin-right:4px;">Lag Order:</span>
+          ${([1, 2, 3] as const)
+            .map(
+              (lagVal) => `<button type="button" class="chip ${state.lsaLag === lagVal ? 'active' : ''}" data-lsa-lag="${lagVal}" data-testid="btn-lsa-lag-${lagVal}">Lag ${lagVal}</button>`,
+            )
+            .join('')}
+        </div>
+        <label class="check-label">
+          <input id="chk-lsa-collapse" data-testid="chk-lsa-collapse" type="checkbox" ${state.lsaCollapseDuplicates ? 'checked' : ''} />
+          Collapse consecutive duplicates (<code>A, A → A</code>)
+        </label>
+      </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-        <span class="pill">Total Lag-1 Transitions: ${lsa.transitionMatrix.totalTransitions}</span>
+        <span class="pill" data-testid="lsa-total-transitions">Total Lag-${lsa.transitionMatrix.lag} Transitions: ${lsa.transitionMatrix.totalTransitions}</span>
         <span class="pill">Distinct Codes: ${lsa.transitionMatrix.codes.length}</span>
         <span class="pill">Significant (|z| >= 1.96): ${lsa.transitionMatrix.significantTransitions.length}</span>
+        ${state.lsaCollapseDuplicates ? '<span class="pill ok">Consecutive Duplicates Collapsed</span>' : ''}
       </div>
       <table>
         <thead>
-          <tr><th>Given → Target</th><th>Observed</th><th>Expected</th><th>Bakeman-Quera z</th></tr>
+          <tr><th>Given → Target (Lag ${lsa.transitionMatrix.lag})</th><th>Observed</th><th>Expected</th><th>Bakeman-Quera z</th></tr>
         </thead>
         <tbody>
           ${
@@ -605,12 +787,20 @@ function renderDetailPane(): string {
                     </tr>`,
                   )
                   .join('')
-              : '<tr><td colspan="4" style="color:var(--muted);">No transitions reached |z| >= 1.96 yet.</td></tr>'
+              : '<tr><td colspan="4" style="color:var(--muted);">No transitions reached |z| >= 1.96 under current lag/collapse settings.</td></tr>'
           }
         </tbody>
       </table>
-      <pre class="code-preview">${escapeHtml(lsa.gseqSds.split('\n').slice(0, 18).join('\n'))}</pre>
+      <pre class="code-preview" data-testid="gseq-preview">${escapeHtml(lsa.gseqSds.split('\n').slice(0, 18).join('\n'))}</pre>
     </div>`;
+  } else if (state.activeTab === 'ena') {
+    tabContent = state.enaResult
+      ? renderENATab(state.enaResult)
+      : '<div class="empty-state">No ENA data available.</div>';
+  } else {
+    tabContent = state.integrityReport
+      ? renderIntegrityAuditView(state.integrityReport)
+      : '<div class="empty-state">No integrity audit available.</div>';
   }
 
   return `<section class="panel">
@@ -623,9 +813,11 @@ function renderDetailPane(): string {
         </div>
       </div>
       <div class="tabs">
-        <button class="tab-btn ${state.activeTab === 'timeline' ? 'active' : ''}" data-tab="timeline" type="button">Unified Timeline</button>
-        <button class="tab-btn ${state.activeTab === 'pii' ? 'active' : ''}" data-tab="pii" type="button">PII Scrub Preview</button>
-        <button class="tab-btn ${state.activeTab === 'lsa' ? 'active' : ''}" data-tab="lsa" type="button">LSA z-Scores &amp; GSEQ</button>
+        <button class="tab-btn ${state.activeTab === 'timeline' ? 'active' : ''}" data-tab="timeline" data-testid="tab-timeline" type="button">Unified Timeline</button>
+        <button class="tab-btn ${state.activeTab === 'pii' ? 'active' : ''}" data-tab="pii" data-testid="tab-pii" type="button">PII Scrub</button>
+        <button class="tab-btn ${state.activeTab === 'lsa' ? 'active' : ''}" data-tab="lsa" data-testid="tab-lsa" type="button">LSA &amp; GSEQ</button>
+        <button class="tab-btn ${state.activeTab === 'ena' ? 'active' : ''}" data-tab="ena" data-testid="tab-ena" type="button">ENA Network Contrast</button>
+        <button class="tab-btn ${state.activeTab === 'integrity' ? 'active' : ''}" data-tab="integrity" data-testid="tab-integrity" type="button">RCT Integrity &amp; Attrition</button>
       </div>
     </div>
     <div class="panel-body">${tabContent}</div>
@@ -684,10 +876,11 @@ function render(): void {
   root.innerHTML = `<main class="shell">
     <header class="header">
       <div>
-        <h1>OpenDGBL-Kit · Local Browser Inspector &amp; Research Exporter</h1>
-        <p>Zero-backend local workbench reading browser IndexedDB (<code>opendgbl_kit_v1</code>) or batch-imported classroom JSON files.</p>
+        <h1>OpenDGBL-Kit · Local Browser Inspector &amp; Research Exporter (v0.3.0)</h1>
+        <p>Zero-backend workbench reading browser IndexedDB (<code>opendgbl_kit_v1</code>) or batch-imported classroom JSON files.</p>
       </div>
       <div class="toolbar">
+        <a class="btn" href="../demo/" data-testid="link-demo">← Photon Lab Demo</a>
         <button class="btn primary" id="btn-gen-demo" type="button" data-testid="btn-gen-demo" ${state.busy ? 'disabled' : ''}>
           Generate 15-Student Classroom Demo
         </button>
@@ -803,6 +996,42 @@ function bindEvents(): void {
         render();
       }
     });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-lsa-lag]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextLag = normalizeLSALag(Number(btn.dataset.lsaLag));
+      if (nextLag !== state.lsaLag) {
+        state.lsaLag = nextLag;
+        recomputeDerived();
+        render();
+      }
+    });
+  });
+
+  const lsaCollapse = document.getElementById('chk-lsa-collapse') as HTMLInputElement | null;
+  lsaCollapse?.addEventListener('change', () => {
+    state.lsaCollapseDuplicates = lsaCollapse.checked;
+    recomputeDerived();
+    render();
+  });
+
+  const singleArmSelect = document.getElementById('select-ena-single-arm') as HTMLSelectElement | null;
+  singleArmSelect?.addEventListener('change', () => {
+    state.enaSelectedArm = singleArmSelect.value;
+    render();
+  });
+
+  const contrastArmA = document.getElementById('select-ena-arm-a') as HTMLSelectElement | null;
+  contrastArmA?.addEventListener('change', () => {
+    state.enaContrastArmA = contrastArmA.value;
+    render();
+  });
+
+  const contrastArmB = document.getElementById('select-ena-arm-b') as HTMLSelectElement | null;
+  contrastArmB?.addEventListener('change', () => {
+    state.enaContrastArmB = contrastArmB.value;
+    render();
   });
 }
 

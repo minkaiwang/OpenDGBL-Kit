@@ -581,3 +581,184 @@ pre.code-preview {
   text-align: center;
   color: var(--muted);
 }
+
+.lsa-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  margin-bottom: 12px;
+  font-size: 0.8rem;
+}
+
+.lsa-controls .lag-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lsa-controls label.check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ena-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.ena-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--surface);
+}
+
+.ena-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ena-card-head h3 {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.ena-card select {
+  font-family: inherit;
+  font-size: 0.78rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.ena-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.ena-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.integrity-header {
+  margin-bottom: 12px;
+}
+
+.status-badge-lg {
+  padding: 4px 10px;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+}
+
+.audit-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.audit-mini-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface-subtle);
+}
+
+.audit-mini-card .label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.audit-mini-card .val {
+  font-family: var(--mono);
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin-top: 3px;
+}
+
+.audit-mini-card .sub {
+  font-size: 0.73rem;
+  color: var(--muted);
+  margin-top: 3px;
+  word-break: break-word;
+}
+
+.section-subhead {
+  margin: 14px 0 6px;
+  font-size: 0.86rem;
+}
+
+.issues-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.issue-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-size: 0.8rem;
+}
+
+.issue-row.ok {
+  background: var(--green-soft);
+  border-color: #86efac;
+  color: var(--green);
+}
+
+.issue-row.warn {
+  background: var(--amber-soft);
+  border-color: #fcd34d;
+}
+
+.issue-row.danger {
+  background: var(--red-soft);
+  border-color: #fca5a5;
+}
+
+a.btn {
+  text-decoration: none;
+}

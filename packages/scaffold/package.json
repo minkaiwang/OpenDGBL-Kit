@@ -1,6 +1,6 @@
 {
   "name": "@opendgbl/scaffold",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Three-arm GenAI scaffolding middleware, spoiler & pedagogy guardrails, pluggable LLM providers, and intervention fidelity auditing.",
   "license": "MIT",
   "author": "Minkai Wang <https://orcid.org/0009-0003-9591-1076>",

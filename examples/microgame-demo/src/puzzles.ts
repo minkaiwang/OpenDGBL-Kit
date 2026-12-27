@@ -42,7 +42,7 @@ export interface SurveyQuestion {
 
 export const STUDY_ID = 'photon-lab-demo-v1';
 export const GAME_ID = 'photon-lab';
-export const GAME_VERSION = '0.1.0';
+export const GAME_VERSION = '0.3.0';
 
 export const CODING_MAP: Record<string, string[]> = {
   level_start: ['EXPLORE'],

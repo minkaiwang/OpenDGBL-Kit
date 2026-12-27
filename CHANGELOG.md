@@ -3,6 +3,36 @@
 All notable changes to **OpenDGBL-Kit** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-27
+
+Flagship architecture and browser workbench release adding two-tier hybrid spoiler guardrails, mid-session IndexedDB failover, automated RCT data-integrity auditing, multi-lag LSA & TypeScript ENA co-occurrence parity, native SVG ENA contrast visualizations, and full Demo/Inspector/Godot v0.3.0 parity (zero external runtime dependencies preserved across all three core packages).
+
+### Added
+- **Two-Tier Hybrid Guardrails & Ordinal FP Fix (M7)**:
+  - `maskOrdinalNumericReferences` in `@opendgbl/scaffold` exempts unambiguous EN/ZH instructional ordinal references (`第6步`, `图6`, `表6`, `Step 6`, `Trial #6`, `Figure 6`) with unit-boundary protection (`(?![A-Za-z0-9%°Ω度欧安伏毫微])`), eliminating false positives on STEM hints while preserving spoiler detection.
+  - Extended `Guardrail.evaluate` to `GuardrailResult | Promise<GuardrailResult>` (with backward-compatible `SyncGuardrail` / `AsyncGuardrail` subtypes), added `runGuardrailPipelineAsync` (wired into `ScaffoldEngine`, short-circuiting immediately on Tier-1 blocks), and added zero-dependency Tier-2 `createSemanticJudgeGuardrail({ provider, policy: 'fail_open' | 'fail_closed', timeoutMs, systemPrompt })` enforcing strict `{ spoiler, reason }` JSON and emitting `spoiler_semantic_judge`.
+- **IndexedDB Runtime Failover (M7)**:
+  - `IndexedDBStorageAdapter` now gracefully fails over mid-session on `QuotaExceededError`, `AbortError`, or transaction errors across `saveSession`, `appendEvent`, `getSession`, `getEvents`, `listSessions`, and `clear`, notifying `onFallback(reason)` once and deduplicating/merging pre-failover IDB records with post-failover memory writes by `eventId` / `sessionId`.
+  - Upgraded `MemoryStorageAdapter` event storage to $O(1)$ `Map` indexing (`logGameplay` p50 reduced to `0.0051 ms`).
+- **Automated RCT Data Quality & Internal Validity Auditor (M7)**:
+  - Zero-dependency `auditDatasetIntegrity(sessions, options?)` & `chiSquareUpperTailPValue(chiSq, df)` in `@opendgbl/exporters` auditing timeline `seq`/timestamp monotonicity, WWC overall & differential attrition across arms, Pearson $\chi^2$ arm balance, gameplay/scaffold behavior coding coverage, session-to-event cross-arm contamination, default public salt usage, and remaining PII.
+- **Multi-Lag LSA, Consecutive Duplicate Collapse & TS ENA Adjacency Matrix (M7)**:
+  - `exportLSASequence` & `computeLagTransitionMatrix` now support `lag: 1 | 2 | 3` and `collapseConsecutiveDuplicates: true`.
+  - `computeENAAdjacencyMatrix(sessions, options?)` implements the exact Shaffer–Ruis $W=4$ moving stanza window + L2 unit-sphere normalization, per-arm node strengths, and directional pairwise arm contrasts (`0.000000` max $|\Delta w|$ across all 53 non-zero edges vs. `analysis/python/run_analysis.py` on `datasets/sample-v0.1`).
+- **Updated 120-Case System Evaluation Benchmarks (M7)**:
+  - **Tier-1 Deterministic Rules**: `TP=58, FP=0, TN=60, FN=2` → **Precision 100.00%, Recall 96.67%, F1 98.31%, FPR 0.00%** (honestly documenting the 2 semantic-circumlocution FNs).
+  - **Tier-1 + Tier-2 Hybrid (Simulated Judge Interface)**: `TP=60, FP=0, TN=60, FN=0`, `48.33%` of requests short-circuited locally before Tier-2 (`62/120` Tier-2 invocation rate; explicitly noting ~250–800 ms real LLM judge latency trade-offs).
+- **Photon Lab Micro-Game v0.3.0 Parity (M8)**:
+  - Fixed dead `parameter_adjust` (`MANIPULATE`) logging via debounced (`250ms` + immediate flush on `change`/submit) slider telemetry.
+  - Added PII-scrubbed multi-turn level dialogue history panel (hydrated immediately on `resumeSession`), live hint budget & cooldown HUD (`maxScaffoldsPerLevel: 4`, `maxScaffoldsPerSession: 10`, `cooldownMs: 1500`), offline balanced classroom roster code mode (`P01..P12` built-in preview + pasteable Inspector CSV), and direct same-origin `../inspector/` navigation links.
+- **Local Browser Inspector v0.3.0 Workbench (M8)**:
+  - Interactive LSA `Lag (1 | 2 | 3)` selector and `Collapse consecutive duplicates` toggle driving live z-scores, GSEQ `.sds` previews, and downloads.
+  - New **ENA Network Contrast** tab rendering zero-dependency native SVG single-arm and diverging two-color pairwise contrast networks (`armA > armB` Teal vs. `armB > armA` Orange) plus top difference edges table.
+  - New **RCT Integrity & Attrition** tab surfacing `PASS`/`WARN`/`FAIL` badge, timeline checks, WWC differential attrition table, Pearson $\chi^2$ arm balance, coding coverage, fidelity/privacy gate, and severity-sorted issues.
+- **Godot 4 HTML5 Bridge & Release Sync (M8)**:
+  - Updated `bridges/godot-html5/{opendgbl-host.js,OpenDGBLBridge.gd,README.md}` with `subjectSalt`, `roster`, scaffold budget/cooldown options, `rePseudonymizeOnExport`, and `downloadOpenGameDataTSV` / `download_opengamedata_tsv`.
+  - Bumped release manifests, `CITATION.cff`, `site/index.html`, single-file browser IIFE (`OPENDGBL_KIT_VERSION = '0.3.0'`, `84.0 kB` min / `28.1 kB` gzipped), `ai/llms.txt`, `ai/skill/SKILL.md`, `README.md`, and `docs/PAPER_BLUEPRINT.md`, verified end-to-end with a real headless Chrome (`channel: 'chrome'`) same-origin `dist-site/` E2E smoke test.
+
 ## [0.2.0] - 2026-12-26
 
 Research-grade hardening release addressing adversarial peer-review and real K-12 classroom deployment requirements (zero external runtime dependencies preserved across all three core packages).

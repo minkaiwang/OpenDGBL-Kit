@@ -111,10 +111,22 @@ func record_scaffold_adoption(request_id: String, adopted: bool, level_id: Strin
 	_js_bridge.recordScaffoldAdoption(request_id, adopted, level_id)
 
 
-func download_anonymized_bundle(filename: String = "opendgbl_anonymized_bundle.json") -> void:
+func download_anonymized_bundle(
+	filename: String = "opendgbl_anonymized_bundle.json",
+	re_pseudonymize: String = "none"
+) -> void:
 	if _js_bridge == null:
 		return
-	_js_bridge.downloadAnonymizedBundle(filename)
+	_js_bridge.downloadAnonymizedBundle(filename, re_pseudonymize)
+
+
+func download_opengamedata_tsv(
+	filename: String = "opendgbl_opengamedata.tsv",
+	re_pseudonymize: String = "none"
+) -> void:
+	if _js_bridge == null:
+		return
+	_js_bridge.downloadOpenGameDataTSV(filename, re_pseudonymize)
 
 
 func _handle_js_session(args: Array) -> void:

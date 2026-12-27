@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { detectPII, MemoryStorageAdapter, parseRosterCSV } from '@opendgbl/core';
-import { exportAnonymizedBundle, parseCSV } from '@opendgbl/exporters';
+import {
+  auditDatasetIntegrity,
+  computeENAAdjacencyMatrix,
+  exportAnonymizedBundle,
+  exportLSASequence,
+  parseCSV,
+} from '@opendgbl/exporters';
 import {
   buildClassroomRoster,
   generateClassroomDemoSessions,
   mergeSessionRecords,
   parseImportedSessionsJson,
 } from '../src/demo-data.js';
+import {
+  normalizeLSALag,
+  renderENAContrastSvg,
+  renderENANetworkSvg,
+  renderIntegrityAuditView,
+  resolveENAArmContrast,
+} from '../src/views.js';
 
-describe('@opendgbl/inspector demo generator, classroom batch merge, roster & re-pseudonymization', () => {
+describe('@opendgbl/inspector demo generator, classroom batch merge, roster, ENA SVG, RCT audit & LSA', () => {
   it('generates 15 balanced 3-arm classroom sessions with spoiler blocks and scrubbable PII', async () => {
     const storage = new MemoryStorageAdapter();
     const sessions = await generateClassroomDemoSessions(storage, 15);
@@ -42,14 +55,12 @@ describe('@opendgbl/inspector demo generator, classroom batch merge, roster & re
     const sessions = await generateClassroomDemoSessions(storage, 3);
     const [s1, s2, s3] = [sessions[0]!, sessions[1]!, sessions[2]!];
 
-    // Existing DB has s1 (complete) and an incomplete/truncated version of s2
     const truncatedS2 = {
       session: { ...s2.session, endedAtIso: undefined },
       events: s2.events.slice(0, 3),
     };
     const existing = [s1, truncatedS2];
 
-    // Incoming batch from multiple classroom devices has duplicate s1, complete s2, and new s3
     const incoming = [s1, s2, s3];
     const res = mergeSessionRecords(existing, incoming);
 
@@ -87,5 +98,85 @@ describe('@opendgbl/inspector demo generator, classroom batch merge, roster & re
     expect(spssIds).toEqual(new Set(['P001', 'P002', 'P003', 'P004', 'P005', 'P006']));
     expect(seqBundle.exports.openGameDataTsv.split('\n')[0]).toContain('log_version\tuser_id');
     expect(seqBundle.exports.openGameDataTsv).toContain('\tP001\t');
+  });
+
+  it('renders pure native SVG single-arm and pairwise contrast ENA networks with directional polarity', async () => {
+    const storage = new MemoryStorageAdapter();
+    const sessions = await generateClassroomDemoSessions(storage, 15);
+    const ena = computeENAAdjacencyMatrix(sessions, {
+      includeCategories: ['gameplay', 'scaffold'],
+      windowSize: 4,
+    });
+
+    const singleSvg = renderENANetworkSvg(ena.byArm['llm_adaptive']!, ena.codes);
+    expect(singleSvg).toContain('data-testid="ena-single-svg"');
+    expect(singleSvg).toContain('<circle');
+    expect(singleSvg).toContain('<line');
+    expect(singleSvg).toContain('SCAFFOLD_USE');
+
+    const contrastForward = resolveENAArmContrast(ena, 'llm_adaptive', 'control');
+    const contrastReverse = resolveENAArmContrast(ena, 'control', 'llm_adaptive');
+    expect(contrastForward).not.toBeNull();
+    expect(contrastReverse).not.toBeNull();
+    // Flipping arm order strictly negates edge diffs
+    expect(contrastForward!.topDifferences[0]!.diff).toBeCloseTo(
+      -contrastReverse!.topDifferences[0]!.diff,
+      4,
+    );
+
+    const contrastSvg = renderENAContrastSvg(contrastForward!, ena.codes, ena.byArm);
+    expect(contrastSvg).toContain('data-testid="ena-contrast-svg"');
+    expect(contrastSvg).toContain('<circle');
+    expect(contrastSvg).toContain('<line');
+    expect(contrastSvg).toContain('#0f766e');
+  });
+
+  it('renders RCT integrity audit HTML with status badge, chi-square balance, attrition table, and issues', async () => {
+    const storage = new MemoryStorageAdapter();
+    const sessions = await generateClassroomDemoSessions(storage, 15);
+
+    // Raw local demo sessions intentionally contain synthetic PII -> status should be FAIL with pii_remaining
+    const rawReport = auditDatasetIntegrity(sessions);
+    const rawHtml = renderIntegrityAuditView(rawReport);
+    expect(rawReport.overallStatus).toBe('fail');
+    expect(rawHtml).toContain('RCT INTEGRITY: FAIL');
+    expect(rawHtml).toContain('pii_remaining');
+    expect(rawHtml).toContain('χ²(2) = 0.00');
+
+    // Scrubbed bundle sessions should pass cleanly
+    const cleanBundle = exportAnonymizedBundle(sessions);
+    const cleanReport = auditDatasetIntegrity(cleanBundle.sessions);
+    const cleanHtml = renderIntegrityAuditView(cleanReport);
+    expect(cleanReport.overallStatus).toBe('pass');
+    expect(cleanHtml).toContain('RCT INTEGRITY: PASS');
+    expect(cleanHtml).toContain('Zero timeline, attrition');
+  });
+
+  it('supports interactive LSA lag (1|2|3) and consecutive duplicate collapse helpers', async () => {
+    expect(normalizeLSALag(1)).toBe(1);
+    expect(normalizeLSALag(2)).toBe(2);
+    expect(normalizeLSALag(3)).toBe(3);
+    expect(normalizeLSALag(99)).toBe(1);
+
+    const storage = new MemoryStorageAdapter();
+    const sessions = await generateClassroomDemoSessions(storage, 6);
+
+    const lag1 = exportLSASequence(sessions, {
+      includeCategories: ['gameplay', 'scaffold'],
+      lag: 1,
+      collapseConsecutiveDuplicates: false,
+    });
+    const lag2Collapsed = exportLSASequence(sessions, {
+      includeCategories: ['gameplay', 'scaffold'],
+      lag: 2,
+      collapseConsecutiveDuplicates: true,
+    });
+
+    expect(lag1.transitionMatrix.lag).toBe(1);
+    expect(lag2Collapsed.transitionMatrix.lag).toBe(2);
+    expect(lag2Collapsed.transitionMatrix.totalTransitions).toBeLessThan(
+      lag1.transitionMatrix.totalTransitions,
+    );
+    expect(lag2Collapsed.gseqSds).toContain('Event');
   });
 });

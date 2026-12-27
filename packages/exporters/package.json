@@ -1,6 +1,6 @@
 {
   "name": "@opendgbl/exporters",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Research exporters for SPSS/R wide tables, LSA sequences + GSEQ .sds + Bakeman-Quera z-scores, ENA binary stanza tables, OpenGameData JSONL, xAPI-SG, and PII-scrubbed bundles.",
   "license": "MIT",
   "author": "Minkai Wang <https://orcid.org/0009-0003-9591-1076>",

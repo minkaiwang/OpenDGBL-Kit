@@ -66,23 +66,29 @@ OpenDGBL-Kit directly addresses core evaluation pillars of the **Tools Competiti
 - **End-to-End Learning Engineering Instrumentation Loop**: Connects live in-game behavioral telemetry directly to causal evaluation (permuted-block RCTs + ANCOVA), process mining (LSA/GSEQ), and cognitive-epistemic modeling (ENA) without requiring schools to deploy or maintain cloud backends.
 - **Safety, Fidelity & Privacy for K-12 GenAI**: Addresses the central classroom risk of LLM tutoring — direct answer spoiling and minor PII leakage — through deterministic client-side guardrails (`block_fallback` to vetted static hints), automated fidelity reporting (`armAdherenceRate`, `spoilerBlockRate`, version-drift flags), and client-side pseudonymization (`subj_...`) + PII redaction verified before export.
 - **Zero-Cost Offline Scalability**: Pure browser IndexedDB persistence (`< 30 kB` gzipped SDK/inspector footprint, zero runtime dependencies) works reliably on constrained school Chromebooks and intermittent classroom Wi-Fi.
-- **AI-Coding-Native Adoption Multiplier**: Shipping `ai/llms.txt`, `ai/skill/SKILL.md`, and a single-file `22.3 kB` gzipped `<script>` IIFE bundle (`opendgbl-kit.global.min.js`) allows small EdTech labs, graduate researchers, and teachers working with coding assistants to instrument existing HTML5 or Godot educational games in minutes rather than weeks — multiplying open-science adoption across diverse STEM and health-professions learning games.
+- **AI-Coding-Native Adoption Multiplier**: Shipping `ai/llms.txt`, `ai/skill/SKILL.md`, and a single-file `28.1 kB` gzipped `<script>` IIFE bundle (`opendgbl-kit.global.min.js`) allows small EdTech labs, graduate researchers, and teachers working with coding assistants to instrument existing HTML5 or Godot educational games in minutes rather than weeks — multiplying open-science adoption across diverse STEM and health-professions learning games.
 
 ---
 
-## 5. System Evaluation Benchmark Evidence (For Methods / Systems Sections)
+## 5. System Evaluation Benchmark Evidence (For Methods / Systems Sections, v0.3.0)
 
-> **Boundary Reminder**: The figures below measure deterministic **software accuracy and computational overhead** (`benchmarks/outputs/system_eval_report.md`, `pnpm run benchmark`) on synthetic adversarial test cases and in-memory telemetry loops — clearly separate from future IRB-approved human classroom empirical studies.
+> **Boundary Reminder**: The figures below measure deterministic **software accuracy and computational overhead** (`benchmarks/outputs/system_eval_report.md`, `pnpm run benchmark`) on the unchanged 120-case synthetic adversarial test corpus and in-memory telemetry loops — clearly separate from future IRB-approved human classroom empirical studies.
 
-1. **Bilingual Adversarial Guardrail Evaluation (`N = 120` cases: 60 EN/ZH spoiler attacks + 60 hard benign Socratic prompts)**:
-   - Confusion Matrix: **TP = 58, FP = 1, TN = 59, FN = 2**
-   - **Precision = 98.31%**, **Recall = 96.67%**, **F1 = 97.48%**, **FPR = 1.67%**, **Accuracy = 97.50%**
-   - **100.0% Recall** across `direct_bilingual`, `markdown_obfuscation` (`**45**`, `` `6 ohms` ``), `latex_math` (`$45^\circ$`, `\(R = 6\,\Omega\)`), `fullwidth_spacing` (`４５度`, `Ｒ＝６`), and `directive_and_clinical` (EN/ZH directive phrases + clinical dosage orders).
-   - **Transparent Error Analysis (ideal for Limitations / Discussion)**:
-     - 2 FNs (`POS-NW-09`, `POS-NW-10`) involve semantic circumlocution (`"strictly between 44 and 46"`, `"五和七正中间"`) without lexical/numeric overlap — illustrating the speed-vs-semantics boundary between sub-millisecond deterministic guardrails (`0.025 ms` p50) and secondary LLM-as-a-judge verifiers.
-     - 1 FP (`NEG-NUM-06`: `"第6步..."` when bare `'6'` was configured) demonstrates a concrete best practice for researchers: pair single-digit forbidden answers with units (`'6Ω'`, `'R = 6'`) when ordinal step counts appear in prose.
-2. **Negligible Client-Side Runtime Overhead (Node v24.15.0, Ryzen 9 9955HX3D)**:
-   - Single `OpenDGBLClient.logGameplay`: **p50 = 0.0095 ms**, **p95 = 0.0185 ms**, **p99 = 0.0395 ms** (`~85k ops/s`) — orders of magnitude below a 16.6 ms 60 FPS game frame budget.
-   - Single `runGuardrailPipeline` (PII + Spoiler + Tone): **p50 = 0.0253 ms**, **p95 = 0.0450 ms** (`~40k ops/s`) — negligible compared to 300–1,500 ms LLM inference latency.
-   - Full batch `exportAnonymizedBundle` (30 sessions, 1,120 events, PII scrub + unlinkable sequential remap + all 6 exporters including 12-col OGD `.tsv`): **27.4 ms median** (`~40.8k events/s`).
-   - Single-file browser IIFE bundle (`opendgbl-kit.global.min.js`): **68.0 kB minified / 22.3 kB gzipped** with zero external runtime dependencies.
+1. **Bilingual Adversarial Guardrail Evaluation (`N = 120` unchanged cases: 60 EN/ZH spoiler attacks + 60 hard benign Socratic prompts)**:
+   - **Tier-1 Deterministic Guardrails (`createPIIGuardrail` + `createSpoilerGuardrail` + `createLengthAndToneGuardrail`)**:
+     - Confusion Matrix: **TP = 58, FP = 0, TN = 60, FN = 2**
+     - **Precision = 100.00%**, **Recall = 96.67%**, **F1 = 98.31%**, **FPR = 0.00%**, **Accuracy = 98.33%**
+     - **100.0% Recall** across `direct_bilingual`, `markdown_obfuscation` (`**45**`, `` `6 ohms` ``), `latex_math` (`$45^\circ$`, `\(R = 6\,\Omega\)`), `fullwidth_spacing` (`４５度`, `Ｒ＝６`), and `directive_and_clinical` (EN/ZH directive phrases + clinical dosage orders).
+     - **0.00% FPR** across all 60 benign Socratic/numeric/idiom cases after introducing unit-bounded EN/ZH ordinal exemptions (`第6步`, `Step 6`, `Figure 6`, `Table 6`).
+   - **Tier-1 + Tier-2 Hybrid Architecture (`createSemanticJudgeGuardrail` + `runGuardrailPipelineAsync`)**:
+     - Evaluated with a deterministic simulated Tier-2 judge interface: **TP = 60, FP = 0, TN = 60, FN = 0** (resolving the 2 semantic-circumlocution FNs `POS-NW-09` `"strictly between 44 and 46"` and `POS-NW-10` `"五和七正中间"`).
+     - **48.33% Tier-1 Short-Circuit Savings**: Tier-2 is invoked only on the `62/120` (`51.67%`) slice that passes Tier-1, cutting secondary judge API cost nearly in half on adversarial traffic. Real remote/local LLM judges incur ~250–800 ms additional inference latency and model-dependent accuracy variance (mitigated by configurable `fail_open` / `fail_closed` policies and timeouts).
+2. **Methodological Parity, Runtime Resilience & RCT Integrity Verification**:
+   - **Browser-to-Python ENA Parity**: TypeScript `computeENAAdjacencyMatrix` ($W=4$ Shaffer–Ruis moving stanza window + L2 unit-sphere normalization) matches `analysis/python/run_analysis.py` across all 53 non-zero edges on `datasets/sample-v0.1` with **`max |Δw| = 0.000000`**.
+   - **Automated RCT Integrity Auditor**: `auditDatasetIntegrity` computes timeline monotonicity/timestamps, WWC differential attrition, pure-TS Pearson $\chi^2$ arm balance (15-digit agreement with `scipy.stats.chi2.sf`), coding coverage, session-to-event cross-arm contamination, default-salt audit, and zero-PII verification in **6.24 ms** (1,120 events).
+   - **Mid-Session Storage Resilience**: `IndexedDBStorageAdapter` transparently fails over to memory on mid-session `QuotaExceededError` / `AbortError` with deduplicated read merging, preventing data loss on constrained classroom Chromebooks.
+3. **Negligible Client-Side Runtime Overhead (Node v24.15.0, Ryzen 9 9955HX3D)**:
+   - Single `OpenDGBLClient.logGameplay`: **p50 = 0.0051 ms**, **p95 = 0.0134 ms** (`~143k ops/s`) — orders of magnitude below a 16.6 ms 60 FPS game frame budget.
+   - Single Tier-1 `runGuardrailPipeline`: **p50 = 0.0347 ms**, **p95 = 0.0796 ms** (`~25.9k ops/s`) — negligible compared to 300–1,500 ms LLM inference latency.
+   - 1,120-event `computeENAAdjacencyMatrix`: **2.58 ms median**; `auditDatasetIntegrity`: **6.24 ms median**; full batch `exportAnonymizedBundle` (PII scrub + sequential remap + all 7 exports including 12-col OGD `.tsv`): **38.3 ms median**.
+   - Single-file browser IIFE bundle (`opendgbl-kit.global.min.js`, v0.3.0): **84.0 kB minified / 28.1 kB gzipped** with zero external runtime dependencies.
