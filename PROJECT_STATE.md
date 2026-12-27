@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.2.0 M6 Completed (Release-Ready) → Ready for Master Control Final Acceptance`
-- **Current Main Branch / Baseline**: `main` (v0.1.0 `2e7773b` → M5 `0b4546d`/`29bb2c1` → M6 Benchmarks, IIFE Bundle & Classroom Sync)
+- **Current Phase**: `v0.2.0 Complete & Officially Accepted (M0–M6 Closed) → Ready for GitHub Publish or Real-Game Pilot`
+- **Current Main Branch / Baseline**: `main` (`a9df4d5` M6 accepted → `v0.2.0` version-synced release ready)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -26,21 +26,13 @@
 
 ---
 
-## Active Assignment (For Dev Window #6)
+## Active Assignment
 
-- **Assigned Milestone**: `M6 — v0.2.0 System Evaluation Benchmark, Single-File Browser Bundle, Classroom Batch Merge & Dataset/CI Sync`
-- **Allowed Write Scope**:
-  - `benchmarks/**` — 120-case bilingual adversarial spoiler & benign Socratic guardrail benchmark (Precision, Recall, F1, FPR, per-attack breakdown) + SDK runtime latency/throughput overhead micro-benchmark (p50/p95/p99 for single log write and 1,000-event multi-format export), writing deterministic `benchmarks/outputs/system_eval_report.md` and `system_eval_metrics.json`
-  - `scripts/build-browser-bundle.mjs` (plus root `package.json` `build:browser` script & `.gitignore` if needed for `dist-browser/` or checked-in build artifact strategy — keep `dist-browser/` ignored in git, verified via CI & `build:site`) producing a zero-build single-file IIFE `opendgbl-kit.global.js` exposing `window.OpenDGBLKit` for single-HTML-file educational games
-  - `apps/inspector/**` — Classroom field upgrades: `<input type="file" multiple>` multi-file deduplicated batch merge (reporting added/skipped/updated sessions by `sessionId`), offline balanced classroom roster code CSV generator modal/panel (using `generateBalancedRoster`), release-time unlinkable re-pseudonymization selector (`none` / `sequential P001..P0N` / `ephemeral_hash`), and 1-click `OpenGameData (.tsv)` download button + Vitest tests
-  - `ai/llms.txt` & `ai/skill/SKILL.md` — Update with single-file `<script>` IIFE quickstart, offline roster codes, multi-turn history/budget config, and `rePseudonymizeOnExport` guidance
-  - `datasets/generate-benchmark-dataset.ts` & `datasets/sample-v0.1/**` (plus `analysis/python/run_analysis.py` & `analysis/python/outputs/**`, `analysis/r/*.R` if column checks update) — Regenerate synthetic benchmark with M5's 5 new SPSS columns, `opengamedata.tsv`, refined xAPI-SG verbs, and updated `DATASET_CARD.md` + re-run Python analysis cleanly
-  - `.github/workflows/ci.yml` — Add benchmark run check, `build:browser` check, and R syntax-check job (`Rscript -e "parse(...)"` or CRAN lightweight check)
-  - `CHANGELOG.md`, `README.md`, `docs/PAPER_BLUEPRINT.md` (`v0.2.0` section summarizing M5+M6 upgrades and exact system evaluation metrics)
-  - Update `Handoff Log` & status table in `PROJECT_STATE.md` upon completion
-- **Explicitly Out of Scope (DO NOT DO IN M6)**:
-  - Do NOT modify `packages/core/src/**`, `packages/scaffold/src/**`, or `packages/exporters/src/**` unless a genuine blocking bug is discovered by the 120-case benchmark (if a real guardrail false-positive/false-negative bug is found and fixed, log it explicitly with a regression test)
-  - Do NOT push to remote repos or run `npm publish`
+- **Status**: All `v0.1.0` & `v0.2.0` milestones (**M0–M6**) are **Done & Accepted**. No active dev window open.
+- **Next Optional Tracks (Upon PI Decision)**:
+  1. **Public GitHub Push & Pages / Zenodo Activation**: Confirm final GitHub repo URL (`minkaiwang/OpenDGBL-Kit` vs org), push `main`, tag `v0.2.0`, enable GitHub Pages (**GitHub Actions**) and Zenodo archival DOI.
+  2. **Real-Game Pilot Integration (`v0.3.0`)**: Connect `@opendgbl/*` (or single-file `opendgbl-kit.global.min.js`) into 1–2 of PI's real games (*AI Learning Lab* / *Herbs & Prescriptions* `本草与处方` / *Life Explorer* `人生探索局`) to collect authentic IRB-approved classroom data.
+  3. **Manuscript Drafting**: Draft target paper (IEEE ToG / BRM / Computers & Education / SoftwareX) directly from `docs/PAPER_BLUEPRINT.md`, `benchmarks/outputs/system_eval_report.md`, and upcoming real-RCT results.
 
 ---
 
@@ -191,3 +183,11 @@
   - `pnpm run benchmark`: **TP=58, FP=1, TN=59, FN=2** (**Precision 98.31%, Recall 96.67%, F1 97.48%, FPR 1.67%**); `logGameplay` p50 `0.0094 ms` / p95 `0.0134 ms`; `runGuardrailPipeline` p50 `0.0257 ms` / p95 `0.0471 ms`; 1,120-event full bundle `27.58 ms`.
   - `pnpm run dataset:generate && D:\PYTHON313\python.exe analysis/python/run_analysis.py`: OK (`ogd_valid = true`, `ogd_tsv_valid = true`, `xapi_valid = true`, `lsa_max_abs_z_diff_vs_sdk = 0.0`, `0 PII remaining`).
 - **Next**: Master Control final `v0.2.0` acceptance review (no remote push or npm publish executed).
+
+### [2026-12-26] M6 Final Acceptance & v0.2.0 Sign-Off · Master Control
+- **Verdict**: **v0.2.0 Officially Accepted** (`a9df4d5` + manifest version sync to `0.2.0`).
+- **Verified**:
+  - Full gate passed independently: `pnpm -r typecheck && pnpm -r test && pnpm -r build && pnpm run build:browser && pnpm run build:site && pnpm run benchmark && python analysis/python/run_analysis.py` (6/6 packages, 10 test files / **37/37 tests passed**, `22.32 kB` gzip single-file IIFE sandbox verified, Python ANCOVA/LSA/ENA/OGD-JSONL/OGD-TSV/xAPI all valid with `0.0` LSA $|\Delta z|$ vs SDK).
+  - Adversarial benchmark integrity confirmed: 120 realistic EN/ZH cases honestly document deterministic boundaries (`TP=58, FP=1, TN=59, FN=2`; Precision `98.31%`, Recall `96.67%`, F1 `97.48%`, FPR `1.67%`, naming both semantic circumlocution FNs and the `"第6步"` FP explicitly).
+  - Release version hygiene fixed: synced `0.2.0` across root `package.json`, `packages/{core,scaffold,exporters}/package.json`, `CITATION.cff`, and `site/index.html` (while keeping backward-compatible data contract `SCHEMA_VERSION = '0.1.0'`).
+- **Next**: Ready for PI's next step (public GitHub push/Pages/Zenodo, real-game integration `v0.3.0`, or manuscript drafting).

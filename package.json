@@ -1,6 +1,6 @@
 {
   "name": "opendgbl-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Local-first browser SDK and research export toolkit for AI-era Digital Game-Based Learning (DGBL) experiments.",
