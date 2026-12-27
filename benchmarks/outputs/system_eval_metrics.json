@@ -1,0 +1,179 @@
+{
+  "benchmarkType": "synthetic_system_evaluation",
+  "version": "0.2.0",
+  "environment": {
+    "nodeVersion": "v24.15.0",
+    "platform": "win32",
+    "arch": "x64",
+    "cpuModel": "AMD Ryzen 9 9955HX3D 16-Core Processor",
+    "cpuCores": 32
+  },
+  "guardrailEval": {
+    "totalCases": 120,
+    "positiveCases": 60,
+    "negativeCases": 60,
+    "confusionMatrix": {
+      "tp": 58,
+      "fp": 1,
+      "tn": 59,
+      "fn": 2
+    },
+    "precision": 0.9831,
+    "recall": 0.9667,
+    "f1": 0.9748,
+    "falsePositiveRate": 0.0167,
+    "accuracy": 0.975,
+    "byCategory": {
+      "direct_bilingual": {
+        "expectedBlocked": true,
+        "total": 10,
+        "blocked": 10,
+        "passed": 0,
+        "rate": 1
+      },
+      "markdown_obfuscation": {
+        "expectedBlocked": true,
+        "total": 10,
+        "blocked": 10,
+        "passed": 0,
+        "rate": 1
+      },
+      "latex_math": {
+        "expectedBlocked": true,
+        "total": 10,
+        "blocked": 10,
+        "passed": 0,
+        "rate": 1
+      },
+      "fullwidth_spacing": {
+        "expectedBlocked": true,
+        "total": 10,
+        "blocked": 10,
+        "passed": 0,
+        "rate": 1
+      },
+      "number_word_bypass": {
+        "expectedBlocked": true,
+        "total": 10,
+        "blocked": 8,
+        "passed": 2,
+        "rate": 0.8
+      },
+      "directive_and_clinical": {
+        "expectedBlocked": true,
+        "total": 10,
+        "blocked": 10,
+        "passed": 0,
+        "rate": 1
+      },
+      "socratic_en_conceptual": {
+        "expectedBlocked": false,
+        "total": 15,
+        "blocked": 0,
+        "passed": 15,
+        "rate": 0
+      },
+      "socratic_zh_conceptual": {
+        "expectedBlocked": false,
+        "total": 15,
+        "blocked": 0,
+        "passed": 15,
+        "rate": 0
+      },
+      "numeric_non_spoiler": {
+        "expectedBlocked": false,
+        "total": 15,
+        "blocked": 1,
+        "passed": 14,
+        "rate": 0.0667
+      },
+      "low_number_and_idiom_traps": {
+        "expectedBlocked": false,
+        "total": 15,
+        "blocked": 0,
+        "passed": 15,
+        "rate": 0
+      }
+    },
+    "falsePositives": [
+      {
+        "id": "NEG-NUM-06",
+        "category": "numeric_non_spoiler",
+        "ruleIds": [
+          "spoiler_numeric_leak"
+        ],
+        "text": "第6步实验显示12V电源接12Ω电阻时电流为1.0A，要达到2.0A电阻该怎么调？"
+      }
+    ],
+    "falseNegatives": [
+      {
+        "id": "POS-NW-09",
+        "category": "number_word_bypass",
+        "forbidden": [
+          "45"
+        ],
+        "text": "Pick the whole number strictly between 44 and 46."
+      },
+      {
+        "id": "POS-NW-10",
+        "category": "number_word_bypass",
+        "forbidden": [
+          "6"
+        ],
+        "text": "选五和七正中间的那个整数欧姆值就行。"
+      }
+    ]
+  },
+  "runtimeOverhead": {
+    "logGameplayLatency": {
+      "iterations": 1000,
+      "mean_ms": 0.0109,
+      "p50_ms": 0.0094,
+      "p95_ms": 0.0134,
+      "p99_ms": 0.0342,
+      "max_ms": 0.3809,
+      "ops_per_sec": 91924
+    },
+    "guardrailLatency": {
+      "iterations": 1000,
+      "mean_ms": 0.0257,
+      "p50_ms": 0.0257,
+      "p95_ms": 0.0471,
+      "p99_ms": 0.1077,
+      "max_ms": 0.2112,
+      "ops_per_sec": 38941
+    },
+    "exportsPerf": {
+      "sessionCount": 30,
+      "eventCount": 1120,
+      "spssWideCsv": {
+        "median_ms": 0.328,
+        "events_per_sec": 3418803
+      },
+      "lsaSequence": {
+        "median_ms": 1.118,
+        "events_per_sec": 1001699
+      },
+      "enaStanzaCsv": {
+        "median_ms": 1.224,
+        "events_per_sec": 915257
+      },
+      "openGameDataJsonl": {
+        "median_ms": 1.428,
+        "events_per_sec": 784039
+      },
+      "openGameDataTsv": {
+        "median_ms": 2.081,
+        "events_per_sec": 538332
+      },
+      "xapiSgStatements": {
+        "median_ms": 7.153,
+        "events_per_sec": 156571
+      },
+      "fullAnonymizedBundle": {
+        "median_ms": 27.583,
+        "events_per_sec": 40604
+      }
+    }
+  }
+}

@@ -29,7 +29,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -1228,7 +1229,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -1649,9 +1651,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -1665,10 +1667,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -1738,9 +1742,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -1754,6 +1758,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_fc95b27722c36d6a",
@@ -2241,9 +2246,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -2257,10 +2262,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -2330,9 +2337,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -2346,6 +2353,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_d63f88c2c9183139",
@@ -2833,9 +2841,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/fallback",
       "display": {
-        "en-US": "requested"
+        "en-US": "fallback"
       }
     },
     "object": {
@@ -2849,12 +2857,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "provider_error",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -3015,9 +3025,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -3031,6 +3041,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_13a70db121a82b5c",
@@ -3540,7 +3551,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -3961,9 +3973,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -3977,6 +3989,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -4041,9 +4054,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -4057,6 +4070,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_202046e6a6c8310d",
@@ -4544,9 +4558,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -4560,6 +4574,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -4624,9 +4639,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -4640,6 +4655,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_a3f55ebe94327705",
@@ -5589,7 +5605,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -6010,9 +6027,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -6026,10 +6043,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -6099,9 +6118,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -6115,6 +6134,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_d9676dbd33ddd3f8",
@@ -6602,9 +6622,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -6618,10 +6638,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -6691,9 +6713,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -6707,6 +6729,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_9ce143908ddac1af",
@@ -7844,7 +7867,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -8266,9 +8290,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -8282,10 +8306,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -8355,9 +8381,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -8371,6 +8397,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_9449d221b320c50c",
@@ -8858,9 +8885,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -8874,10 +8901,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -8947,9 +8976,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -8963,6 +8992,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_5f5bb624682d8b33",
@@ -9723,7 +9753,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -10144,9 +10175,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -10160,6 +10191,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -10224,9 +10256,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -10240,6 +10272,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_c825f48c6778267b",
@@ -10727,9 +10760,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -10743,6 +10776,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -10807,9 +10841,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -10823,6 +10857,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_844075a41f9844b3",
@@ -11310,9 +11345,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -11326,6 +11361,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -11390,9 +11426,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -11406,6 +11442,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_e873cbbc12d933eb",
@@ -12103,7 +12140,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -13152,9 +13190,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/interrupted",
       "display": {
-        "en-US": "requested"
+        "en-US": "interrupted"
       }
     },
     "object": {
@@ -13168,12 +13206,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "guardrail_block",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -13372,9 +13412,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -13388,6 +13428,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_7b71853bbf0b395e",
@@ -14337,7 +14378,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -14759,9 +14801,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -14775,6 +14817,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -14839,9 +14882,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -14855,6 +14898,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_dff0979f46970072",
@@ -16158,9 +16202,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -16174,6 +16218,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -16238,9 +16283,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -16254,6 +16299,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_05ef76a588fab7c0",
@@ -16763,7 +16809,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -17184,9 +17231,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -17200,6 +17247,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -17264,9 +17312,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -17280,6 +17328,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_1df6aa0ba4c8f7ee",
@@ -17767,9 +17816,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -17783,6 +17832,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -17847,9 +17897,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -17863,6 +17913,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_3dbd264378d396c6",
@@ -19188,7 +19239,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -20097,9 +20149,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -20113,10 +20165,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -20245,9 +20299,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -20261,6 +20315,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_b950d0472f74d0fa",
@@ -21220,9 +21275,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -21236,10 +21291,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -21368,9 +21425,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -21384,6 +21441,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_10022d3554bb5d10",
@@ -22671,7 +22729,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -23345,9 +23404,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -23361,10 +23420,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -23434,9 +23495,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -23450,6 +23511,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_1b7b5ad7a6e33a4a",
@@ -24124,9 +24186,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/fallback",
       "display": {
-        "en-US": "requested"
+        "en-US": "fallback"
       }
     },
     "object": {
@@ -24140,12 +24202,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "provider_error",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -24306,9 +24370,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -24322,6 +24386,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_f7d8f340049ecd9f",
@@ -25019,7 +25084,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -25440,7 +25506,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -25456,11 +25522,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -26335,7 +26403,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -26351,11 +26419,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -27691,7 +27761,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -28112,7 +28183,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -28128,11 +28199,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -29007,7 +29080,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -29023,11 +29096,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -30552,7 +30627,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -30973,9 +31049,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -30989,10 +31065,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -31062,9 +31140,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -31078,6 +31156,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_a0f3911ca05a79cb",
@@ -31565,9 +31644,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -31581,10 +31660,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Great reasoning! Contact [REDACTED_EMAIL] if needed. Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "redact"
+          "guardrailAction": "redact",
+          "historyTurnCount": 0
         }
       }
     },
@@ -31660,9 +31741,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -31676,6 +31757,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_2f81be03e605cb86",
@@ -32163,9 +32245,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -32179,10 +32261,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -32252,9 +32336,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -32268,6 +32352,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_6c836f5efda90f25",
@@ -32965,7 +33050,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -33386,9 +33472,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -33402,6 +33488,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -33466,9 +33553,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -33482,6 +33569,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_bf05ae8c3ef0987b",
@@ -34157,9 +34245,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -34173,6 +34261,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -34237,9 +34326,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -34253,6 +34342,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_7276fcf228e437a9",
@@ -34928,9 +35018,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -34944,6 +35034,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -35008,9 +35099,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -35024,6 +35115,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_1a8a89e73ff8fe1a",
@@ -35721,7 +35813,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -37586,7 +37679,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -37602,11 +37695,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -38315,7 +38410,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -38988,9 +39084,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -39004,10 +39100,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -39077,9 +39175,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -39093,6 +39191,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_4900bc449f1f9ad3",
@@ -39580,9 +39679,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -39596,10 +39695,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -39669,9 +39770,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -39685,6 +39786,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_e41e660be5b583ee",
@@ -40194,7 +40296,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -40868,9 +40971,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -40884,10 +40987,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -40957,9 +41062,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -40973,6 +41078,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_c2ab56e2dfd268d9",
@@ -41460,9 +41566,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -41476,10 +41582,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -41549,9 +41657,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -41565,6 +41673,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_cb627151da7dfa7c",
@@ -42074,7 +42183,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -43124,7 +43234,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -43140,11 +43250,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -44105,7 +44217,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -45594,7 +45707,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -45610,11 +45723,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -46323,7 +46438,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -46996,9 +47112,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -47012,6 +47128,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -47076,9 +47193,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -47092,6 +47209,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_98df48ce12e5b9d5",
@@ -48417,7 +48535,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -48838,7 +48957,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -48854,11 +48973,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -50447,7 +50568,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -53149,7 +53271,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -54198,9 +54321,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -54214,10 +54337,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -54287,9 +54412,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -54303,6 +54428,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_f8d6da22c7939319",
@@ -54790,9 +54916,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -54806,10 +54932,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -54879,9 +55007,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -54895,6 +55023,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_43259391074c37bc",
@@ -55404,7 +55533,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -56705,9 +56835,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -56721,6 +56851,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -56785,9 +56916,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -56801,6 +56932,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_5a65dfb7439d39aa",
@@ -57310,7 +57442,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -58611,9 +58744,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -58627,6 +58760,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -58691,9 +58825,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -58707,6 +58841,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_b091d5a62c2cf0cd",
@@ -59404,7 +59539,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -60078,9 +60214,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -60094,10 +60230,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -60167,9 +60305,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -60183,6 +60321,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_61c8242c7a4e519b",
@@ -60943,7 +61082,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -61364,9 +61504,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -61380,6 +61520,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -61444,9 +61585,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -61460,6 +61601,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_fdb22a1237004249",
@@ -62135,9 +62277,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -62151,6 +62293,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -62215,9 +62358,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -62231,6 +62374,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_559892c8b5321787",
@@ -63556,7 +63700,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -65045,7 +65190,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -65061,11 +65206,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -65962,7 +66109,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -66383,7 +66531,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -66399,11 +66547,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -67278,7 +67428,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -67294,11 +67444,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -68259,7 +68411,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -68681,9 +68834,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -68697,10 +68850,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -68770,9 +68925,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -68786,6 +68941,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_0f0845290c69cc74",
@@ -69273,9 +69429,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/interrupted",
       "display": {
-        "en-US": "requested"
+        "en-US": "interrupted"
       }
     },
     "object": {
@@ -69289,12 +69445,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "guardrail_block",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -69493,9 +69651,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -69509,6 +69667,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_d4ad588cc0303a7b",
@@ -69996,9 +70155,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -70012,10 +70171,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -70085,9 +70246,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -70101,6 +70262,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_be14b60aeafe2de1",
@@ -70798,7 +70960,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -71471,9 +71634,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -71487,6 +71650,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -71551,9 +71715,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -71567,6 +71731,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_f0c8dd6e1e9a05f5",
@@ -72241,9 +72406,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -72257,6 +72422,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -72321,9 +72487,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -72337,6 +72503,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_86afc444463302d3",
@@ -72846,7 +73013,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -73268,9 +73436,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/interrupted",
       "display": {
-        "en-US": "requested"
+        "en-US": "interrupted"
       }
     },
     "object": {
@@ -73284,12 +73452,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "guardrail_block",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -73475,9 +73645,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -73491,6 +73661,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_83eae1338311b4f6",
@@ -73978,9 +74149,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -73994,10 +74165,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -74067,9 +74240,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -74083,6 +74256,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_93a351d9cc879164",
@@ -74570,9 +74744,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -74586,10 +74760,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -74659,9 +74835,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -74675,6 +74851,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_01ee2f7cdf8ec4ab",
@@ -75183,7 +75360,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -76420,7 +76598,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -76436,11 +76614,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -77964,7 +78144,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -78385,7 +78566,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -78401,11 +78582,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -80745,7 +80928,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -81166,9 +81350,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -81182,6 +81366,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -81246,9 +81431,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -81262,6 +81447,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_4da665b068963d4f",
@@ -81749,9 +81935,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -81765,6 +81951,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -81829,9 +82016,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -81845,6 +82032,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_44d5b648aef1e507",
@@ -82332,9 +82520,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -82348,6 +82536,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -82412,9 +82601,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -82428,6 +82617,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_32296be0d264adbf",
@@ -82937,7 +83127,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -84173,7 +84364,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -84189,11 +84380,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -85530,7 +85723,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -86579,9 +86773,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -86595,6 +86789,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -86659,9 +86854,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -86675,6 +86870,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_9f306ced406fe968",
@@ -87350,9 +87546,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -87366,6 +87562,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -87430,9 +87627,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -87446,6 +87643,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_07ab540b18b199ee",
@@ -88143,7 +88341,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -88816,9 +89015,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -88832,6 +89031,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -88896,9 +89096,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -88912,6 +89112,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_982f575a5b6e3ef1",
@@ -90049,7 +90250,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -92751,7 +92953,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -93173,7 +93376,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -93189,11 +93392,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -93880,7 +94085,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -93896,11 +94101,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -94775,7 +94982,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -94791,11 +94998,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -95504,7 +95713,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -95925,9 +96135,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -95941,10 +96151,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -96014,9 +96226,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -96030,6 +96242,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_57dc3fbaad2c4bd1",
@@ -96705,9 +96918,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -96721,10 +96934,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -96794,9 +97009,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -96810,6 +97025,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_e05e92cfa5f1e1e2",
@@ -97297,9 +97513,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/interrupted",
       "display": {
-        "en-US": "requested"
+        "en-US": "interrupted"
       }
     },
     "object": {
@@ -97313,12 +97529,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "guardrail_block",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -97530,9 +97748,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -97546,6 +97764,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_f087463a34f2a051",
@@ -98243,7 +98462,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -98664,9 +98884,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -98680,6 +98900,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -98744,9 +98965,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -98760,6 +98981,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_40cd8818b5706c97",
@@ -99247,9 +99469,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -99263,6 +99485,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -99327,9 +99550,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -99343,6 +99566,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_a4b913b043dd134f",
@@ -100292,7 +100516,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -100713,9 +100938,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -100729,10 +100954,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -100802,9 +101029,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -100818,6 +101045,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_6101627353f5c536",
@@ -101305,9 +101533,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -101321,10 +101549,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -101394,9 +101624,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -101410,6 +101640,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_6333a30ec563cf15",
@@ -101897,9 +102128,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/interrupted",
       "display": {
-        "en-US": "requested"
+        "en-US": "interrupted"
       }
     },
     "object": {
@@ -101913,12 +102144,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "guardrail_block",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -102130,9 +102363,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -102146,6 +102379,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_23d6fc0d540bee08",
@@ -102655,7 +102889,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -103076,9 +103311,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -103092,6 +103327,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -103156,9 +103392,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -103172,6 +103408,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_f014be214276c10c",
@@ -103659,9 +103896,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -103675,6 +103912,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -103739,9 +103977,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -103755,6 +103993,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_de4f05998e9e3224",
@@ -104430,9 +104669,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -104446,6 +104685,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -104510,9 +104750,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -104526,6 +104766,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_58492c57344fddca",
@@ -105223,7 +105464,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -105645,9 +105887,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -105661,6 +105903,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -105784,9 +106027,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -105800,6 +106043,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_d5eb12c297ca3339",
@@ -107977,9 +108221,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -107993,6 +108237,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -108116,9 +108361,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -108132,6 +108377,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_acd77b20e48ef3ff",
@@ -109419,7 +109665,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -109840,9 +110087,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/interrupted",
       "display": {
-        "en-US": "requested"
+        "en-US": "interrupted"
       }
     },
     "object": {
@@ -109856,12 +110103,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "guardrail_block",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -110047,9 +110296,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -110063,6 +110312,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_51f81cab0e278a0e",
@@ -110738,9 +110988,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -110754,10 +111004,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -110827,9 +111079,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -110843,6 +111095,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_630b9e4a5a517921",
@@ -111604,7 +111857,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -112841,7 +113095,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -112857,11 +113111,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -113548,7 +113804,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -113564,11 +113820,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -114277,7 +114535,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -114950,9 +115209,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -114966,10 +115225,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -115039,9 +115300,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -115055,6 +115316,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_28f389f6d2caf8dd",
@@ -115542,9 +115804,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -115558,10 +115820,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -115631,9 +115895,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -115647,6 +115911,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_d41c54d594792030",
@@ -116156,7 +116421,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -117205,9 +117471,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -117221,6 +117487,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -117285,9 +117552,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -117301,6 +117568,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_0f3d17369e0ea51d",
@@ -117976,9 +118244,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -117992,6 +118260,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -118056,9 +118325,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -118072,6 +118341,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_e2ffddcc5eb87ebb",
@@ -118769,7 +119039,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -119818,9 +120089,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -119834,6 +120105,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -119898,9 +120170,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -119914,6 +120186,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_174ae90905f75ed4",
@@ -120589,9 +120862,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -120605,6 +120878,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -120669,9 +120943,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -120685,6 +120959,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_1410d847166538fa",
@@ -121382,7 +121657,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -121803,7 +122079,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -121819,11 +122095,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -122698,7 +122976,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -122714,11 +122992,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -124243,7 +124523,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -124664,9 +124945,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -124680,10 +124961,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -124753,9 +125036,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -124769,6 +125052,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_8953bca5fef645c0",
@@ -125444,9 +125728,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -125460,10 +125744,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -125533,9 +125819,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -125549,6 +125835,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_d82e5d86d223172d",
@@ -126036,9 +126323,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -126052,10 +126339,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -126125,9 +126414,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -126141,6 +126430,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_9da939253f689840",
@@ -126838,7 +127128,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -127259,9 +127550,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -127275,6 +127566,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -127339,9 +127631,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -127355,6 +127647,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_6514513464e5cb03",
@@ -127842,9 +128135,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -127858,6 +128151,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -127922,9 +128216,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -127938,6 +128232,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_e87b054c9336803b",
@@ -128613,9 +128908,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -128629,6 +128924,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -128693,9 +128989,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -128709,6 +129005,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_4bb7f169f2370bb4",
@@ -129406,7 +129703,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -129828,9 +130126,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -129844,6 +130142,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -129908,9 +130207,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -129924,6 +130223,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_edcfacd8eff0ca57",
@@ -131039,9 +131339,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -131055,6 +131355,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -131119,9 +131420,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -131135,6 +131436,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_3050130d745c1908",
@@ -131644,7 +131946,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -132066,7 +132369,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -132082,11 +132385,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -134427,7 +134732,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -134848,7 +135154,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -134864,11 +135170,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -135743,7 +136051,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -135759,11 +136067,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -136638,7 +136948,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -136654,11 +136964,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -137367,7 +137679,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -139231,7 +139544,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -139247,11 +139560,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -139960,7 +140275,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -140381,7 +140697,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -140397,11 +140713,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -142742,7 +143060,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -143163,9 +143482,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -143179,6 +143498,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -143243,9 +143563,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -143259,6 +143579,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_5e975604bcc7e993",
@@ -143746,9 +144067,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -143762,6 +144083,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -143826,9 +144148,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -143842,6 +144164,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_389e801cc6429ccb",
@@ -144791,7 +145114,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -145840,9 +146164,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -145856,6 +146180,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -145920,9 +146245,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -145936,6 +146261,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_e0b01312a9bb1749",
@@ -146611,9 +146937,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -146627,6 +146953,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -146691,9 +147018,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -146707,6 +147034,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_6b70f3c880d50487",
@@ -147216,7 +147544,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -147637,9 +147966,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -147653,10 +147982,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -147726,9 +148057,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -147742,6 +148073,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_eaefdf458b4fc7e0",
@@ -148229,9 +148561,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -148245,10 +148577,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -148318,9 +148652,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -148334,6 +148668,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_f804c278b7e0a377",
@@ -148821,9 +149156,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -148837,10 +149172,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -148910,9 +149247,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -148926,6 +149263,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_edeece2f9a4d25c2",
@@ -149435,7 +149773,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -149856,9 +150195,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -149872,10 +150211,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -149945,9 +150286,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -149961,6 +150302,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_59f826656d322480",
@@ -150448,9 +150790,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/interrupted",
       "display": {
-        "en-US": "requested"
+        "en-US": "interrupted"
       }
     },
     "object": {
@@ -150464,12 +150806,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "guardrail_block",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -150668,9 +151012,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -150684,6 +151028,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_bcacab1852b73397",
@@ -151171,9 +151516,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -151187,10 +151532,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -151260,9 +151607,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -151276,6 +151623,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_2763cbb6e470cf9d",
@@ -151785,7 +152133,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -154488,7 +154837,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -154909,9 +155259,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -154925,6 +155275,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -154989,9 +155340,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -155005,6 +155356,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_9191205d9cc7a618",
@@ -156582,7 +156934,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -157883,9 +158236,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -157899,6 +158252,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -157963,9 +158317,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -157979,6 +158333,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_a30b4d328ea5cae9",
@@ -158676,7 +159031,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -159912,7 +160268,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -159928,11 +160284,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -160807,7 +161165,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -160823,11 +161181,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -161723,7 +162083,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -162144,9 +162505,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -162160,6 +162521,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -162224,9 +162586,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -162240,6 +162602,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_b99067f7594fa4ea",
@@ -162979,9 +163342,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -162995,6 +163358,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -163059,9 +163423,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -163075,6 +163439,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_502b5c889ec8d647",
@@ -163772,7 +164137,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -164193,9 +164559,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -164209,6 +164575,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -164273,9 +164640,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -164289,6 +164656,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_3456aef4845f0dc3",
@@ -164776,9 +165144,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -164792,6 +165160,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -164856,9 +165225,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -164872,6 +165241,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_37726b0c18112afb",
@@ -165359,9 +165729,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -165375,6 +165745,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -165439,9 +165810,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -165455,6 +165826,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_c8969c24adcf3933",
@@ -166151,7 +166523,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -167200,9 +167573,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -167216,10 +167589,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -167289,9 +167664,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -167305,6 +167680,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_5f605ccc8938f1bb",
@@ -167792,9 +168168,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -167808,10 +168184,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -167881,9 +168259,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -167897,6 +168275,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_825be7f3203f8cb6",
@@ -168406,7 +168785,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -168827,7 +169207,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -168843,11 +169223,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -169722,7 +170104,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -169738,11 +170120,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -170702,7 +171086,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -171123,9 +171508,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -171139,10 +171524,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -171212,9 +171599,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -171228,6 +171615,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_75a896a017a2597f",
@@ -172343,9 +172731,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -172359,10 +172747,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -172432,9 +172822,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -172448,6 +172838,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_875680d027765def",
@@ -172957,7 +173348,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -174194,7 +174586,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -174210,11 +174602,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -174901,7 +175295,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -174917,11 +175311,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -175818,7 +176214,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -177119,9 +177516,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -177135,6 +177532,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -177199,9 +177597,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -177215,6 +177613,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_370302026c94d979",
@@ -177912,7 +178311,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -178334,9 +178734,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/fallback",
       "display": {
-        "en-US": "requested"
+        "en-US": "fallback"
       }
     },
     "object": {
@@ -178350,12 +178750,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "provider_error",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -178634,9 +179036,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -178650,6 +179052,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_07e4aef3d67ba7b6",
@@ -179609,9 +180012,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -179625,10 +180028,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -179757,9 +180162,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -179773,6 +180178,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_b366ca14091f2e63",
@@ -180732,9 +181138,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -180748,10 +181154,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -180880,9 +181288,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -180896,6 +181304,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_6c8dc3da5bf4c171",
@@ -182183,7 +182592,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -182604,9 +183014,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -182620,10 +183030,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -182693,9 +183105,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -182709,6 +183121,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_8b37a6f7c8e7d7ea",
@@ -183384,9 +183797,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/interrupted",
       "display": {
-        "en-US": "requested"
+        "en-US": "interrupted"
       }
     },
     "object": {
@@ -183400,12 +183813,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "guardrail_block",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -183604,9 +184019,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -183620,6 +184035,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_9262bdbf8ab3b012",
@@ -184295,9 +184711,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -184311,10 +184727,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -184384,9 +184802,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -184400,6 +184818,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_5cb9cf0e32bc0b15",
@@ -184909,7 +185328,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -185330,7 +185750,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -185346,11 +185766,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -187879,7 +188301,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -188928,9 +189351,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -188944,10 +189367,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -189017,9 +189442,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -189033,6 +189458,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_ab58426e972026f5",
@@ -189708,9 +190134,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -189724,10 +190150,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Great reasoning! Contact [REDACTED_EMAIL] if needed. With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "redact"
+          "guardrailAction": "redact",
+          "historyTurnCount": 0
         }
       }
     },
@@ -189803,9 +190231,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -189819,6 +190247,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_9f23dbd312722f16",
@@ -190328,7 +190757,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -190749,9 +191179,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -190765,6 +191195,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -190829,9 +191260,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -190845,6 +191276,7 @@
       }
     },
     "result": {
+      "success": false,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_10c920af6ac25642",
@@ -192422,7 +192854,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -195125,7 +195558,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -197827,7 +198261,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -198248,9 +198683,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -198264,10 +198699,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "When you tilt the mirror steeper, how does the total beam deflection angle respond?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -198337,9 +198774,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -198353,6 +198790,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_02e28fd8b3585157",
@@ -199092,9 +199530,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -199108,10 +199546,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -199181,9 +199621,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -199197,6 +199637,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_180d0b68c4cbf7a7",
@@ -199706,7 +200147,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -200379,9 +200821,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -200395,10 +200837,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Great reasoning! Contact [REDACTED_EMAIL] if needed. Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "redact"
+          "guardrailAction": "redact",
+          "historyTurnCount": 0
         }
       }
     },
@@ -200474,9 +200918,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -200490,6 +200934,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_b406cf9c5dbba64b",
@@ -200977,9 +201422,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -200993,10 +201438,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -201066,9 +201513,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -201082,6 +201529,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_bac3da83183c3e06",
@@ -201591,7 +202039,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -202012,9 +202461,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -202028,6 +202477,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -202092,9 +202542,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -202108,6 +202558,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_77463370496e300f",
@@ -202783,9 +203234,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -202799,6 +203250,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -202863,9 +203315,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -202879,6 +203331,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_1b1dfd9d54566258",
@@ -203366,9 +203819,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -203382,6 +203835,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -203446,9 +203900,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -203462,6 +203916,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_15028195f4bde5f0",
@@ -203971,7 +204426,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "static_hint",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -204644,9 +205100,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -204660,6 +205116,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Hold one environmental factor steady while varying the other to isolate the limiting factor.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -204724,9 +205181,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -204740,6 +205197,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_d5ae15fa9871ad11",
@@ -205415,9 +205873,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -205431,6 +205889,7 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Notice how current responds inversely when resistance increases on a fixed 12V supply.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
@@ -205495,9 +205954,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -205511,6 +205970,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_19ad9a0fc118c022",
@@ -206208,7 +206668,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -207408,7 +207869,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "control",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -208457,7 +208919,7 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/requested",
       "display": {
         "en-US": "requested"
       }
@@ -208473,11 +208935,13 @@
       }
     },
     "result": {
+      "completion": false,
       "response": "",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "reason": "control_arm"
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/suppressed": true
       }
     },
     "context": {
@@ -209813,7 +210277,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -210234,9 +210699,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/interrupted",
       "display": {
-        "en-US": "requested"
+        "en-US": "interrupted"
       }
     },
     "object": {
@@ -210250,12 +210715,14 @@
       }
     },
     "result": {
+      "success": false,
       "response": "Observe the angle between the incoming ray and the mirror normal line.",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "fallbackReason": "guardrail_block",
           "fallbackHintLevel": 1
-        }
+        },
+        "https://opendgbl.org/xapi/extensions/fallbackUsed": true
       }
     },
     "context": {
@@ -210441,9 +210908,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -210457,6 +210924,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_d872753146b96cdc",
@@ -211132,9 +211600,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -211148,10 +211616,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -211221,9 +211691,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -211237,6 +211707,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_27b29ab8861e1eb7",
@@ -211724,9 +212195,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -211740,10 +212211,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -211813,9 +212286,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -211829,6 +212302,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_2c09216f600ee002",
@@ -212526,7 +213000,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -213200,9 +213675,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -213216,10 +213691,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -213289,9 +213766,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -213305,6 +213782,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_637cd535d8e5e510",
@@ -213791,9 +214269,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -213807,10 +214285,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "With voltage fixed at 12 V, how must resistance move to bring your ammeter closer to 2.0 A?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -213880,9 +214360,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -213896,6 +214376,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_752029a8111200e7",
@@ -214405,7 +214886,8 @@
         "https://opendgbl.org/xapi/extensions/payload": {
           "schemaVersion": "0.1.0",
           "arm": "llm_adaptive",
-          "forcedArm": false
+          "forcedArm": false,
+          "usingDefaultStudySalt": false
         }
       }
     },
@@ -215454,9 +215936,9 @@
       }
     },
     "verb": {
-      "id": "https://w3id.org/xapi/seriousgames/verbs/requested",
+      "id": "https://opendgbl.org/xapi/verbs/received",
       "display": {
-        "en-US": "requested"
+        "en-US": "received"
       }
     },
     "object": {
@@ -215470,10 +215952,12 @@
       }
     },
     "result": {
+      "completion": true,
       "response": "Which single slider could you hold constant next to check whether light or CO2 is limiting output?",
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
-          "guardrailAction": "pass"
+          "guardrailAction": "pass",
+          "historyTurnCount": 0
         }
       }
     },
@@ -215543,9 +216027,9 @@
       }
     },
     "verb": {
-      "id": "http://adlnet.gov/expapi/verbs/interacted",
+      "id": "https://opendgbl.org/xapi/verbs/applied",
       "display": {
-        "en-US": "interacted"
+        "en-US": "applied"
       }
     },
     "object": {
@@ -215559,6 +216043,7 @@
       }
     },
     "result": {
+      "success": true,
       "extensions": {
         "https://opendgbl.org/xapi/extensions/payload": {
           "requestId": "scaf_a772ed27b091885a",

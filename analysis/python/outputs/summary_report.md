@@ -28,11 +28,11 @@
 
 ## 3. Intervention Fidelity Audit
 
-| Arm | Requests | Delivered | Suppressed | Spoiler Blocks | Fallbacks | Mean Latency (ms) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `control` | 35 | 0 | 35 | 0 | 0 | 0.00 |
-| `static_hint` | 59 | 59 | 0 | 0 | 0 | 0.00 |
-| `llm_adaptive` | 69 | 69 | 0 | 9 | 12 | 341.86 |
+| Arm | Requests | Delivered | Suppressed | Spoiler Blocks | Fallbacks | Mean Latency (ms) | Scaffold Adoption Rate |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `control` | 35 | 0 | 35 | 0 | 0 | 0.00 | N/A (control) |
+| `static_hint` | 59 | 59 | 0 | 0 | 0 | 0.00 | 61.7% (n=30) |
+| `llm_adaptive` | 69 | 69 | 0 | 9 | 12 | 341.86 | 82.2% (n=30) |
 
 - **Overall Arm Adherence**: `100.0%` (protocol deviations = `0`)
 - **Spoiler Block Rate (`llm_adaptive`)**: `13.04%` (9 blocks); **Fallback Rate**: `7.36%` (12 fallbacks); **Offline Buffered Events**: `84`.
@@ -66,4 +66,5 @@
 
 ## 6. Interoperability Schema Integrity (`OpenGameData` & `xAPI-SG`)
 - **`opengamedata.jsonl`**: `3378` lines, `valid = True`, `raw_response_leaks = 0`, `scaffold_audit_events = 175`.
+- **`opengamedata.tsv`** (12-col `ogd-core`): `3378` rows, `headers_valid = True`, `valid = True`, `raw_response_leaks = 0`.
 - **`xapi_sg.json`**: `3378` statements, `valid = True`, `mbox_pii_leaks = 0`, `invalid_uuids = 0`.

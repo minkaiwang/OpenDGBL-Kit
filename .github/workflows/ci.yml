@@ -8,7 +8,7 @@ on:
 
 jobs:
   sdk-and-apps:
-    name: TypeScript SDK, Apps & Unified Site Build
+    name: TypeScript SDK, Apps, Browser Bundle & Benchmarks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -31,14 +31,25 @@ jobs:
       - name: Typecheck, test, and build all workspace packages
         run: pnpm -r typecheck && pnpm -r test && pnpm -r build
 
-      - name: Build unified same-origin static site bundle
-        run: pnpm run build:site
-
-      - name: Verify generated dist-site entrypoints
+      - name: Build and smoke-test single-file browser IIFE bundle
         run: |
+          pnpm run build:browser
+          test -s dist-browser/opendgbl-kit.global.js
+          test -s dist-browser/opendgbl-kit.global.min.js
+
+      - name: Build unified same-origin static site bundle
+        run: |
+          pnpm run build:site
           test -f dist-site/index.html
           test -f dist-site/demo/index.html
           test -f dist-site/inspector/index.html
+          test -f dist-site/opendgbl-kit.global.min.js
+
+      - name: Run 120-case guardrail & latency system benchmarks
+        run: |
+          pnpm run benchmark
+          test -s benchmarks/outputs/system_eval_metrics.json
+          test -s benchmarks/outputs/system_eval_report.md
 
   python-reproducibility:
     name: Python Synthetic Benchmark Analysis Reproducibility
@@ -60,3 +71,18 @@ jobs:
           python analysis/python/run_analysis.py --output-dir /tmp/opendgbl-ci-outputs
           test -s /tmp/opendgbl-ci-outputs/summary_report.md
           test -s /tmp/opendgbl-ci-outputs/summary_metrics.json
+
+  r-syntax-check:
+    name: R Analysis Scripts Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Parse R analysis scripts
+        run: Rscript -e "parse(file='analysis/r/ancova_fidelity.R'); parse(file='analysis/r/lsa_ena_analysis.R'); cat('R_SYNTAX_OK\n')"

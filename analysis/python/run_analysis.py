@@ -201,7 +201,12 @@ def compute_descriptives(df: pd.DataFrame) -> dict[str, dict[str, dict[str, floa
         "post_cognitive_load_extraneous",
         "accuracy_rate",
         "duration_ms",
+        "error_count",
+        "levels_completed",
         "scaffold_requests",
+        "scaffold_adopted_count",
+        "scaffold_adoption_rate",
+        "mean_scaffold_latency_ms",
         "spoiler_blocks",
         "fallback_count",
     ]
@@ -356,9 +361,47 @@ def compute_ena_cooccurrence(ena_df: pd.DataFrame, window_size: int = 4) -> dict
 
 
 def validate_interop_files(dataset_dir: Path, expected_event_count: int) -> dict[str, Any]:
-    """Validates OpenGameData JSONL and xAPI-SG JSON structural schemas."""
+    """Validates OpenGameData JSONL, canonical 12-column OpenGameData TSV, and xAPI-SG JSON schemas."""
     ogd_path = dataset_dir / "opengamedata.jsonl"
+    ogd_tsv_path = dataset_dir / "opengamedata.tsv"
     xapi_path = dataset_dir / "xapi_sg.json"
+
+    ogd_tsv_expected_headers = [
+        "session_id",
+        "app_id",
+        "app_version",
+        "log_version",
+        "user_id",
+        "timestamp",
+        "client_time",
+        "offset",
+        "event_name",
+        "event_sequence_index",
+        "event_data",
+        "game_state",
+    ]
+    tsv_lines = [line for line in ogd_tsv_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    tsv_headers = tsv_lines[0].split("\t") if tsv_lines else []
+    tsv_data_rows = tsv_lines[1:]
+    tsv_bad_cols = 0
+    tsv_bad_users = 0
+    tsv_raw_response_leaks = 0
+    tsv_bad_json = 0
+    for row_line in tsv_data_rows:
+        cols = row_line.split("\t")
+        if len(cols) != 12:
+            tsv_bad_cols += 1
+            continue
+        if not SUBJ_RE.match(cols[4]):
+            tsv_bad_users += 1
+        try:
+            ed = json.loads(cols[10])
+            json.loads(cols[11])
+            if isinstance(ed, dict) and isinstance(ed.get("scaffold_audit"), dict):
+                if "rawResponse" in ed["scaffold_audit"]:
+                    tsv_raw_response_leaks += 1
+        except json.JSONDecodeError:
+            tsv_bad_json += 1
 
     ogd_required = {
         "app_id",
@@ -420,6 +463,23 @@ def validate_interop_files(dataset_dir: Path, expected_event_count: int) -> dict
                 and ogd_missing_fields == 0
                 and ogd_bad_users == 0
                 and ogd_raw_response_leaks == 0
+            ),
+        },
+        "opengamedata_tsv": {
+            "row_count": len(tsv_data_rows),
+            "headers_valid": tsv_headers == ogd_tsv_expected_headers,
+            "matches_manifest_event_count": len(tsv_data_rows) == expected_event_count,
+            "malformed_column_rows": tsv_bad_cols,
+            "non_pseudonymized_users": tsv_bad_users,
+            "invalid_json_cells": tsv_bad_json,
+            "raw_response_leaks": tsv_raw_response_leaks,
+            "valid": (
+                tsv_headers == ogd_tsv_expected_headers
+                and len(tsv_data_rows) == expected_event_count
+                and tsv_bad_cols == 0
+                and tsv_bad_users == 0
+                and tsv_bad_json == 0
+                and tsv_raw_response_leaks == 0
             ),
         },
         "xapi_sg_json": {
@@ -501,15 +561,21 @@ def render_markdown_report(metrics: dict[str, Any]) -> str:
             "",
             "## 3. Intervention Fidelity Audit",
             "",
-            "| Arm | Requests | Delivered | Suppressed | Spoiler Blocks | Fallbacks | Mean Latency (ms) |",
-            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+            "| Arm | Requests | Delivered | Suppressed | Spoiler Blocks | Fallbacks | Mean Latency (ms) | Scaffold Adoption Rate |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ]
     )
     for arm in ARMS_ORDERED:
         a = fid["by_arm"][arm]
+        adopt_stats = metrics["descriptives_by_arm"][arm].get("scaffold_adoption_rate", {})
+        adopt_str = (
+            f"{adopt_stats['mean'] * 100:.1f}% (n={adopt_stats['n']})"
+            if adopt_stats.get("n", 0) > 0
+            else "N/A (control)"
+        )
         lines.append(
             f"| `{arm}` | {a['requests']} | {a['delivered']} | {a['suppressed']} | "
-            f"{a['spoilerBlocks']} | {a['fallbacks']} | {a['meanLatencyMs']:.2f} |"
+            f"{a['spoilerBlocks']} | {a['fallbacks']} | {a['meanLatencyMs']:.2f} | {adopt_str} |"
         )
     lines.extend(
         [
@@ -551,6 +617,7 @@ def render_markdown_report(metrics: dict[str, Any]) -> str:
             "",
             "## 6. Interoperability Schema Integrity (`OpenGameData` & `xAPI-SG`)",
             f"- **`opengamedata.jsonl`**: `{interop['opengamedata_jsonl']['line_count']}` lines, `valid = {interop['opengamedata_jsonl']['valid']}`, `raw_response_leaks = {interop['opengamedata_jsonl']['raw_response_leaks']}`, `scaffold_audit_events = {interop['opengamedata_jsonl']['scaffold_audit_events']}`.",
+            f"- **`opengamedata.tsv`** (12-col `ogd-core`): `{interop['opengamedata_tsv']['row_count']}` rows, `headers_valid = {interop['opengamedata_tsv']['headers_valid']}`, `valid = {interop['opengamedata_tsv']['valid']}`, `raw_response_leaks = {interop['opengamedata_tsv']['raw_response_leaks']}`.",
             f"- **`xapi_sg.json`**: `{interop['xapi_sg_json']['statement_count']}` statements, `valid = {interop['xapi_sg_json']['valid']}`, `mbox_pii_leaks = {interop['xapi_sg_json']['mbox_pii_leaks']}`, `invalid_uuids = {interop['xapi_sg_json']['invalid_uuids']}`.",
             "",
         ]
@@ -583,6 +650,7 @@ def main() -> None:
     all_aligned = (
         len(spss_df) == int(manifest["sessionCount"])
         and interop["opengamedata_jsonl"]["matches_manifest_event_count"]
+        and interop["opengamedata_tsv"]["matches_manifest_event_count"]
         and interop["xapi_sg_json"]["matches_manifest_event_count"]
     )
 
@@ -691,6 +759,7 @@ def main() -> None:
     assert lsa_analysis["sdk_cross_check"]["total_transitions_match"], "LSA transition count mismatch vs SDK."
     assert lsa_analysis["sdk_cross_check"]["max_abs_z_diff"] < 1e-3, "LSA z-score mismatch vs SDK."
     assert interop["opengamedata_jsonl"]["valid"], "OpenGameData JSONL schema check failed."
+    assert interop["opengamedata_tsv"]["valid"], "OpenGameData TSV schema check failed."
     assert interop["xapi_sg_json"]["valid"], "xAPI-SG JSON schema check failed."
 
     (output_dir / "summary_metrics.json").write_text(
@@ -709,6 +778,7 @@ def main() -> None:
                 "ancova_partial_eta_sq": ancova_knowledge["arm_effect"]["partial_eta_sq"],
                 "lsa_max_abs_z_diff_vs_sdk": lsa_analysis["sdk_cross_check"]["max_abs_z_diff"],
                 "ogd_valid": interop["opengamedata_jsonl"]["valid"],
+                "ogd_tsv_valid": interop["opengamedata_tsv"]["valid"],
                 "xapi_valid": interop["xapi_sg_json"]["valid"],
             },
             indent=2,

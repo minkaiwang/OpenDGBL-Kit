@@ -31,12 +31,13 @@ pnpm -r build && pnpm run dataset:generate
 
 | File | Format | Purpose |
 | :--- | :--- | :--- |
-| `spss_wide.csv` | RFC-4180 CSV | Wide-format subject table (90 rows × 22 columns) for SPSS, jamovi, JASP, R, and Python ANCOVA. |
+| `spss_wide.csv` | RFC-4180 CSV | Wide-format subject table (90 rows × 27 columns, incl. 5 process metrics) for SPSS, jamovi, JASP, R, and Python ANCOVA. |
 | `lsa_sequence.csv` | RFC-4180 CSV | Ordered gameplay + scaffold behavior code sequences (2,652 coded rows) for Lag Sequential Analysis. |
 | `lsa_gseq.sds` | GSEQ 5 `.sds` | Sequential Data Interchange Standard file with `*arm` factor and 90 session streams. |
 | `ena_stanza.csv` | RFC-4180 CSV | Binary `0`/`1` Unit (`arm`, `subject_id`) × Conversation (`session_id`, `level_id`) table for `rENA` / ENA Web Tool. |
 | `opengamedata.jsonl` | JSONL | 3,378 OpenGameData-aligned event records with `event_data.scaffold_audit` preserved (`rawResponse` stripped). |
-| `xapi_sg.json` | JSON Array | 3,378 xAPI Serious Games (`https://w3id.org/xapi/seriousgames/v1.0`) compliant statements. |
+| `opengamedata.tsv` | TSV (12-col) | 3,378 UW–Madison `ogd-core` canonical tab-separated rows (`session_id`, `app_id`, `app_version`, `log_version`, `user_id`, `timestamp`, `client_time`, `offset`, `event_name`, `event_sequence_index`, `event_data`, `game_state`). |
+| `xapi_sg.json` | JSON Array | 3,378 xAPI Serious Games (`v1.0`) compliant statements with fine-grained scaffold verbs (`https://opendgbl.org/xapi/verbs/`). |
 | `anonymized_bundle.json` | JSON | Complete PII-scrubbed bundle containing `manifest`, sanitized `sessions`, and all derived exports. |
 | `manifest.json` | JSON | Study metadata, Intervention Fidelity summary, PII redaction counts, and reproducibility hashes. |
 
@@ -62,6 +63,11 @@ pnpm -r build && pnpm run dataset:generate
 | `spoiler_blocks` | integer | Count of LLM outputs intercepted by `createSpoilerGuardrail` (`guardrailAction === 'block_fallback'`). |
 | `fallback_count` | integer | Total static fallbacks triggered (spoiler blocks + simulated provider 503 timeouts). |
 | `fidelity_adherence_rate` | float `[0,1]` | Protocol adherence score (`1.0` indicates zero cross-arm leakage or protocol deviations). |
+| `error_count` | integer | Count of explicit `error` / `adverse_event` gameplay events (or failed attempts when no explicit error events exist). |
+| `levels_completed` | integer | Distinct `levelId` count with a `puzzle_solved`, `level_complete`, or `case_resolved` event. |
+| `scaffold_adopted_count` | integer | Count of `scaffold_adopted` events with `adopted === true`. |
+| `scaffold_adoption_rate` | float `[0,1]` | `scaffold_adopted_count / scaffold_delivered` (blank when `scaffold_delivered === 0`). |
+| `mean_scaffold_latency_ms` | float | Mean scaffold delivery latency in milliseconds (blank when `scaffold_requests === 0`). |
 | `pre_knowledge`, `post_knowledge`, `gain_knowledge` | float | Simulated pre/post domain knowledge scores (0–100 scale) and `post - pre` gain. |
 | `pre_self_efficacy`, `post_self_efficacy`, `gain_self_efficacy` | float | Simulated pre/post inquiry self-efficacy scores (1–5 scale) and `post - pre` gain. |
 | `post_cognitive_load_extraneous` | float | Simulated post-session extraneous cognitive load rating (1–7 scale). |
@@ -97,9 +103,10 @@ From `manifest.json` (verified programmatically at generation time):
 ---
 
 ## 5. Reproducibility Hashes (Dual-Lane FNV-1a)
-- `sessionsHash`: `109dc455812d17a7`
-- `spssCsvHash`: `e48bcb7d2e4bf6f3`
+- `sessionsHash`: `6b099929f1193ed3`
+- `spssCsvHash`: `8dc8d00cdbeb0b7a`
 - `lsaCsvHash`: `8046bbf7c3d6e951`
 - `enaCsvHash`: `745b95daf4362870`
-- `openGameDataHash`: `0e2d0625e67ed663`
-- `xapiHash`: `ea8ef5a9d57ae913`
+- `openGameDataHash`: `52b22103440adea9`
+- `openGameDataTsvHash`: `5f61c4c48a9efe6a`
+- `xapiHash`: `6df1473dcd386b03`

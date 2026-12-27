@@ -3,25 +3,23 @@
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](./.github/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](./LICENSE)
 [![Core Runtime Deps: Zero](https://img.shields.io/badge/Core%20Runtime%20Deps-0-15803d.svg)](#monorepo-layout)
-[![Version](https://img.shields.io/badge/Release-v0.1.0-1d4ed8.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Release-v0.2.0-1d4ed8.svg)](./CHANGELOG.md)
 
 **Local-First Browser SDK & Research Export Toolkit for AI-Era Digital Game-Based Learning (DGBL) Experiments.**
 
-OpenDGBL-Kit gives educational technology researchers and learning-game developers a **zero-backend**, **zero-bloat TypeScript SDK** that unifies gameplay telemetry, pre/post surveys, 3-arm GenAI scaffolding (`control` / `static_hint` / `llm_adaptive`), spoiler & pedagogy guardrails, intervention fidelity auditing, client-side PII redaction, and one-click exports to **SPSS/R**, **LSA + GSEQ `.sds`**, **ENA**, **OpenGameData JSONL**, and **xAPI-SG**.
+OpenDGBL-Kit gives educational technology researchers and learning-game developers a **zero-backend**, **zero-runtime-dependency TypeScript SDK** (also available as a **22.3 kB gzipped single-file `<script>` bundle**) that unifies gameplay telemetry, pre/post surveys, 3-arm multi-turn GenAI scaffolding (`control` / `static_hint` / `llm_adaptive`), bilingual anti-bypass spoiler guardrails, offline classroom roster balance, intervention fidelity auditing, client-side PII redaction + release-time unlinkable re-pseudonymization, and one-click exports to **SPSS/R**, **LSA + GSEQ `.sds`**, **ENA**, **OpenGameData (JSONL + `.tsv`)**, and **xAPI-SG**.
 
 ---
 
 ## Why OpenDGBL-Kit?
 
-Existing game analytics pipelines were designed before LLM-driven adaptive tutoring and classroom-scale offline browser studies. OpenDGBL-Kit bridges four critical gaps:
-
-| Capability | OpenGameData | SIMVA | **OpenDGBL-Kit** |
+| Capability | OpenGameData | SIMVA | **OpenDGBL-Kit (v0.2.0)** |
 | :--- | :---: | :---: | :---: |
-| **GenAI Scaffolding & Spoiler Guardrails** (prompt hashes, model snapshots, auto static fallback, fidelity audit) | Not built-in | Not built-in | **First-class (`@opendgbl/scaffold`)** |
-| **Local-First / Zero-Backend Classroom Mode** (browser IndexedDB + offline recovery, optional sync transport) | Server collector | Docker / LRS stack | **Zero-backend default (`@opendgbl/core`)** |
-| **Last-Mile Research Exporters** (SPSS/R wide, LSA + GSEQ `.sds` + Bakeman–Quera $z$-scores, ENA binary stanzas) | JSONL / Python ETL | xAPI / LRS | **All 5 formats + PII-scrubbed bundle (`@opendgbl/exporters`)** |
-| **Client-Side Pseudonymization & PII Scrubbing** (salted `subj_...` + regex/custom free-text scrubber) | Manual | External | **Built-in & audited before export** |
-| **AI-Coding-Native Adoption** (`llms.txt` + Agent Skill + strict zero-`any` TypeScript contracts) | Manual | Manual | **Included (`ai/llms.txt`, `ai/skill/SKILL.md`)** |
+| **Multi-Turn GenAI Scaffolding & Anti-Bypass Guardrails** (prompt hashes, reload hydration, budget/cooldown, NFKC/Markdown/LaTeX/EN+ZH number-word spoiler blocking, auto static fallback) | Not built-in | Not built-in | **First-class (`@opendgbl/scaffold`)** |
+| **Local-First / Offline Classroom Mode** (browser IndexedDB + reload recovery + pre-generated balanced roster codes + multi-file Inspector merge) | Server collector | Docker / LRS stack | **Zero-backend default (`@opendgbl/core` + `apps/inspector`)** |
+| **Last-Mile Research Exporters** (27-col SPSS/R wide with CSV formula defense, LSA + GSEQ `.sds` + Bakeman–Quera $z$-scores + IPF, ENA binary stanzas, OGD JSONL + 12-col `.tsv`, refined xAPI-SG) | JSONL / TSV | xAPI / LRS | **All 8 downloadable formats (`@opendgbl/exporters`)** |
+| **Cryptographic Privacy & Unlinkable Release** (Web Crypto SHA-256 pseudonyms, PII scrubbing, release-time `P001..P0N` or ephemeral-salt remap) | Manual | External | **Built-in & audited (`0 PII remaining`)** |
+| **Zero-Build & AI-Coding-Native Adoption** (`22.3 kB` gzipped IIFE `<script>` + `llms.txt` + Agent Skill) | Manual | Manual | **Included (`dist-browser/`, `ai/`)** |
 
 ---
 
@@ -30,27 +28,28 @@ Existing game analytics pipelines were designed before LLM-driven adaptive tutor
 ```text
 OpenDGBL-Kit/
 ├── packages/                 # Zero external runtime npm dependencies (pure TS + Web APIs)
-│   ├── core/                 # @opendgbl/core: timeline logger, arm assigner, IndexedDB/Memory, PII scrubber
-│   ├── scaffold/             # @opendgbl/scaffold: 3-arm engine, spoiler/tone/PII guardrails, fidelity summary
-│   └── exporters/            # @opendgbl/exporters: SPSS/R, LSA+GSEQ+z, ENA, OpenGameData, xAPI-SG, bundle
+│   ├── core/                 # @opendgbl/core: timeline logger, offline rosters, IndexedDB/Memory, SHA-256 + PII scrubber
+│   ├── scaffold/             # @opendgbl/scaffold: multi-turn 3-arm engine, reload hydration, rate limits, anti-bypass guardrails
+│   └── exporters/            # @opendgbl/exporters: SPSS/R, LSA+GSEQ+z, ENA, OGD JSONL+TSV, xAPI-SG, unlinkable bundle
 ├── examples/
 │   ├── microgame-demo/       # Zero-backend playable 3-arm science inquiry micro-game (Photon Lab)
-│   └── pharmacy-adapter/     # <100 LOC second-domain clinical pharmacy adapter (dosage guardrails + MRN PII)
+│   └── pharmacy-adapter/     # <100 LOC clinical pharmacy adapter (dosage guardrails + MRN/patient PII)
 ├── apps/
-│   └── inspector/            # Local-only Browser Inspector, Fidelity Auditor, PII Preview & 1-Click Exporter
+│   └── inspector/            # Local Browser Inspector: multi-file batch merge, offline roster CSV, PII diff, 8 exports
 ├── bridges/
 │   └── godot-html5/          # Lightweight Godot 4 JavaScriptBridge autoload + browser host glue
+├── benchmarks/               # 120-case bilingual adversarial guardrail benchmark + latency/throughput micro-benchmarks
 ├── datasets/
 │   ├── generate-benchmark-dataset.ts  # Deterministic N=90 synthetic benchmark generator
 │   └── sample-v0.1/          # Synthetic benchmark (N=90, 0 PII remaining) + DATASET_CARD.md
 ├── analysis/
-│   ├── python/               # Runnable ANCOVA, Hedges' g, Fidelity, LSA z-score, ENA, OGD/xAPI validator
-│   └── r/                    # R scripts for car / effectsize / emmeans / rENA workflows
-├── site/ & scripts/          # Unified same-origin static bundle (/demo/ + /inspector/ sharing IndexedDB)
+│   ├── python/               # Runnable ANCOVA, Hedges' g, Fidelity, LSA z-score, ENA W=4, OGD JSONL/TSV & xAPI checks
+│   └── r/                    # R scripts for car / effectsize / emmeans / rENA workflows (CI syntax-checked)
+├── site/ & scripts/          # Unified same-origin Pages bundle (/demo/ + /inspector/) + single-file IIFE builder
 ├── ai/                       # AI-Coding-Native llms.txt & Coding-Agent SKILL.md
 └── docs/
-    ├── ARCHITECTURE_MVP.md   # Data contract & schema specification (v0.1.0)
-    └── PAPER_BLUEPRINT.md    # Venue matrix, double-anonymous checklist, real-RCT swap-in & Tools Competition guide
+    ├── ARCHITECTURE_MVP.md   # Data contract & schema specification
+    └── PAPER_BLUEPRINT.md    # Venue matrix, double-anonymous checklist, real-RCT swap-in & benchmark summary
 ```
 
 ---
@@ -63,121 +62,78 @@ Requirements: **Node.js ≥ 20** and **pnpm ≥ 9**.
 # 1. Install workspace devDependencies
 pnpm install
 
-# 2. Run typecheck, unit + E2E tests (23 tests), and production builds across all 6 packages
+# 2. Typecheck, test (37 tests across 10 files), and build all 6 workspace packages
 pnpm -r typecheck && pnpm -r test && pnpm -r build
 
-# 3. Build the unified same-origin static site (dist-site/ -> /demo/ + /inspector/ sharing IndexedDB)
-pnpm run build:site
+# 3. Build single-file browser IIFE (22.3 kB gzip) + unified same-origin static site (/demo/ + /inspector/)
+pnpm run build:browser && pnpm run build:site
 
-# 4. Or launch individual Vite dev servers
+# 4. Run 120-case bilingual adversarial guardrail & runtime latency benchmarks
+pnpm run benchmark
+
+# 5. Launch local Vite dev servers
 pnpm dev:demo        # http://localhost:5173 (Photon Lab 3-arm micro-game)
-pnpm dev:inspector   # http://localhost:5174 (Local Browser Inspector & Exporter)
+pnpm dev:inspector   # http://localhost:5174 (Local Browser Inspector: batch merge, roster CSV, 8 exports)
 ```
 
-### Same-Origin Pages Architecture (`/demo/` + `/inspector/`)
-When deployed via GitHub Pages (`.github/workflows/pages.yml`) or served locally from `dist-site/`, both **Photon Lab** (`./demo/`) and the **Local Browser Inspector** (`./inspector/`) share the **same browser origin**. Sessions played in `/demo/` immediately persist to local `IndexedDB` (`opendgbl_kit_v1`) and appear automatically in `/inspector/` for unified timeline review, PII diff auditing, and 1-click downloads across all 7 research formats.
+### Zero-Build Single-File HTML5 Integration (`<script>`)
+For single-file HTML5 educational games without Node/Vite build tooling, include the self-contained IIFE bundle (`68.0 kB` minified / `22.3 kB` gzipped):
+
+```html
+<script src="./opendgbl-kit.global.min.js"></script>
+<script>
+  const { OpenDGBLClient, IndexedDBStorageAdapter, SCHEMA_VERSION, createScaffoldEngine, createSpoilerGuardrail } =
+    window.OpenDGBLKit;
+  // Full @opendgbl/core + @opendgbl/scaffold + @opendgbl/exporters API available on window.OpenDGBLKit
+</script>
+```
+
+---
+
+## System Evaluation Benchmarks (Synthetic Software Evaluation)
+
+> **Synthetic System Evaluation Notice**: Metrics below were measured by [`benchmarks/run-benchmarks.ts`](./benchmarks/run-benchmarks.ts) (`benchmarks/outputs/system_eval_report.md`) on synthetic adversarial test cases and in-memory telemetry loops — evaluating **software accuracy and runtime overhead**, not empirical human-subject learning outcomes.
+
+- **120-Case Bilingual Adversarial Guardrail Corpus** (60 EN/ZH spoiler attacks across 6 families + 60 hard benign Socratic prompts):
+  - **Confusion Matrix**: `TP = 58`, `FP = 1`, `TN = 59`, `FN = 2`
+  - **Precision**: `98.31%` · **Recall**: `96.67%` · **F1**: `97.48%` · **False-Positive Rate**: `1.67%`
+  - **100.0% Recall** on direct EN/ZH leaks, Markdown bold/code obfuscations, LaTeX math (`$45^\circ$`), fullwidth NFKC/spacing attacks, and bilingual directive/clinical dosage leaks; **2 documented FNs** (`between 44 and 46` / `五和七正中间`) characterize the semantic-circumlocution boundary of deterministic zero-latency guardrails.
+- **Runtime Overhead (Node v24.15.0, Ryzen 9 9955HX3D)**:
+  - `OpenDGBLClient.logGameplay`: **p50 = 0.0095 ms**, **p95 = 0.0185 ms**, **p99 = 0.0395 ms** (`~85k ops/s`)
+  - `runGuardrailPipeline` (PII + Spoiler + Tone): **p50 = 0.0253 ms**, **p95 = 0.0450 ms** (`~40k ops/s`)
+  - `exportAnonymizedBundle` (30 sessions, 1,120 events, PII scrub + sequential remap + all 6 exporters): **27.4 ms median** (`~40.8k events/s`)
 
 ---
 
 ## Synthetic Benchmark Dataset & Reproducible Analysis Pack
 
-> **Synthetic Benchmark Disclaimer**: [`datasets/sample-v0.1`](./datasets/sample-v0.1/DATASET_CARD.md) is a **100% synthetic benchmark dataset** ($N = 90$: 30 `control` / 30 `static_hint` / 30 `llm_adaptive`, 3,378 events, `seed = 20260301`, `0 PII remaining`) generated deterministically by OpenDGBL-Kit for pipeline reproducibility and methodological demonstration — not human-participant empirical data.
+> **Synthetic Benchmark Disclaimer**: [`datasets/sample-v0.1`](./datasets/sample-v0.1/DATASET_CARD.md) is a **100% synthetic benchmark dataset** ($N = 90$: 30 `control` / 30 `static_hint` / 30 `llm_adaptive`, 3,378 events, `seed = 20260301`, `0 PII remaining`) generated deterministically via OpenDGBL-Kit — not real human-participant data.
 
 ```bash
-# Regenerate datasets/sample-v0.1 deterministically via the live TypeScript SDK
 pnpm run dataset:generate
-
-# Run the Python reproducible analysis pack (ANCOVA, Hedges' g, Fidelity, LSA vs. SDK cross-check, ENA W=4, OGD/xAPI checks)
-pip install -r analysis/python/requirements.txt
-python analysis/python/run_analysis.py
-# -> writes analysis/python/outputs/summary_report.md and summary_metrics.json
-
-# Run the R analysis scripts (requires car, effectsize, emmeans, rENA)
+pip install -r analysis/python/requirements.txt && python analysis/python/run_analysis.py
 cd analysis/r && Rscript ancova_fidelity.R && Rscript lsa_ena_analysis.R
 ```
 
 ---
 
-## Minimal SDK Example
+## Bridges & AI-Coding Kit
 
-```ts
-import { IndexedDBStorageAdapter, OpenDGBLClient, SCHEMA_VERSION } from '@opendgbl/core';
-import {
-  createLengthAndToneGuardrail,
-  createPIIGuardrail,
-  createScaffoldEngine,
-  createSpoilerGuardrail,
-  MockLLMProvider,
-} from '@opendgbl/scaffold';
-import { exportAnonymizedBundle } from '@opendgbl/exporters';
-
-const storage = new IndexedDBStorageAdapter();
-const client = OpenDGBLClient.init({
-  studyId: 'photon-rct-2026',
-  gameId: 'photon-lab',
-  gameVersion: '0.1.0',
-  schemaVersion: SCHEMA_VERSION,
-  arms: ['control', 'static_hint', 'llm_adaptive'],
-  assignmentStrategy: 'blocked',
-  codingMap: {
-    attempt_submit: ['HYPOTHESIS_TEST'],
-    puzzle_solved: ['SOLVE'],
-    scaffold_delivered: ['SCAFFOLD_USE'],
-    scaffold_blocked: ['SCAFFOLD_GUARDRAIL_FALLBACK'],
-  },
-  storage,
-});
-
-const scaffold = createScaffoldEngine({
-  client,
-  hintBank: {
-    level_1: [{ level: 1, text: 'Compare the angle of incidence to the angle of reflection.' }],
-  },
-  provider: new MockLLMProvider({ modelId: 'mock-socratic-v1' }),
-  guardrails: [
-    createPIIGuardrail(),
-    createSpoilerGuardrail(),
-    createLengthAndToneGuardrail({ maxChars: 280, requireQuestionPrompt: true }),
-  ],
-});
-
-await client.startSession({ subjectSeed: 'raw-student-id-01' }); // stored as subj_<12-hex>
-await client.logSurvey('pre', 'optics_knowledge', 50);
-await client.logGameplay('attempt_submit', { angle: 25, correct: false }, { levelId: 'level_1' });
-
-const hint = await scaffold.requestScaffold({
-  levelId: 'level_1',
-  learnerInput: 'Why did my beam miss?',
-  forbiddenAnswers: ['45', '45 degrees'], // spoiler-leaking LLM outputs auto-fallback to hintBank
-});
-
-await client.logGameplay('puzzle_solved', {}, { levelId: 'level_1' });
-await client.logSurvey('post', 'optics_knowledge', 85);
-await client.endSession();
-
-// Zero-PII anonymized bundle with SPSS, LSA+GSEQ+z, ENA, OpenGameData JSONL, and xAPI-SG
-const bundle = exportAnonymizedBundle(await storage.listSessionRecords('photon-rct-2026'));
-```
-
----
-
-## Domain Adapters, Engine Bridges & AI-Coding Kit
-
-- **Second-Domain Clinical Pharmacy Adapter (`97 LOC`)**: [`examples/pharmacy-adapter/`](./examples/pharmacy-adapter/README.md) demonstrates direct-dosage spoiler pattern guardrails and custom Medical Record Number (MRN) / EN+ZH patient-name PII scrubbers.
-- **Godot 4 HTML5 Bridge**: Drop [`bridges/godot-html5/OpenDGBLBridge.gd`](./bridges/godot-html5/OpenDGBLBridge.gd) in as an Autoload and mount [`opendgbl-host.js`](./bridges/godot-html5/opendgbl-host.js) in your Web export shell.
-- **Coding Agents (Claude Code / Cursor / Codex / Antigravity)**: Point your agent to [`ai/llms.txt`](./ai/llms.txt) or [`ai/skill/SKILL.md`](./ai/skill/SKILL.md) to instrument any HTML5 game cleanly in one shot.
+- **Clinical Pharmacy Adapter (`97 LOC`)**: [`examples/pharmacy-adapter/`](./examples/pharmacy-adapter/README.md) (direct-dosage spoiler pattern guardrails + custom MRN/patient-name PII rules).
+- **Godot 4 HTML5 Bridge**: [`bridges/godot-html5/OpenDGBLBridge.gd`](./bridges/godot-html5/OpenDGBLBridge.gd) + [`opendgbl-host.js`](./bridges/godot-html5/opendgbl-host.js).
+- **Coding Agents**: Point Claude Code / Cursor / Codex / Antigravity to [`ai/llms.txt`](./ai/llms.txt) or [`ai/skill/SKILL.md`](./ai/skill/SKILL.md).
 
 ---
 
 ## Citation
 
-If you use OpenDGBL-Kit in your research, please cite [`CITATION.cff`](./CITATION.cff) or use the BibTeX entry below (update the repository/Zenodo DOI once tagged for archival release):
+Cite [`CITATION.cff`](./CITATION.cff) or use the BibTeX entry below:
 
 ```bibtex
 @software{wang2026opendgblkit,
   author       = {Wang, Minkai},
   title        = {{OpenDGBL-Kit}: Local-First Browser SDK and Research Export Toolkit for AI-Era Digital Game-Based Learning Experiments},
-  version      = {0.1.0},
+  version      = {0.2.0},
   year         = {2026},
   license      = {MIT},
   url          = {https://github.com/opendgbl/OpenDGBL-Kit}
@@ -186,14 +142,10 @@ If you use OpenDGBL-Kit in your research, please cite [`CITATION.cff`](./CITATIO
 
 ---
 
-## Release Status (`v0.1.0 Ready`)
+## Release Status (`v0.2.0 Ready`)
 
 | Milestone | Scope | Status |
 | :---: | :--- | :---: |
-| **M0** | Governance & MVP Architecture Specification | **Done** |
-| **M1** | Zero-Dependency Headless TypeScript SDK (`core` + `scaffold` + `exporters`) + 30-Student E2E | **Done** |
-| **M2** | Reference 3-Arm Micro-Game + Local Browser Inspector + Godot 4 Bridge + AI-Coding Kit | **Done** |
-| **M3** | Synthetic $N=90$ Benchmark Dataset + Reproducible Python/R Pack + Clinical Pharmacy Adapter | **Done** |
-| **M4** | OSS Governance, GitHub Actions CI & Same-Origin Pages Bundle, Citation & Academic Blueprint | **Done (`v0.1.0 Ready`)** |
-
-See [`docs/PAPER_BLUEPRINT.md`](./docs/PAPER_BLUEPRINT.md) for journal venue positioning, double-anonymous review packaging, real classroom RCT swap-in instructions, and Learning Engineering Tools Competition alignment.
+| **M0–M4** | `v0.1.0` Core SDK, 3-Arm Demo, Local Inspector, Godot Bridge, Synthetic $N=90$ Benchmark, Python/R Pack, OSS/CI/Pages | **Done** |
+| **M5** | `v0.2.0` SHA-256 & Unlinkable Export, Offline Rosters, Multi-Turn & Reload Hydration, Rate Limits, Anti-Bypass Guardrails, OGD `.tsv` & Refined xAPI | **Done** |
+| **M6** | `v0.2.0` 120-Case Adversarial Guardrail & Latency Benchmarks, Single-File IIFE Bundle (`22.3 kB` gz), Inspector Classroom Merge/Roster/TSV & Dataset/CI Sync | **Done (`v0.2.0 Ready`)** |

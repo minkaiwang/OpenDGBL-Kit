@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.2.0 M5 Accepted (Hardened) → Ready for M6 (Adversarial Benchmark, Browser IIFE Bundle, Classroom Batch Merge & Dataset Sync)`
-- **Current Main Branch / Baseline**: `main` (`0b4546d` M5 accepted + xAPI verb IRI fix)
+- **Current Phase**: `v0.2.0 M6 Completed (Release-Ready) → Ready for Master Control Final Acceptance`
+- **Current Main Branch / Baseline**: `main` (v0.1.0 `2e7773b` → M5 `0b4546d`/`29bb2c1` → M6 Benchmarks, IIFE Bundle & Classroom Sync)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -22,7 +22,7 @@
 | **M3** | Real DGBL Game Integration + Reproducible Analysis Pack | `examples/pharmacy-adapter/**`, `analysis/{python,r}/**`, `datasets/sample-v0.1/**` | **Done** | Synthetic $N=90$ benchmark dataset (`0 PII remaining`); runnable Python ANCOVA/Fidelity/LSA/ENA/Interop pack + R `car`/`effectsize`/`rENA` scripts; <100 LOC pharmacy adapter verified. |
 | **M4** | Public Open-Source Release & Paper Submission | `LICENSE`, `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/workflows/**`, `site/**`, `scripts/build-site.mjs`, `docs/PAPER_BLUEPRINT.md`, `README.md` | **Done** | OSS governance & citation metadata; CI + same-origin GitHub Pages bundle verified; npm publish metadata on core packages; academic submission blueprint ready (no remote push/publish executed). |
 | **M5** | v0.2.0 Core Hardening (Privacy, Multi-Turn & Anti-Bypass Guardrails, Roster, Interop) | `packages/core/**`, `packages/scaffold/**`, `packages/exporters/**` | **Done** | Release-time unlinkable re-pseudonymization; offline balanced roster codes; multi-turn scaffold history + reload state recovery + rate/cooldown budget; bilingual anti-bypass spoiler guardrail (Markdown/LaTeX/NFKC/number-words); enriched SPSS metrics + CSV formula defense + OGD `.tsv` + refined xAPI-SG verbs; zero runtime deps preserved. |
-| **M6** | v0.2.0 System Evaluation Benchmark, Browser IIFE Bundle & Classroom Batch Merge | `benchmarks/**`, `scripts/build-browser-bundle.mjs`, `apps/inspector/**`, `ai/**`, `datasets/**`, `analysis/**`, `.github/workflows/ci.yml` | **Ready (Next)** | 120-case bilingual adversarial guardrail Precision/Recall/F1 benchmark + latency overhead benchmark; single-file `<script>` browser global bundle; Inspector multi-file deduplicated batch import + offline roster code generator + OGD `.tsv` & unlinkable export toggle; regenerated benchmark dataset & green CI. |
+| **M6** | v0.2.0 System Evaluation Benchmark, Browser IIFE Bundle & Classroom Batch Merge | `benchmarks/**`, `scripts/build-browser-bundle.mjs`, `apps/inspector/**`, `ai/**`, `datasets/**`, `analysis/**`, `.github/workflows/ci.yml` | **Done** | 120-case bilingual adversarial guardrail Precision/Recall/F1 benchmark + latency overhead benchmark; single-file `<script>` browser global bundle (`22.32 kB` gzip); Inspector multi-file deduplicated batch import + offline roster code generator + OGD `.tsv` & unlinkable export toggle; regenerated benchmark dataset & green CI. |
 
 ---
 
@@ -175,3 +175,19 @@
 - **Standards Fix Applied**:
   - `packages/exporters/src/xapi.ts` (+ `m5-exporters-hardening.test.ts`): Moved OpenDGBL custom GenAI scaffolding verb IRIs (`requested`, `received`, `interrupted`, `fallback`, `applied`) from e-UCM's `w3id.org/xapi/seriousgames/verbs/` namespace to `https://opendgbl.org/xapi/verbs/` to avoid IRI squatting under IEEE 9274.1.1 while preserving official ADL and e-UCM `accessed` verbs.
 - **Next**: Spin up Dev Window #6 for **M6** (120-case guardrail adversarial benchmark + latency micro-benchmark + single-file browser IIFE bundle + Inspector multi-file classroom merge/roster/TSV/re-pseudonymization + dataset/CI sync).
+
+### [2026-12-26] M6 · Dev Window #6
+- **Baseline**: `main` @ `29bb2c1` (`packages/*`, `examples/microgame-demo`, `examples/pharmacy-adapter` untouched).
+- **Files Created / Updated**:
+  - `benchmarks/{guardrail-cases,run-benchmarks}.ts` & `benchmarks/outputs/{system_eval_report.md,system_eval_metrics.json}`: 120-case EN/ZH adversarial guardrail evaluation (60 spoilers across 6 attack families + 60 hard benign Socratic cases) + runtime latency/export throughput micro-benchmarks (`pnpm run benchmark`).
+  - `scripts/{browser-entry.ts,build-browser-bundle.mjs}` & `scripts/build-site.mjs` + `.gitignore` (`dist-browser/` ignored): Single-file zero-build IIFE `opendgbl-kit.global.js` (139.11 kB) and `opendgbl-kit.global.min.js` (**68.01 kB / 22.32 kB gzip**) exposing `window.OpenDGBLKit`, verified in clean Node `vm` sandbox and bundled into `dist-site/`.
+  - `apps/inspector/**`: Multi-file deduplicated batch import (`<input multiple>`, `mergeSessionRecords` reporting `+added / updated / duplicate skipped`), offline balanced classroom roster CSV generator drawer (`buildClassroomRoster`), live release-time re-pseudonymization selector (`none` / `sequential` / `ephemeral_hash`), 8th export format (`OpenGameData .tsv`), and 2 new Vitest tests (`inspector.test.ts`: 4/4 passed).
+  - `datasets/generate-benchmark-dataset.ts` & `datasets/sample-v0.1/**`: Regenerated $N=90$ synthetic benchmark with 27-col `spss_wide.csv`, 12-col `opengamedata.tsv`, refined xAPI verbs, `0 PII remaining`, and updated `DATASET_CARD.md`.
+  - `analysis/python/run_analysis.py` (+ `outputs/**`) & `analysis/r/ancova_fidelity.R`: Added 12-col `opengamedata.tsv` schema validation and `scaffold_adoption_rate` / process metrics reporting.
+  - `ai/{llms.txt,skill/SKILL.md}`, `.github/workflows/ci.yml` (added `build:browser`, `benchmark`, `r-syntax-check`), `CHANGELOG.md` (`v0.2.0`), `README.md`, and `docs/PAPER_BLUEPRINT.md` (Section 5 system evaluation summary).
+- **Verified**:
+  - `pnpm -r typecheck && pnpm -r test && pnpm -r build`: 6/6 packages 0 TS errors, 10 test files / **37/37 tests passed**.
+  - `pnpm run build:browser && pnpm run build:site`: IIFE sandbox smoke test PASSED (`22.32 kB` gzip) and unified `dist-site/` built cleanly.
+  - `pnpm run benchmark`: **TP=58, FP=1, TN=59, FN=2** (**Precision 98.31%, Recall 96.67%, F1 97.48%, FPR 1.67%**); `logGameplay` p50 `0.0094 ms` / p95 `0.0134 ms`; `runGuardrailPipeline` p50 `0.0257 ms` / p95 `0.0471 ms`; 1,120-event full bundle `27.58 ms`.
+  - `pnpm run dataset:generate && D:\PYTHON313\python.exe analysis/python/run_analysis.py`: OK (`ogd_valid = true`, `ogd_tsv_valid = true`, `xapi_valid = true`, `lsa_max_abs_z_diff_vs_sdk = 0.0`, `0 PII remaining`).
+- **Next**: Master Control final `v0.2.0` acceptance review (no remote push or npm publish executed).

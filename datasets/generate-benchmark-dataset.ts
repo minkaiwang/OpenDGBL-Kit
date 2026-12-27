@@ -465,11 +465,13 @@ async function generateDataset(): Promise<void> {
   const remainingSessionsPii = detectPII(bundle.sessions).totalRedactions;
   const remainingSpssPii = detectPII(bundle.exports.spssWideCsv).totalRedactions;
   const remainingOgdPii = detectPII(bundle.exports.openGameDataJsonl).totalRedactions;
+  const remainingOgdTsvPii = detectPII(bundle.exports.openGameDataTsv).totalRedactions;
   const remainingXapiPii = detectPII(bundle.exports.xapiSgStatements).totalRedactions;
   if (
     remainingSessionsPii !== 0 ||
     remainingSpssPii !== 0 ||
     remainingOgdPii !== 0 ||
+    remainingOgdTsvPii !== 0 ||
     remainingXapiPii !== 0
   ) {
     throw new Error(
@@ -477,6 +479,7 @@ async function generateDataset(): Promise<void> {
         remainingSessionsPii,
         remainingSpssPii,
         remainingOgdPii,
+        remainingOgdTsvPii,
         remainingXapiPii,
       })}`,
     );
@@ -490,6 +493,7 @@ async function generateDataset(): Promise<void> {
     bundle.exports.lsa.gseqSds,
     bundle.exports.enaStanzaCsv,
     bundle.exports.openGameDataJsonl,
+    bundle.exports.openGameDataTsv,
     xapiJson,
   ].join('\n');
 
@@ -515,6 +519,7 @@ async function generateDataset(): Promise<void> {
       lsaGseqSds: 'lsa_gseq.sds',
       enaStanzaCsv: 'ena_stanza.csv',
       openGameDataJsonl: 'opengamedata.jsonl',
+      openGameDataTsv: 'opengamedata.tsv',
       xapiSgJson: 'xapi_sg.json',
       anonymizedBundleJson: 'anonymized_bundle.json',
     },
@@ -527,6 +532,11 @@ async function generateDataset(): Promise<void> {
   writeFileSync(
     resolve(OUTPUT_DIR, 'opengamedata.jsonl'),
     `${bundle.exports.openGameDataJsonl}\n`,
+    'utf8',
+  );
+  writeFileSync(
+    resolve(OUTPUT_DIR, 'opengamedata.tsv'),
+    `${bundle.exports.openGameDataTsv}\n`,
     'utf8',
   );
   writeFileSync(resolve(OUTPUT_DIR, 'xapi_sg.json'), `${xapiJson}\n`, 'utf8');

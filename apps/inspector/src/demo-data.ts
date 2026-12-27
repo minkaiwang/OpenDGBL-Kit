@@ -1,6 +1,9 @@
 import {
+  generateBalancedRoster,
   OpenDGBLClient,
   SCHEMA_VERSION,
+  type BalancedRoster,
+  type ExperimentalArm,
   type SessionRecord,
   type StorageAdapter,
 } from '@opendgbl/core';
@@ -273,4 +276,101 @@ export function parseImportedSessionsJson(rawJson: string): SessionRecord[] {
   throw new Error(
     'Unsupported JSON format. Expected SessionRecord, SessionRecord[], or AnonymizedBundle.',
   );
+}
+
+export interface SessionMergeResult {
+  merged: SessionRecord[];
+  toPersist: SessionRecord[];
+  added: number;
+  updated: number;
+  skipped: number;
+}
+
+function isIncomingMoreComplete(existing: SessionRecord, incoming: SessionRecord): boolean {
+  const existingEnded = Boolean(existing.session.endedAtIso);
+  const incomingEnded = Boolean(incoming.session.endedAtIso);
+  if (incomingEnded && !existingEnded) {
+    return true;
+  }
+  if (!incomingEnded && existingEnded) {
+    return false;
+  }
+  if (incoming.events.length > existing.events.length) {
+    return true;
+  }
+  if (
+    incoming.events.length === existing.events.length &&
+    incoming.session.endedAtIso &&
+    existing.session.endedAtIso &&
+    incoming.session.endedAtIso > existing.session.endedAtIso
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Deduplicates and merges multi-file classroom imports by `sessionId`, keeping the
+ * most complete record (ended over in-progress, or more timeline events) while counting
+ * added, updated, and duplicate-skipped sessions.
+ */
+export function mergeSessionRecords(
+  existing: readonly SessionRecord[],
+  incoming: readonly SessionRecord[],
+): SessionMergeResult {
+  const byId = new Map<string, SessionRecord>();
+  for (const rec of existing) {
+    byId.set(rec.session.sessionId, rec);
+  }
+
+  const persistedIds = new Set<string>();
+  let added = 0;
+  let updated = 0;
+  let skipped = 0;
+
+  for (const rec of incoming) {
+    const sid = rec.session.sessionId;
+    const current = byId.get(sid);
+    if (!current) {
+      byId.set(sid, rec);
+      persistedIds.add(sid);
+      added += 1;
+    } else if (isIncomingMoreComplete(current, rec)) {
+      byId.set(sid, rec);
+      persistedIds.add(sid);
+      updated += 1;
+    } else {
+      skipped += 1;
+    }
+  }
+
+  const merged = Array.from(byId.values()).sort((a, b) =>
+    a.session.startedAtIso.localeCompare(b.session.startedAtIso),
+  );
+  const toPersist = merged.filter((r) => persistedIds.has(r.session.sessionId));
+
+  return { merged, toPersist, added, updated, skipped };
+}
+
+/**
+ * Generates an offline block-balanced classroom entry-code roster (`P01..P40`).
+ */
+export function buildClassroomRoster(options: {
+  studyId: string;
+  count: number;
+  codePrefix?: string;
+  arms?: readonly ExperimentalArm[];
+  rng?: () => number;
+}): BalancedRoster {
+  const arms: readonly ExperimentalArm[] =
+    options.arms && options.arms.length > 0
+      ? options.arms
+      : ['control', 'static_hint', 'llm_adaptive'];
+  return generateBalancedRoster({
+    studyId: options.studyId.trim() || 'classroom-study',
+    arms,
+    count: Math.max(1, Math.min(5000, Math.floor(options.count))),
+    codePrefix: options.codePrefix?.trim() || 'P',
+    rng: options.rng,
+  });
 }

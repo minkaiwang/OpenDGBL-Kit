@@ -79,12 +79,47 @@
         "median": 87472.5,
         "iqr": 16396.5
       },
+      "error_count": {
+        "n": 30,
+        "mean": 7.0333,
+        "sd": 2.4703,
+        "median": 8.0,
+        "iqr": 1.75
+      },
+      "levels_completed": {
+        "n": 30,
+        "mean": 2.6,
+        "sd": 0.5632,
+        "median": 3.0,
+        "iqr": 1.0
+      },
       "scaffold_requests": {
         "n": 30,
         "mean": 1.1667,
         "sd": 0.8743,
         "median": 1.0,
         "iqr": 1.0
+      },
+      "scaffold_adopted_count": {
+        "n": 30,
+        "mean": 0.0,
+        "sd": 0.0,
+        "median": 0.0,
+        "iqr": 0.0
+      },
+      "scaffold_adoption_rate": {
+        "n": 0,
+        "mean": 0.0,
+        "sd": 0.0,
+        "median": 0.0,
+        "iqr": 0.0
+      },
+      "mean_scaffold_latency_ms": {
+        "n": 23,
+        "mean": 0.0,
+        "sd": 0.0,
+        "median": 0.0,
+        "iqr": 0.0
       },
       "spoiler_blocks": {
         "n": 30,
@@ -165,12 +200,47 @@
         "median": 74070.5,
         "iqr": 12094.25
       },
+      "error_count": {
+        "n": 30,
+        "mean": 4.3333,
+        "sd": 1.0283,
+        "median": 4.0,
+        "iqr": 1.0
+      },
+      "levels_completed": {
+        "n": 30,
+        "mean": 2.9333,
+        "sd": 0.2537,
+        "median": 3.0,
+        "iqr": 0.0
+      },
       "scaffold_requests": {
         "n": 30,
         "mean": 1.9667,
         "sd": 0.7184,
         "median": 2.0,
         "iqr": 0.75
+      },
+      "scaffold_adopted_count": {
+        "n": 30,
+        "mean": 1.2333,
+        "sd": 0.8584,
+        "median": 1.0,
+        "iqr": 1.0
+      },
+      "scaffold_adoption_rate": {
+        "n": 30,
+        "mean": 0.6167,
+        "sd": 0.3692,
+        "median": 0.5,
+        "iqr": 0.5
+      },
+      "mean_scaffold_latency_ms": {
+        "n": 30,
+        "mean": 0.0,
+        "sd": 0.0,
+        "median": 0.0,
+        "iqr": 0.0
       },
       "spoiler_blocks": {
         "n": 30,
@@ -251,12 +321,47 @@
         "median": 72258.5,
         "iqr": 16679.5
       },
+      "error_count": {
+        "n": 30,
+        "mean": 3.5,
+        "sd": 1.0422,
+        "median": 3.5,
+        "iqr": 1.0
+      },
+      "levels_completed": {
+        "n": 30,
+        "mean": 2.8333,
+        "sd": 0.379,
+        "median": 3.0,
+        "iqr": 0.0
+      },
       "scaffold_requests": {
         "n": 30,
         "mean": 2.3,
         "sd": 0.6513,
         "median": 2.0,
         "iqr": 1.0
+      },
+      "scaffold_adopted_count": {
+        "n": 30,
+        "mean": 1.9,
+        "sd": 0.8449,
+        "median": 2.0,
+        "iqr": 0.75
+      },
+      "scaffold_adoption_rate": {
+        "n": 30,
+        "mean": 0.8222,
+        "sd": 0.3093,
+        "median": 1.0,
+        "iqr": 0.3333
+      },
+      "mean_scaffold_latency_ms": {
+        "n": 30,
+        "mean": 342.2163,
+        "sd": 58.0551,
+        "median": 352.585,
+        "iqr": 69.7475
       },
       "spoiler_blocks": {
         "n": 30,
@@ -450,6 +555,7 @@
         "guardrailTriggered": 0,
         "spoilerBlocks": 0,
         "fallbacks": 0,
+        "rateLimited": 0,
         "meanLatencyMs": 0
       },
       "llm_adaptive": {
@@ -459,6 +565,7 @@
         "guardrailTriggered": 15,
         "spoilerBlocks": 9,
         "fallbacks": 12,
+        "rateLimited": 0,
         "meanLatencyMs": 341.86
       },
       "static_hint": {
@@ -468,6 +575,7 @@
         "guardrailTriggered": 0,
         "spoilerBlocks": 0,
         "fallbacks": 0,
+        "rateLimited": 0,
         "meanLatencyMs": 0
       }
     }
@@ -1062,6 +1170,16 @@
       "non_pseudonymized_users": 0,
       "raw_response_leaks": 0,
       "scaffold_audit_events": 175,
+      "valid": true
+    },
+    "opengamedata_tsv": {
+      "row_count": 3378,
+      "headers_valid": true,
+      "matches_manifest_event_count": true,
+      "malformed_column_rows": 0,
+      "non_pseudonymized_users": 0,
+      "invalid_json_cells": 0,
+      "raw_response_leaks": 0,
       "valid": true
     },
     "xapi_sg_json": {

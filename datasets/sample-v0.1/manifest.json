@@ -19,6 +19,7 @@
     "spoilerBlockCount": 9,
     "piiRedactionCount": 3,
     "fallbackCount": 12,
+    "rateLimitedCount": 0,
     "protocolDeviationCount": 0,
     "offlineBufferedCount": 84,
     "armAdherenceRate": 1,
@@ -58,6 +59,7 @@
         "guardrailTriggered": 0,
         "spoilerBlocks": 0,
         "fallbacks": 0,
+        "rateLimited": 0,
         "meanLatencyMs": 0
       },
       "llm_adaptive": {
@@ -67,6 +69,7 @@
         "guardrailTriggered": 15,
         "spoilerBlocks": 9,
         "fallbacks": 12,
+        "rateLimited": 0,
         "meanLatencyMs": 341.86
       },
       "static_hint": {
@@ -76,6 +79,7 @@
         "guardrailTriggered": 0,
         "spoilerBlocks": 0,
         "fallbacks": 0,
+        "rateLimited": 0,
         "meanLatencyMs": 0
       }
     }
@@ -89,13 +93,15 @@
     "student_id_label": 15
   },
   "rawResponsesStripped": 75,
+  "rePseudonymizeMode": "none",
   "reproducibilityHashes": {
-    "sessionsHash": "109dc455812d17a7",
-    "spssCsvHash": "e48bcb7d2e4bf6f3",
+    "sessionsHash": "6b099929f1193ed3",
+    "spssCsvHash": "8dc8d00cdbeb0b7a",
     "lsaCsvHash": "8046bbf7c3d6e951",
     "enaCsvHash": "745b95daf4362870",
-    "openGameDataHash": "0e2d0625e67ed663",
-    "xapiHash": "ea8ef5a9d57ae913"
+    "openGameDataHash": "52b22103440adea9",
+    "openGameDataTsvHash": "5f61c4c48a9efe6a",
+    "xapiHash": "6df1473dcd386b03"
   },
   "datasetType": "synthetic_benchmark",
   "syntheticNotice": "SYNTHETIC BENCHMARK DATASET generated deterministically via datasets/generate-benchmark-dataset.ts using OpenDGBL-Kit. Not real human-participant data.",
@@ -108,6 +114,7 @@
     "lsaGseqSds": "lsa_gseq.sds",
     "enaStanzaCsv": "ena_stanza.csv",
     "openGameDataJsonl": "opengamedata.jsonl",
+    "openGameDataTsv": "opengamedata.tsv",
     "xapiSgJson": "xapi_sg.json",
     "anonymizedBundleJson": "anonymized_bundle.json"
   }

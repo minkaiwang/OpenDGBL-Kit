@@ -8,9 +8,12 @@ import { computeFidelitySummary } from '@opendgbl/scaffold';
 import {
   exportAnonymizedBundle,
   type AnonymizedBundle,
+  type RePseudonymizationMode,
 } from '@opendgbl/exporters';
 import {
+  buildClassroomRoster,
   generateClassroomDemoSessions,
+  mergeSessionRecords,
   parseImportedSessionsJson,
 } from './demo-data.js';
 
@@ -22,6 +25,11 @@ interface InspectorState {
   selectedSessionId: string | null;
   armFilter: string;
   activeTab: DetailTab;
+  rePseudonymizeMode: RePseudonymizationMode;
+  rosterStudyId: string;
+  rosterCount: number;
+  rosterPrefix: string;
+  rosterPreview: string;
   statusMessage: string;
   confirmClear: boolean;
   busy: boolean;
@@ -35,6 +43,11 @@ const state: InspectorState = {
   selectedSessionId: null,
   armFilter: 'all',
   activeTab: 'timeline',
+  rePseudonymizeMode: 'none',
+  rosterStudyId: 'photon-lab-classroom-2026',
+  rosterCount: 40,
+  rosterPrefix: 'P',
+  rosterPreview: '',
   statusMessage: '',
   confirmClear: false,
   busy: false,
@@ -48,6 +61,7 @@ function recomputeDerived(): void {
   }
 
   state.bundle = exportAnonymizedBundle(state.sessions, {
+    rePseudonymizeOnExport: state.rePseudonymizeMode,
     lsaOptions: { includeCategories: ['gameplay', 'scaffold'] },
     enaOptions: { includeCategories: ['gameplay', 'scaffold'] },
   });
@@ -74,7 +88,7 @@ async function loadFromIndexedDB(): Promise<void> {
     state.statusMessage =
       state.sessions.length > 0
         ? `Loaded ${state.sessions.length} session(s) from local IndexedDB (opendgbl_kit_v1).`
-        : 'Local IndexedDB is empty. Play examples/microgame-demo, import JSON, or generate 15 simulated classroom sessions.';
+        : 'Local IndexedDB is empty. Play examples/microgame-demo, batch-import JSON files, or generate 15 simulated classroom sessions.';
   } finally {
     state.busy = false;
     state.confirmClear = false;
@@ -97,22 +111,74 @@ async function handleGenerateDemo(): Promise<void> {
   }
 }
 
-async function handleImportFile(file: File): Promise<void> {
+async function handleImportFiles(files: FileList): Promise<void> {
+  const fileList = Array.from(files);
+  if (fileList.length === 0) {
+    return;
+  }
+  state.busy = true;
+  render();
+
   try {
-    const text = await file.text();
-    const imported = parseImportedSessionsJson(text);
-    for (const rec of imported) {
+    const incomingAll: SessionRecord[] = [];
+    const failedFiles: string[] = [];
+
+    for (const file of fileList) {
+      try {
+        const text = await file.text();
+        const parsed = parseImportedSessionsJson(text);
+        incomingAll.push(...parsed);
+      } catch (err) {
+        failedFiles.push(`${file.name} (${err instanceof Error ? err.message : String(err)})`);
+      }
+    }
+
+    const existing = await storage.listSessionRecords();
+    const mergeRes = mergeSessionRecords(existing, incomingAll);
+
+    for (const rec of mergeRes.toPersist) {
       await storage.saveSession(rec.session);
       for (const ev of rec.events) {
         await storage.appendEvent(ev);
       }
     }
+
     state.sessions = await storage.listSessionRecords();
     recomputeDerived();
-    state.statusMessage = `Imported ${imported.length} session(s) from "${file.name}" into local IndexedDB.`;
-  } catch (err) {
-    state.statusMessage = `Import failed: ${err instanceof Error ? err.message : String(err)}`;
+
+    const baseMsg = `Imported ${fileList.length} file(s): +${mergeRes.added} added, ${mergeRes.updated} updated, ${mergeRes.skipped} duplicate skipped.`;
+    state.statusMessage =
+      failedFiles.length > 0 ? `${baseMsg} Failed: ${failedFiles.join('; ')}` : baseMsg;
+  } finally {
+    state.busy = false;
+    render();
   }
+}
+
+function handleDownloadRoster(): void {
+  const roster = buildClassroomRoster({
+    studyId: state.rosterStudyId,
+    count: state.rosterCount,
+    codePrefix: state.rosterPrefix,
+  });
+  const counts: Record<string, number> = {};
+  for (const entry of roster.entries) {
+    counts[entry.arm] = (counts[entry.arm] ?? 0) + 1;
+  }
+  const summary = Object.entries(counts)
+    .map(([k, v]) => `${k}=${v}`)
+    .join(', ');
+  const sample = roster.entries
+    .slice(0, 6)
+    .map((e) => `${e.code}:${e.arm}`)
+    .join(' · ');
+
+  state.rosterPreview = `Generated ${roster.entries.length} balanced entry codes (${summary}). Preview: ${sample}${roster.entries.length > 6 ? ' ...' : ''}`;
+  triggerDownload(
+    `opendgbl_roster_${roster.entries.length}.csv`,
+    `${roster.toCSV()}\n`,
+    'text/csv;charset=utf-8',
+  );
   render();
 }
 
@@ -143,7 +209,9 @@ function triggerDownload(filename: string, content: string, mimeType: string): v
   URL.revokeObjectURL(url);
 }
 
-function handleExport(format: 'spss' | 'lsa_csv' | 'gseq' | 'ena' | 'ogd' | 'xapi' | 'bundle'): void {
+type ExportFormat = 'spss' | 'lsa_csv' | 'gseq' | 'ena' | 'ogd' | 'ogd_tsv' | 'xapi' | 'bundle';
+
+function handleExport(format: ExportFormat): void {
   if (!state.bundle) {
     return;
   }
@@ -165,6 +233,13 @@ function handleExport(format: 'spss' | 'lsa_csv' | 'gseq' | 'ena' | 'ogd' | 'xap
         'opendgbl_opengamedata.jsonl',
         state.bundle.exports.openGameDataJsonl,
         'application/x-ndjson;charset=utf-8',
+      );
+      break;
+    case 'ogd_tsv':
+      triggerDownload(
+        'opendgbl_opengamedata.tsv',
+        state.bundle.exports.openGameDataTsv,
+        'text/tab-separated-values;charset=utf-8',
       );
       break;
     case 'xapi':
@@ -201,6 +276,14 @@ function collectPiiDiffPairs(
   cleanSession: SessionRecord,
 ): Array<{ location: string; rawText: string; scrubbedText: string }> {
   const pairs: Array<{ location: string; rawText: string; scrubbedText: string }> = [];
+
+  if (rawSession.session.subjectId !== cleanSession.session.subjectId) {
+    pairs.push({
+      location: 'session.subjectId (release-time re-pseudonymization)',
+      rawText: rawSession.session.subjectId,
+      scrubbedText: cleanSession.session.subjectId,
+    });
+  }
 
   if (rawSession.session.metadata && cleanSession.session.metadata) {
     for (const [key, rawVal] of Object.entries(rawSession.session.metadata)) {
@@ -261,14 +344,43 @@ function collectPiiDiffPairs(
   return pairs;
 }
 
+function renderRosterDrawer(): string {
+  return `<details class="roster-drawer" data-testid="roster-drawer">
+    <summary>Offline Classroom Balanced Roster Generator (Generate Entry Codes CSV)</summary>
+    <div class="roster-grid">
+      <label class="roster-field">
+        Study ID
+        <input id="input-roster-study" type="text" value="${escapeHtml(state.rosterStudyId)}" />
+      </label>
+      <label class="roster-field">
+        Class Size (N)
+        <input id="input-roster-count" type="number" min="3" max="5000" value="${state.rosterCount}" style="width: 96px;" />
+      </label>
+      <label class="roster-field">
+        Code Prefix
+        <input id="input-roster-prefix" type="text" value="${escapeHtml(state.rosterPrefix)}" style="width: 84px;" />
+      </label>
+      <button class="btn primary small" id="btn-dl-roster" type="button" data-testid="btn-dl-roster">
+        Download Balanced Roster (.csv)
+      </button>
+    </div>
+    ${
+      state.rosterPreview
+        ? `<div style="margin-top:8px;font-size:0.78rem;color:var(--muted);" class="mono">${escapeHtml(state.rosterPreview)}</div>`
+        : ''
+    }
+  </details>`;
+}
+
 function renderKpiCards(): string {
   const allEvents = state.sessions.flatMap((s) => s.events);
   const fidelity = computeFidelitySummary(allEvents);
   const manifest = state.bundle?.manifest;
   const armCounts = manifest?.armCounts ?? {};
-  const armSummary = Object.entries(armCounts)
-    .map(([k, v]) => `${k}:${v}`)
-    .join(' · ') || 'No sessions';
+  const armSummary =
+    Object.entries(armCounts)
+      .map(([k, v]) => `${k}:${v}`)
+      .join(' · ') || 'No sessions';
 
   const remainingPii = state.bundle ? detectPII(state.bundle.sessions).totalRedactions : 0;
 
@@ -281,7 +393,7 @@ function renderKpiCards(): string {
     <div class="kpi-card">
       <div class="label">Arm Adherence</div>
       <div class="value">${Math.round(fidelity.armAdherenceRate * 100)}%</div>
-      <div class="sub">Protocol deviations: ${fidelity.protocolDeviationCount}</div>
+      <div class="sub">Deviations: ${fidelity.protocolDeviationCount} · Rate-limited: ${fidelity.rateLimitedCount}</div>
     </div>
     <div class="kpi-card">
       <div class="label">Spoiler Blocks</div>
@@ -317,9 +429,19 @@ function renderKpiCards(): string {
 function renderExportBar(): string {
   const disabled = !state.bundle ? 'disabled' : '';
   return `<section class="export-bar" data-testid="export-bar">
-    <div>
-      <strong>1-Click Anonymized Research Exports</strong>
-      <div style="font-size: 0.76rem; color: var(--muted);">All downloads run through <code>exportAnonymizedBundle()</code> (PII-scrubbed &amp; rawResponse stripped).</div>
+    <div class="export-controls">
+      <div>
+        <strong>1-Click Anonymized Research Exports (8 Formats)</strong>
+        <div style="font-size: 0.76rem; color: var(--muted);">PII-scrubbed &amp; <code>rawResponse</code> stripped via <code>exportAnonymizedBundle()</code>.</div>
+      </div>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:600;color:var(--muted);">
+        Release IDs:
+        <select id="select-repseudonymize" data-testid="select-repseudonymize">
+          <option value="none" ${state.rePseudonymizeMode === 'none' ? 'selected' : ''}>Keep Local (subj_...)</option>
+          <option value="sequential" ${state.rePseudonymizeMode === 'sequential' ? 'selected' : ''}>Sequential Unlinkable (P001..P0N)</option>
+          <option value="ephemeral_hash" ${state.rePseudonymizeMode === 'ephemeral_hash' ? 'selected' : ''}>Ephemeral Hash (One-Time Salt)</option>
+        </select>
+      </label>
     </div>
     <div class="export-buttons">
       <button class="btn small primary" data-export="spss" ${disabled}>SPSS Wide (.csv)</button>
@@ -327,6 +449,7 @@ function renderExportBar(): string {
       <button class="btn small" data-export="gseq" ${disabled}>GSEQ (.sds)</button>
       <button class="btn small" data-export="ena" ${disabled}>ENA Stanza (.csv)</button>
       <button class="btn small" data-export="ogd" ${disabled}>OpenGameData (.jsonl)</button>
+      <button class="btn small" data-export="ogd_tsv" ${disabled}>OpenGameData (.tsv)</button>
       <button class="btn small" data-export="xapi" ${disabled}>xAPI-SG (.json)</button>
       <button class="btn small" data-export="bundle" ${disabled}>Full Bundle (.json)</button>
     </div>
@@ -336,7 +459,7 @@ function renderExportBar(): string {
 function renderEventCard(ev: TimelineEvent): string {
   const audit = ev.scaffoldAudit;
   const payloadSummary = Object.entries(ev.payload)
-    .map(([k, v]) => `${k}=${typeof v === 'string' ? JSON.stringify(v) : JSON.stringify(v)}`)
+    .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
     .join(' · ');
 
   return `<article class="event-card ${ev.category === 'fidelity' ? 'is-fidelity' : ''}">
@@ -385,7 +508,7 @@ function renderDetailPane(): string {
     return `<div class="panel">
       <div class="empty-state">
         <h3>No Sessions Loaded</h3>
-        <p>Click <strong>Generate 15-Student Classroom Demo</strong> above, import a JSON bundle, or play <code>examples/microgame-demo</code> on the same origin.</p>
+        <p>Click <strong>Generate 15-Student Classroom Demo</strong> above, batch-import multiple classroom JSON files, or play <code>examples/microgame-demo</code> on the same origin.</p>
       </div>
     </div>`;
   }
@@ -406,7 +529,8 @@ function renderDetailPane(): string {
     tabContent = `<div data-testid="pii-audit-panel">
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
         <span class="pill ${remaining === 0 ? 'ok' : 'danger'}">Anonymized Export Scan: ${remaining} PII remaining</span>
-        <span class="pill">Total Redactions (All Sessions): ${manifest.piiRedactionCount}</span>
+        <span class="pill">Release IDs: ${escapeHtml(manifest.rePseudonymizeMode)}</span>
+        <span class="pill">Total Redactions: ${manifest.piiRedactionCount}</span>
         <span class="pill">rawResponses Stripped: ${manifest.rawResponsesStripped}</span>
       </div>
       ${
@@ -435,7 +559,7 @@ function renderDetailPane(): string {
           </div>
         </div>
         <div class="diff-col">
-          <h3>Anonymized Export Preview</h3>
+          <h3>Anonymized Export Preview (${escapeHtml(selectedClean?.session.subjectId ?? '')})</h3>
           <div class="diff-list">
             ${
               diffs.length > 0
@@ -495,6 +619,7 @@ function renderDetailPane(): string {
         <h2 class="mono">${escapeHtml(selectedRaw.session.subjectId)} · ${escapeHtml(selectedRaw.session.sessionId)}</h2>
         <div style="font-size:0.76rem;color:var(--muted);">
           Arm: <strong>${escapeHtml(selectedRaw.session.arm)}</strong> · Study: <code>${escapeHtml(selectedRaw.session.studyId)}</code> · ${selectedRaw.events.length} events
+          ${selectedClean && selectedClean.session.subjectId !== selectedRaw.session.subjectId ? ` · Export ID: <code>${escapeHtml(selectedClean.session.subjectId)}</code>` : ''}
         </div>
       </div>
       <div class="tabs">
@@ -560,7 +685,7 @@ function render(): void {
     <header class="header">
       <div>
         <h1>OpenDGBL-Kit · Local Browser Inspector &amp; Research Exporter</h1>
-        <p>Zero-backend local workbench reading browser IndexedDB (<code>opendgbl_kit_v1</code>) or imported JSON bundles.</p>
+        <p>Zero-backend local workbench reading browser IndexedDB (<code>opendgbl_kit_v1</code>) or batch-imported classroom JSON files.</p>
       </div>
       <div class="toolbar">
         <button class="btn primary" id="btn-gen-demo" type="button" data-testid="btn-gen-demo" ${state.busy ? 'disabled' : ''}>
@@ -568,8 +693,8 @@ function render(): void {
         </button>
         <button class="btn" id="btn-refresh" type="button" ${state.busy ? 'disabled' : ''}>Refresh IndexedDB</button>
         <label class="btn file-label">
-          Import JSON / Bundle
-          <input id="input-import-file" type="file" accept=".json,application/json" />
+          Batch Import JSON(s)
+          <input id="input-import-file" type="file" accept=".json,application/json" multiple />
         </label>
         <button class="btn ${state.confirmClear ? 'danger' : ''}" id="btn-clear-db" type="button" data-testid="btn-clear-db" ${state.sessions.length === 0 ? 'disabled' : ''}>
           ${state.confirmClear ? 'Click Again to Confirm Clear' : 'Clear Local DB'}
@@ -579,6 +704,7 @@ function render(): void {
 
     ${state.statusMessage ? `<div class="status-note" data-testid="status-note">${escapeHtml(state.statusMessage)}</div>` : ''}
 
+    ${renderRosterDrawer()}
     ${renderKpiCards()}
     ${renderExportBar()}
 
@@ -606,23 +732,39 @@ function bindEvents(): void {
 
   const fileInput = document.getElementById('input-import-file') as HTMLInputElement | null;
   fileInput?.addEventListener('change', () => {
-    const file = fileInput.files?.[0];
-    if (file) {
-      void handleImportFile(file);
+    if (fileInput.files && fileInput.files.length > 0) {
+      void handleImportFiles(fileInput.files);
     }
+  });
+
+  const rosterStudy = document.getElementById('input-roster-study') as HTMLInputElement | null;
+  rosterStudy?.addEventListener('input', () => {
+    state.rosterStudyId = rosterStudy.value;
+  });
+  const rosterCount = document.getElementById('input-roster-count') as HTMLInputElement | null;
+  rosterCount?.addEventListener('input', () => {
+    state.rosterCount = Math.max(1, Number(rosterCount.value) || 30);
+  });
+  const rosterPrefix = document.getElementById('input-roster-prefix') as HTMLInputElement | null;
+  rosterPrefix?.addEventListener('input', () => {
+    state.rosterPrefix = rosterPrefix.value;
+  });
+  document.getElementById('btn-dl-roster')?.addEventListener('click', () => {
+    handleDownloadRoster();
+  });
+
+  const repseudoSelect = document.getElementById('select-repseudonymize') as HTMLSelectElement | null;
+  repseudoSelect?.addEventListener('change', () => {
+    const val = repseudoSelect.value;
+    state.rePseudonymizeMode =
+      val === 'sequential' || val === 'ephemeral_hash' ? val : 'none';
+    recomputeDerived();
+    render();
   });
 
   document.querySelectorAll<HTMLButtonElement>('[data-export]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const fmt = btn.dataset.export as
-        | 'spss'
-        | 'lsa_csv'
-        | 'gseq'
-        | 'ena'
-        | 'ogd'
-        | 'xapi'
-        | 'bundle'
-        | undefined;
+      const fmt = btn.dataset.export as ExportFormat | undefined;
       if (fmt) {
         handleExport(fmt);
       }

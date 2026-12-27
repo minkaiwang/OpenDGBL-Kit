@@ -1,16 +1,57 @@
-# OpenDGBL-Kit — AI Coding Context (`llms.txt`)
+# OpenDGBL-Kit — AI Coding Context (`llms.txt`, v0.2.0)
 
-> Local-first browser TypeScript SDK & research export toolkit for AI-era Digital Game-Based Learning (DGBL) experiments. Zero runtime npm dependencies in core packages.
+> Local-first browser TypeScript SDK & research export toolkit for AI-era Digital Game-Based Learning (DGBL) experiments. Zero external runtime npm dependencies in core packages (`~22.3 kB` gzipped as a single-file browser `<script>` bundle).
 
-## Packages
-- `@opendgbl/core`: Unified monotonic timeline logger (`OpenDGBLClient`), experimental arm routing (`deterministic_hash` | `random` | `blocked`), local-first persistence (`IndexedDBStorageAdapter` / `MemoryStorageAdapter`), offline `SyncTransport` retry queue, client-side pseudonymization (`pseudonymizeSubject` -> `subj_<12-hex>`), and PII redaction (`redactPII`, `scrubObjectPII`, `detectPII`).
-- `@opendgbl/scaffold`: 3-arm scaffolding orchestrator (`ScaffoldEngine` routing `control` | `static_hint` | `llm_adaptive`), spoiler/tone/PII guardrail pipeline (`createSpoilerGuardrail`, `createLengthAndToneGuardrail`, `createPIIGuardrail`), pluggable LLM providers (`MockLLMProvider`, `OpenAICompatibleProvider`), and `computeFidelitySummary(events)`.
-- `@opendgbl/exporters`: Pure functions accepting `SessionRecord[]` -> `exportSPSSWideCSV`, `exportLSASequence` (CSV + GSEQ `.sds` + Bakeman-Quera lag-1 z-score matrix with optional structural-zero IPF), `exportENAStanzaCSV` (Unit/Conversation/binary `0`/`1` codes), `exportOpenGameDataJSONL`, `exportXAPISGStatements`, and `exportAnonymizedBundle` (mandatory PII scrub + `rawResponse` stripping + manifest + reproducibility hashes).
+## Packages & Browser Global
+- `@opendgbl/core`: Unified monotonic timeline logger (`OpenDGBLClient`), arm routing (`deterministic_hash` | `random` | `blocked` | offline `roster`), `generateBalancedRoster` / `parseRosterCSV`, local-first persistence (`IndexedDBStorageAdapter` / `MemoryStorageAdapter`), offline `SyncTransport` retry queue, salted pseudonymization (`pseudonymizeSubject`, async Web Crypto `pseudonymizeSubjectSha256`), and PII redaction (`redactPII`, `scrubObjectPII`, `detectPII`).
+- `@opendgbl/scaffold`: 3-arm `ScaffoldEngine` (`control` | `static_hint` | `llm_adaptive`) with PII-scrubbed multi-turn dialogue history (`LLMRequest.history`), automatic reload state hydration (`hydrateFromStorage()`), budget/cooldown rate limiting (`maxScaffoldsPerLevel`, `maxScaffoldsPerSession`, `cooldownMs`), bilingual anti-bypass spoiler guardrails (NFKC fullwidth, Markdown, LaTeX, 0–100 EN/ZH number words, directive phrases), `MockLLMProvider` / `OpenAICompatibleProvider`, and `computeFidelitySummary(events)`.
+- `@opendgbl/exporters`: Pure functions accepting `SessionRecord[]` -> `exportSPSSWideCSV` (with `error_count`, `levels_completed`, `scaffold_adopted_count`, `scaffold_adoption_rate`, `mean_scaffold_latency_ms` & OWASP CSV formula-injection defense), `exportLSASequence` (CSV + GSEQ `.sds` + Bakeman–Quera lag-1 z-scores + structural-zero IPF), `exportENAStanzaCSV`, `exportOpenGameDataJSONL`, `exportOpenGameDataTSV` (12-col UW–Madison `ogd-core`), `exportXAPISGStatements` (distinct `requested`/`received`/`interrupted`/`fallback`/`applied` verbs), and `exportAnonymizedBundle` (mandatory PII scrub + `rawResponse` stripping + `rePseudonymizeOnExport: 'none' | 'sequential' | 'ephemeral_hash'`).
+- **Zero-Build Single-File Browser Bundle**: `dist-browser/opendgbl-kit.global.min.js` (also copied to `dist-site/opendgbl-kit.global.min.js`) exposes all three packages on `window.OpenDGBLKit`.
 
-## Minimal Drop-In Integration (HTML5 / TypeScript)
+## Option A — Zero-Build Single-HTML-File Integration (`<script>`)
+
+```html
+<script src="./opendgbl-kit.global.min.js"></script>
+<script>
+  const {
+    OpenDGBLClient, IndexedDBStorageAdapter, SCHEMA_VERSION,
+    createScaffoldEngine, createPIIGuardrail, createSpoilerGuardrail,
+    createLengthAndToneGuardrail, MockLLMProvider, parseRosterCSV,
+    exportAnonymizedBundle,
+  } = window.OpenDGBLKit;
+
+  // Optional: offline globally-balanced roster generated ahead of class
+  const roster = parseRosterCSV('code,arm\nP01,control\nP02,static_hint\nP03,llm_adaptive');
+  const storage = new IndexedDBStorageAdapter();
+  const client = OpenDGBLClient.init({
+    studyId: 'classroom-2026',
+    subjectSalt: 'private-classroom-salt-change-me',
+    gameId: 'my-html-game',
+    gameVersion: '1.0.0',
+    schemaVersion: SCHEMA_VERSION,
+    arms: ['control', 'static_hint', 'llm_adaptive'],
+    roster,
+    codingMap: { attempt_submit: ['HYPOTHESIS_TEST'], puzzle_solved: ['SOLVE'], scaffold_delivered: ['SCAFFOLD_USE'] },
+    storage,
+  });
+
+  const scaffold = createScaffoldEngine({
+    client,
+    hintBank: { level_1: [{ level: 1, text: 'Vary only one slider at a time.' }] },
+    provider: new MockLLMProvider({ modelId: 'mock-tutor-v1' }),
+    maxScaffoldsPerLevel: 3,
+    maxScaffoldsPerSession: 8,
+    cooldownMs: 5000,
+    guardrails: [createPIIGuardrail(), createSpoilerGuardrail(), createLengthAndToneGuardrail({ maxChars: 280, requireQuestionPrompt: true })],
+  });
+</script>
+```
+
+## Option B — TypeScript / Vite / Bundler Integration
 
 ```ts
 import {
+  generateBalancedRoster,
   IndexedDBStorageAdapter,
   OpenDGBLClient,
   SCHEMA_VERSION,
@@ -21,19 +62,24 @@ import {
   createScaffoldEngine,
   createSpoilerGuardrail,
   MockLLMProvider,
-  OpenAICompatibleProvider,
 } from '@opendgbl/scaffold';
 import { exportAnonymizedBundle } from '@opendgbl/exporters';
 
-const storage = new IndexedDBStorageAdapter(); // dbName: 'opendgbl_kit_v1' (auto-falls back to Memory in Node/SSR)
+const roster = generateBalancedRoster({
+  studyId: 'my-study-2026',
+  arms: ['control', 'static_hint', 'llm_adaptive'],
+  count: 30,
+});
 
+const storage = new IndexedDBStorageAdapter();
 const client = OpenDGBLClient.init({
   studyId: 'my-study-2026',
+  subjectSalt: 'private-study-salt-2026',
   gameId: 'my-dgbl-game',
   gameVersion: '1.0.0',
-  schemaVersion: SCHEMA_VERSION, // '0.1.0'
+  schemaVersion: SCHEMA_VERSION,
   arms: ['control', 'static_hint', 'llm_adaptive'],
-  assignmentStrategy: 'blocked', // or 'deterministic_hash' | 'random'
+  roster: roster.lookup,
   codingMap: {
     level_start: ['EXPLORE'],
     attempt_submit: ['HYPOTHESIS_TEST'],
@@ -55,7 +101,9 @@ const scaffold = createScaffoldEngine({
     ],
   },
   provider: new MockLLMProvider({ modelId: 'mock-tutor-v1' }),
-  // Or: new OpenAICompatibleProvider({ baseUrl, apiKey, modelId: 'gpt-4o-mini' })
+  maxHistoryTurns: 6,
+  maxScaffoldsPerLevel: 3,
+  cooldownMs: 5000,
   guardrails: [
     createPIIGuardrail(),
     createSpoilerGuardrail(),
@@ -63,52 +111,35 @@ const scaffold = createScaffoldEngine({
   ],
 });
 
-// 1. Start (or resume after reload via client.resumeSession(sessionId))
-const session = await client.startSession({ subjectSeed: 'participant-01' });
-
-// 2. Log pre-test (flattens into pre_knowledge, post_knowledge, gain_knowledge in SPSS CSV)
+// Start (or resume after reload via client.resumeSession(id); ScaffoldEngine auto-hydrates steps & history)
+await client.startSession({ subjectSeed: 'P01' });
 await client.logSurvey('pre', 'knowledge', 50);
+await client.logGameplay('attempt_submit', { correct: false, guess: 25 }, { levelId: 'level_1', stanzaId: 'L1' });
 
-// 3. Log gameplay on unified monotonic timeline (seq 1, 2, 3...)
-await client.logGameplay('level_start', {}, { levelId: 'level_1', stanzaId: 'L1' });
-await client.logGameplay(
-  'attempt_submit',
-  { correct: false, guess: 25 },
-  { levelId: 'level_1', stanzaId: 'L1' },
-);
-
-// 4. Request arm-routed scaffold with spoiler protection
 const scaf = await scaffold.requestScaffold({
   levelId: 'level_1',
   stanzaId: 'L1',
   learnerInput: 'Why did my reading drop?',
   gameState: { angle: 25 },
-  forbiddenAnswers: ['45', '45 degrees'], // blocked -> auto static fallback + fidelity event
+  forbiddenAnswers: ['45°', '45 degrees'], // pair short digits with units to prevent step-number FPs
 });
 if (scaf.delivered) {
-  showHint(scaf.response);
   await scaffold.recordScaffoldAdoption(scaf.audit.requestId, true, { levelId: 'level_1' });
 }
 
-// 5. Complete post-test and export PII-scrubbed research package
 await client.logGameplay('puzzle_solved', {}, { levelId: 'level_1', stanzaId: 'L1' });
 await client.logSurvey('post', 'knowledge', 85);
 await client.endSession();
 
-const bundle = exportAnonymizedBundle(await storage.listSessionRecords('my-study-2026'));
-// bundle.exports: { spssWideCsv, lsa: { csv, gseqSds, transitionMatrix }, enaStanzaCsv, openGameDataJsonl, xapiSgStatements }
+// Publication-ready unlinkable export (`P001..P0N` consistently across SPSS, LSA, GSEQ, ENA, OGD JSONL/TSV, xAPI-SG)
+const bundle = exportAnonymizedBundle(await storage.listSessionRecords('my-study-2026'), {
+  rePseudonymizeOnExport: 'sequential',
+});
 ```
 
 ## Non-Negotiable Rules for Coding Agents
-1. **Never store raw PII in `subjectId`**: Always pass raw learner strings into `startSession({ subjectSeed })`; the SDK pseudonymizes them into `subj_<12-hex>`.
-2. **Always pass `levelId` on gameplay & scaffold events**: `levelId` maps directly to ENA Conversation windows and level-granularity SPSS rows.
-3. **Always pass `correct: boolean` on attempt events** (`attempt_submit` / `attempt`): `exportSPSSWideCSV` derives `attempt_count`, `correct_count`, and bounded `accuracy_rate` from these events.
-4. **Always populate `forbiddenAnswers` per level** when calling `scaffold.requestScaffold(...)`: enables deterministic spoiler blocking (`guardrailAction: 'block_fallback'`) and automatic static fallback logging (`fidelity: fallback_triggered`).
-5. **Always export datasets through `exportAnonymizedBundle(sessions)`** for sharing/publication: strips `rawResponse`, scrubs free-text PII across payloads/metadata/chat, and computes reproducibility hashes + `fidelitySummary`.
-6. **Never hardcode LLM API keys in client bundles**: Use `MockLLMProvider` for offline demos/tests or prompt researchers for runtime BYO credentials held in memory only.
-
-## Key Files in This Repository
-- `docs/ARCHITECTURE_MVP.md` — Full schema specification (`TimelineEvent`, `ScaffoldAuditRecord`, exporter column contracts).
-- `examples/microgame-demo/` — Complete playable 3-arm Vite + TypeScript reference game.
-- `apps/inspector/` — Zero-backend browser inspector & 1-click exporter for SPSS/LSA/GSEQ/ENA/OGD/xAPI-SG.
-- `bridges/godot-html5/` — Godot 4 `JavaScriptBridge` adapter (`OpenDGBLBridge.gd` + `opendgbl-host.js`).
+1. **Always set a private `subjectSalt` (never leave default public `studyId`)** and use `rePseudonymizeOnExport: 'sequential'` (or `'ephemeral_hash'`) when exporting public research datasets.
+2. **Use `generateBalancedRoster()` + `StudyConfig.roster`** for offline computer-lab studies so disconnected browsers still achieve exact global arm balance.
+3. **Always pass `levelId` on gameplay & scaffold events** and `correct: boolean` on `attempt_submit` events.
+4. **Always populate `forbiddenAnswers` per level** (preferring unit-qualified tokens like `'6Ω'`, `'R = 6'`, `'45 degrees'` when short digits appear in prose) and configure `maxScaffoldsPerLevel` / `cooldownMs` to prevent hint spamming.
+5. **Never hardcode LLM API keys in client bundles**: use `MockLLMProvider` for demos/tests or session-only BYO runtime credentials.

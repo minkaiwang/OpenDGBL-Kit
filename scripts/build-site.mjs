@@ -61,6 +61,18 @@ cpSync(resolve(rootDir, 'examples', 'microgame-demo', 'dist'), resolve(outDir, '
 cpSync(resolve(rootDir, 'apps', 'inspector', 'dist'), resolve(outDir, 'inspector'), {
   recursive: true,
 });
+const browserDistDir = resolve(rootDir, 'dist-browser');
+if (!existsSync(resolve(browserDistDir, 'opendgbl-kit.global.min.js'))) {
+  runPnpm(['run', 'build:browser']);
+}
+cpSync(
+  resolve(browserDistDir, 'opendgbl-kit.global.js'),
+  resolve(outDir, 'opendgbl-kit.global.js'),
+);
+cpSync(
+  resolve(browserDistDir, 'opendgbl-kit.global.min.js'),
+  resolve(outDir, 'opendgbl-kit.global.min.js'),
+);
 writeFileSync(resolve(outDir, '.nojekyll'), '', 'utf8');
 
 const requiredFiles = [

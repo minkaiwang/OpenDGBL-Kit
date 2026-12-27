@@ -48,6 +48,9 @@ desc_tbl <- spss |>
     gain_mean = mean(gain_knowledge, na.rm = TRUE),
     gain_sd = sd(gain_knowledge, na.rm = TRUE),
     accuracy_mean = mean(accuracy_rate, na.rm = TRUE),
+    error_mean = mean(error_count, na.rm = TRUE),
+    levels_completed_mean = mean(levels_completed, na.rm = TRUE),
+    adoption_rate_mean = mean(scaffold_adoption_rate, na.rm = TRUE),
     load_mean = mean(post_cognitive_load_extraneous, na.rm = TRUE),
     .groups = "drop"
   )
