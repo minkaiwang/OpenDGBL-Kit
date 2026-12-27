@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.4.0 Complete & Officially Accepted (M0–M10 All Done)`
-- **Current Main Branch / Baseline**: `main` (`v0.4.0` accepted locally; no remote push or npm publish executed)
+- **Current Phase**: `v0.5.0 Planned (Multi-Disciplinary Audit & External Validation Roadmap) → M11 Core Scale, JSON Schemas, LSA-FDR & ICR Coding Bridge Ready`
+- **Current Main Branch / Baseline**: `main` (v0.4.0 accepted at `4bae4fd`; M11 Dev Window #11 dispatched)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -27,15 +27,23 @@
 | **M8** | v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke | `examples/microgame-demo/**`, `apps/inspector/**`, `bridges/godot-html5/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Fix dead `parameter_adjust` (`MANIPULATE`) logging + add multi-turn chat history, budget/cooldown HUD, offline roster entry code & same-origin Inspector link in `microgame-demo`; add ENA Network Contrast (pure SVG) + RCT Data Quality & Attrition tabs in `apps/inspector`; sync `bridges/godot-html5` to v0.3.0; real Chrome same-origin `dist-site` E2E verification. |
 | **M9** | v0.4.0 Durable Offline Sync, SHA-256 Client Pseudonymization, Longitudinal/Delayed RCT & Production LLM Hardening | `packages/{core,scaffold,exporters}/**` | **Done** | Persisted ack-watermark `OfflineSyncQueue` + exponential backoff + `rehydratePendingFromStorage` + `attachBrowserLifecycleHandlers()`; `StudyConfig.pseudonymization: 'sha256' \| 'fnv1a'` + `assignArmAsync`; `SurveyPhase` `'delayed'` + SPSS `granularity: 'subject'` longitudinal merge (`retention_gain_*`/`retention_change_*`); `subject_arm_conflict` check + `manifest.integritySummary`; `OpenAICompatibleProvider` 429/5xx retry + array content + `<think>`/`<reasoning>` stripping. |
 | **M10** | v0.4.0 Unity WebGL Bridge, Longitudinal Inspector Workbench, Analysis Sync & Chrome E2E | `bridges/unity-webgl/**`, `apps/inspector/**`, `examples/microgame-demo/**`, `analysis/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Zero-dep Unity WebGL bridge (`.jslib` + `OpenDGBLBridge.cs` + `opendgbl-unity-host.js`); Inspector SPSS Session vs Subject longitudinal export + Integrity Audit Report (`.json`/`.md`) export; Demo SHA-256 + lifecycle hook; Python/R Lag-2/collapse & integrity sync; v0.4.0 IIFE + real Chrome same-origin E2E. |
+| **M11** | v0.5.0 Sync Scale & HTTP Transport, JSON Schemas, LSA BH-FDR & ICR Qualitative Coding Bridge | `packages/{core,scaffold,exporters}/**`, `schemas/**` | **Ready (Next)** | Bounded/compact `localStorage` ack store + zero-dep `createHttpSyncTransport` (`fetch` + `keepalive`) + safe `navigator.locks` serialized writes; LSA two-tailed $p$ & Benjamini–Hochberg FDR $q$-values (`qValueFdr`, `significantFdr`); bidirectional ICR qualitative coding worksheet (`exportCodingWorksheetCSV` + `mergeAdjudicatedCodes`); machine-readable Draft 2020-12 JSON Schemas in `schemas/**` + full Vitest validation; zero external runtime deps preserved. |
+| **M12** | v0.5.0 LAN Classroom Collector, Narrative Dilemma Adapter, Real-LLM Red-Team Harness, 50k-Event Chrome Stress & Python/R/CI Upgrade | `tools/classroom-collector/**`, `examples/narrative-dilemma-adapter/**`, `benchmarks/**`, `apps/inspector/**`, `analysis/**`, `.github/workflows/ci.yml`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Planned** | Zero-dep Node LAN classroom collector (`tools/classroom-collector/server.mjs`) solving school reboot-card data loss; <120 LOC non-STEM open-ended narrative dilemma adapter (role-break/moralizing guardrails); real-LLM red-team & Tier-2 Pareto harness (`--mode=offline-sim \| live`); Inspector lazy derived caching + ICR coding worksheet UI + LSA FDR column; real Chrome 50k-event stress & 6x CPU throttle benchmark; Python ENA SVD1/2 group stats + Cronbach's $\alpha$ + CI live R execution; v0.5.0 manifests & Threat Model docs. |
 
 ---
 
-## Active Assignment (None — `v0.4.0` Officially Signed Off)
+## Active Assignment (Current: M11 Dev Window #11)
 
-- **Status**: M0–M10 (`v0.4.0`) complete and verified locally.
-- **Awaiting PI Decision**:
-  1. Confirm final GitHub URL (`https://github.com/opendgbl/OpenDGBL-Kit` placeholder vs personal/org repo) before any `git push`, GitHub Pages activation, Zenodo archive, or `npm publish`.
-  2. Wire `v0.4.0` into one of PI's real local games (*AI Learning Lab* or *Herbs & Prescriptions*) for real classroom/pilot deployment, or begin drafting the *SoftwareX* / *IEEE ToG* / *BRM* manuscript.
+- **Assigned Milestone**: `M11 — v0.5.0 Sync Scale & HTTP Transport, JSON Schemas, LSA BH-FDR & ICR Qualitative Coding Bridge`
+- **Allowed Write Scope**:
+  - `packages/core/**`
+  - `packages/scaffold/**`
+  - `packages/exporters/**`
+  - `schemas/**` (new)
+  - `PROJECT_STATE.md`
+- **Explicitly Out of Scope**:
+  - Do NOT modify `apps/**`, `examples/**`, `bridges/**`, `tools/**`, `benchmarks/**`, `datasets/**`, `analysis/**`, `.github/**`, `site/**`, `ai/**`, `scripts/**`, or root release docs (all belong to M12).
+  - Keep **zero external runtime npm dependencies**, zero `node:` imports, and zero `any` in `packages/*/src/**`. Keep `SCHEMA_VERSION = '0.1.0'` backward-compatible.
 
 ---
 
@@ -340,3 +348,12 @@
 - **Surgical Fix Applied**:
   - `bridges/unity-webgl/opendgbl-unity-host.js`: Exported `mountOpenDGBLUnityHostFromGlobal(options)` referenced in the module's zero-build JSDoc header so zero-build Unity WebGL templates loading `opendgbl-kit.global.min.js` can call it directly (verified syntactically and functionally via Node ESM check).
 - **Next**: Ready for PI decision — confirm GitHub repo URL for remote push/Pages/Zenodo, integrate into a real local game, or start drafting the *SoftwareX* / *IEEE ToG* / *BRM* manuscript.
+
+### [2026-12-27] Post-v0.4.0 Multi-Disciplinary Critique & v0.5.0 Roadmap · Master Control
+- **Audit Perspectives**: Computer Systems/Security, Game Studies (IEEE ToG/CHI PLAY), Learning Sciences/Psychometrics (BRM/C&E/LAK), and K-12 Classroom IT/IRB deployment.
+- **Key Gaps Targeted in v0.5.0 (`M11` + `M12`)**:
+  1. **Classroom Reboot-Card & Scale Resilience**: Add zero-dep Web `createHttpSyncTransport` (`fetch` + `keepalive`) + zero-dep local LAN Node collector (`tools/classroom-collector/server.mjs`), bounded `localStorage` ack watermark store (avoid 5 MB overflow), optional `navigator.locks` multi-tab `seq` serialization, and Inspector lazy derived-view caching verified under a 50,000-event Chrome stress test.
+  2. **Standards & Interop Rigor**: Add machine-readable JSON Schemas (Draft 2020-12) in `schemas/**` + execute R scripts in GitHub Actions CI (`r-lib/actions/setup-r` + RSPM).
+  3. **Learning Sciences & Psychometrics Depth**: Add Benjamini–Hochberg FDR correction (`pValue`, `qValueFdr`, `significantFdr`) to LSA, bidirectional qualitative ICR coding worksheet export & adjudicated code merge (`exportCodingWorksheetCSV` / `mergeAdjudicatedCodes`), plus Python ENA SVD1/SVD2 statistical tests & Cronbach's $\alpha$.
+  4. **Game-Studies Generality & Real-LLM Evaluation**: Add <120 LOC open-ended non-STEM narrative dilemma adapter (`examples/narrative-dilemma-adapter`) with role-break/premature-moralizing guardrails (no single numeric answer), plus a runnable real-LLM red-team & Tier-2 Pareto evaluation harness (`benchmarks/llm-redteam-eval.ts`, supporting offline-sim CI & live API/Ollama runs) and explicit Threat Model documentation.
+- **Next**: Dispatch Dev Window #11 for **M11** (Core v0.5.0 + JSON Schemas) → then Dev Window #12 for **M12** (LAN Collector, Narrative Adapter, Red-Team Harness, 50k Chrome Stress, Inspector Perf/ICR UI, Python/R/CI & v0.5.0 sync).
