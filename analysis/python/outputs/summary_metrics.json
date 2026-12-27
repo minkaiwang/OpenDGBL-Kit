@@ -599,337 +599,477 @@
         "SOLVE"
       ],
       "total_transitions": 2562,
+      "fdr_alpha": 0.05,
+      "fdr_significant_count": 61,
       "significant_transitions": [
         {
           "given": "MANIPULATE",
           "target": "HYPOTHESIS_TEST",
           "observed": 697,
           "expected": 189.621,
-          "z_score": 50.6162
+          "z_score": 50.6162,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "SOLVE",
           "target": "EXPLORE",
           "observed": 166,
           "expected": 11.6628,
-          "z_score": 48.4657
+          "z_score": 48.4657,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "SCAFFOLD_USE",
           "target": "SCAFFOLD_ADOPT",
           "observed": 116,
           "expected": 5.7955,
-          "z_score": 48.0668
+          "z_score": 48.0668,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "HYPOTHESIS_TEST",
           "target": "ERROR_FEEDBACK",
           "observed": 446,
           "expected": 121.3357,
-          "z_score": 38.0121
+          "z_score": 38.0121,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "EXPLORE",
           "target": "MANIPULATE",
           "observed": 270,
           "expected": 73.4543,
-          "z_score": 28.4176
+          "z_score": 28.4176,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "HYPOTHESIS_TEST",
           "target": "SOLVE",
           "observed": 251,
           "expected": 68.2853,
-          "z_score": 27.2866
+          "z_score": 27.2866,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "ERROR_FEEDBACK",
           "target": "SCAFFOLD_USE",
           "observed": 116,
           "expected": 19.9672,
-          "z_score": 24.1736
+          "z_score": 24.1736,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "SCAFFOLD_ADOPT",
           "target": "MANIPULATE",
           "observed": 128,
           "expected": 34.8228,
-          "z_score": 18.987
+          "z_score": 18.987,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "HYPOTHESIS_TEST",
           "target": "HYPOTHESIS_TEST",
           "observed": 0,
           "expected": 189.621,
-          "z_score": -18.9166
+          "z_score": -18.9166,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "HYPOTHESIS_TEST",
           "target": "MANIPULATE",
           "observed": 0,
           "expected": 189.621,
-          "z_score": -18.9166
+          "z_score": -18.9166,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "MANIPULATE",
           "target": "MANIPULATE",
           "observed": 0,
           "expected": 189.621,
-          "z_score": -18.9166
+          "z_score": -18.9166,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "ERROR_FEEDBACK",
           "target": "MANIPULATE",
           "observed": 264,
           "expected": 119.9754,
-          "z_score": 16.9379
+          "z_score": 16.9379,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "SCAFFOLD_FALLBACK",
           "target": "SCAFFOLD_ADOPT",
           "observed": 12,
           "expected": 0.5995,
-          "z_score": 15.1414
+          "z_score": 15.1414,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "MANIPULATE",
           "target": "ERROR_FEEDBACK",
           "observed": 0,
           "expected": 121.3357,
-          "z_score": -14.2061
+          "z_score": -14.2061,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         },
         {
           "given": "ERROR_FEEDBACK",
           "target": "HYPOTHESIS_TEST",
           "observed": 0,
           "expected": 119.9754,
-          "z_score": -14.1096
+          "z_score": -14.1096,
+          "p_value": 0.0,
+          "q_value_fdr": 0.0,
+          "significant_fdr": true
         }
       ]
     },
     "by_arm": {
       "control": {
         "total_transitions": 962,
+        "fdr_significant_count": 29,
         "significant_transitions": [
           {
             "given": "MANIPULATE",
             "target": "HYPOTHESIS_TEST",
             "observed": 289,
             "expected": 86.8202,
-            "z_score": 31.0161
+            "z_score": 31.0161,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "SOLVE",
             "target": "EXPLORE",
             "observed": 51,
             "expected": 3.1809,
-            "z_score": 28.4539
+            "z_score": 28.4539,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "ERROR_FEEDBACK",
             "observed": 211,
             "expected": 63.3877,
-            "z_score": 25.0881
+            "z_score": 25.0881,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "ERROR_FEEDBACK",
             "target": "MANIPULATE",
             "observed": 164,
             "expected": 62.4865,
-            "z_score": 17.3425
+            "z_score": 17.3425,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "EXPLORE",
             "target": "MANIPULATE",
             "observed": 90,
             "expected": 27.0374,
-            "z_score": 15.2058
+            "z_score": 15.2058,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "SOLVE",
             "observed": 78,
             "expected": 23.4324,
-            "z_score": 14.0594
+            "z_score": 14.0594,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "HYPOTHESIS_TEST",
             "observed": 0,
             "expected": 86.8202,
-            "z_score": -13.319
+            "z_score": -13.319,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "MANIPULATE",
             "observed": 0,
             "expected": 86.8202,
-            "z_score": -13.319
+            "z_score": -13.319,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "MANIPULATE",
             "target": "MANIPULATE",
             "observed": 0,
             "expected": 86.8202,
-            "z_score": -13.319
+            "z_score": -13.319,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "ERROR_FEEDBACK",
             "target": "HELP_SEEK_CTRL",
             "observed": 35,
             "expected": 7.5676,
-            "z_score": 11.4746
+            "z_score": 11.4746,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           }
         ]
       },
       "static_hint": {
         "total_transitions": 832,
+        "fdr_significant_count": 49,
         "significant_transitions": [
           {
             "given": "MANIPULATE",
             "target": "HYPOTHESIS_TEST",
             "observed": 218,
             "expected": 57.1202,
-            "z_score": 28.8444
+            "z_score": 28.8444,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "SCAFFOLD_USE",
             "target": "SCAFFOLD_ADOPT",
             "observed": 59,
             "expected": 4.1839,
-            "z_score": 28.8444
+            "z_score": 28.8444,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "SOLVE",
             "target": "EXPLORE",
             "observed": 59,
             "expected": 4.2548,
-            "z_score": 28.5845
+            "z_score": 28.5845,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "ERROR_FEEDBACK",
             "observed": 130,
             "expected": 34.0625,
-            "z_score": 20.8315
+            "z_score": 20.8315,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "ERROR_FEEDBACK",
             "target": "SCAFFOLD_USE",
             "observed": 59,
             "expected": 9.1478,
-            "z_score": 18.6029
+            "z_score": 18.6029,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "EXPLORE",
             "target": "MANIPULATE",
             "observed": 90,
             "expected": 23.5817,
-            "z_score": 16.8592
+            "z_score": 16.8592,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "SOLVE",
             "observed": 88,
             "expected": 23.0577,
-            "z_score": 16.6484
+            "z_score": 16.6484,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "SCAFFOLD_ADOPT",
             "target": "MANIPULATE",
             "observed": 59,
             "expected": 15.4591,
-            "z_score": 13.3738
+            "z_score": 13.3738,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "HYPOTHESIS_TEST",
             "observed": 0,
             "expected": 57.1202,
-            "z_score": -10.2412
+            "z_score": -10.2412,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "MANIPULATE",
             "observed": 0,
             "expected": 57.1202,
-            "z_score": -10.2412
+            "z_score": -10.2412,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           }
         ]
       },
       "llm_adaptive": {
         "total_transitions": 768,
+        "fdr_significant_count": 49,
         "significant_transitions": [
           {
             "given": "MANIPULATE",
             "target": "HYPOTHESIS_TEST",
             "observed": 190,
             "expected": 47.0052,
-            "z_score": 27.7128
+            "z_score": 27.7128,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "SOLVE",
             "target": "EXPLORE",
             "observed": 56,
             "expected": 4.375,
-            "z_score": 26.6978
+            "z_score": 26.6978,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "SCAFFOLD_USE",
             "target": "SCAFFOLD_ADOPT",
             "observed": 57,
             "expected": 5.1211,
-            "z_score": 24.9745
+            "z_score": 24.9745,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "ERROR_FEEDBACK",
             "target": "SCAFFOLD_USE",
             "observed": 57,
             "expected": 7.7188,
-            "z_score": 19.8267
+            "z_score": 19.8267,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "ERROR_FEEDBACK",
             "observed": 105,
             "expected": 25.9766,
-            "z_score": 19.2356
+            "z_score": 19.2356,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "EXPLORE",
             "target": "MANIPULATE",
             "observed": 90,
             "expected": 22.2656,
-            "z_score": 17.6106
+            "z_score": 17.6106,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "SOLVE",
             "observed": 85,
             "expected": 21.0286,
-            "z_score": 17.0517
+            "z_score": 17.0517,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "SCAFFOLD_ADOPT",
             "target": "MANIPULATE",
             "observed": 69,
             "expected": 17.0703,
-            "z_score": 15.1864
+            "z_score": 15.1864,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "SCAFFOLD_FALLBACK",
             "target": "SCAFFOLD_ADOPT",
             "observed": 12,
             "expected": 1.0781,
-            "z_score": 11.1128
+            "z_score": 11.1128,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "HYPOTHESIS_TEST",
             "observed": 0,
             "expected": 47.0052,
-            "z_score": -9.1097
+            "z_score": -9.1097,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           }
         ]
       }
@@ -939,337 +1079,476 @@
       "collapse_duplicates": true,
       "overall": {
         "total_transitions": 2472,
+        "fdr_significant_count": 60,
         "significant_transitions": [
           {
             "given": "MANIPULATE",
             "target": "ERROR_FEEDBACK",
             "observed": 446,
             "expected": 125.7532,
-            "z_score": 37.2267
+            "z_score": 37.2267,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "EXPLORE",
             "target": "HYPOTHESIS_TEST",
             "observed": 270,
             "expected": 76.1286,
-            "z_score": 27.7831
+            "z_score": 27.7831,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "MANIPULATE",
             "target": "SOLVE",
             "observed": 251,
             "expected": 70.7714,
-            "z_score": 26.6729
+            "z_score": 26.6729,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "ERROR_FEEDBACK",
             "target": "SCAFFOLD_ADOPT",
             "observed": 128,
             "expected": 22.835,
-            "z_score": 24.9337
+            "z_score": 24.9337,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "EXPLORE",
             "observed": 180,
             "expected": 44.199,
-            "z_score": 24.423
+            "z_score": 24.423,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "SOLVE",
             "target": "MANIPULATE",
             "observed": 166,
             "expected": 40.7613,
-            "z_score": 23.3826
+            "z_score": 23.3826,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "MANIPULATE",
             "target": "HYPOTHESIS_TEST",
             "observed": 0,
             "expected": 196.5247,
-            "z_score": -19.5235
+            "z_score": -19.5235,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "SCAFFOLD_USE",
             "observed": 116,
             "expected": 28.4838,
-            "z_score": 19.338
+            "z_score": 19.338,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "SCAFFOLD_USE",
             "target": "MANIPULATE",
             "observed": 116,
             "expected": 28.4838,
-            "z_score": 19.338
+            "z_score": 19.338,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "SCAFFOLD_ADOPT",
             "target": "HYPOTHESIS_TEST",
             "observed": 128,
             "expected": 36.0906,
-            "z_score": 18.541
+            "z_score": 18.541,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "HYPOTHESIS_TEST",
             "observed": 0,
             "expected": 171.1485,
-            "z_score": -17.7745
+            "z_score": -17.7745,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "MANIPULATE",
             "target": "MANIPULATE",
             "observed": 0,
             "expected": 171.1485,
-            "z_score": -17.7745
+            "z_score": -17.7745,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "ERROR_FEEDBACK",
             "target": "HYPOTHESIS_TEST",
             "observed": 264,
             "expected": 124.3434,
-            "z_score": 16.3059
+            "z_score": 16.3059,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "ERROR_FEEDBACK",
             "observed": 0,
             "expected": 109.5154,
-            "z_score": -13.3084
+            "z_score": -13.3084,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           },
           {
             "given": "HYPOTHESIS_TEST",
             "target": "MANIPULATE",
             "observed": 264,
             "expected": 149.0489,
-            "z_score": 12.4801
+            "z_score": 12.4801,
+            "p_value": 0.0,
+            "q_value_fdr": 0.0,
+            "significant_fdr": true
           }
         ]
       },
       "by_arm": {
         "control": {
           "total_transitions": 932,
+          "fdr_significant_count": 29,
           "significant_transitions": [
             {
               "given": "MANIPULATE",
               "target": "ERROR_FEEDBACK",
               "observed": 211,
               "expected": 65.4281,
-              "z_score": 24.6342
+              "z_score": 24.6342,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "ERROR_FEEDBACK",
               "target": "HYPOTHESIS_TEST",
               "observed": 164,
               "expected": 64.4979,
-              "z_score": 16.9239
+              "z_score": 16.9239,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "HYPOTHESIS_TEST",
               "target": "MANIPULATE",
               "observed": 164,
               "expected": 71.9753,
-              "z_score": 15.0215
+              "z_score": 15.0215,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "EXPLORE",
               "target": "HYPOTHESIS_TEST",
               "observed": 90,
               "expected": 27.9077,
-              "z_score": 14.8878
+              "z_score": 14.8878,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "MANIPULATE",
               "target": "SOLVE",
               "observed": 78,
               "expected": 24.1867,
-              "z_score": 13.762
+              "z_score": 13.762,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "MANIPULATE",
               "target": "HYPOTHESIS_TEST",
               "observed": 0,
               "expected": 89.6148,
-              "z_score": -13.7213
+              "z_score": -13.7213,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "HYPOTHESIS_TEST",
               "target": "EXPLORE",
               "observed": 60,
               "expected": 16.6738,
-              "z_score": 12.9087
+              "z_score": 12.9087,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "HYPOTHESIS_TEST",
               "target": "HYPOTHESIS_TEST",
               "observed": 0,
               "expected": 80.3122,
-              "z_score": -12.6968
+              "z_score": -12.6968,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "MANIPULATE",
               "target": "MANIPULATE",
               "observed": 0,
               "expected": 80.3122,
-              "z_score": -12.6968
+              "z_score": -12.6968,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "SOLVE",
               "target": "MANIPULATE",
               "observed": 51,
               "expected": 14.1727,
-              "z_score": 11.8403
+              "z_score": 11.8403,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             }
           ]
         },
         "static_hint": {
           "total_transitions": 802,
+          "fdr_significant_count": 49,
           "significant_transitions": [
             {
               "given": "MANIPULATE",
               "target": "ERROR_FEEDBACK",
               "observed": 130,
               "expected": 35.3367,
-              "z_score": 20.387
+              "z_score": 20.387,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "ERROR_FEEDBACK",
               "target": "SCAFFOLD_ADOPT",
               "observed": 59,
               "expected": 9.49,
-              "z_score": 18.2277
+              "z_score": 18.2277,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "EXPLORE",
               "target": "HYPOTHESIS_TEST",
               "observed": 90,
               "expected": 24.4638,
-              "z_score": 16.4796
+              "z_score": 16.4796,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "MANIPULATE",
               "target": "SOLVE",
               "observed": 88,
               "expected": 23.9202,
-              "z_score": 16.2726
+              "z_score": 16.2726,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "HYPOTHESIS_TEST",
               "target": "EXPLORE",
               "observed": 60,
               "expected": 14.0648,
-              "z_score": 14.5535
+              "z_score": 14.5535,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "HYPOTHESIS_TEST",
               "target": "SCAFFOLD_USE",
               "observed": 59,
               "expected": 13.8304,
-              "z_score": 14.422
+              "z_score": 14.422,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "SCAFFOLD_USE",
               "target": "MANIPULATE",
               "observed": 59,
               "expected": 13.8304,
-              "z_score": 14.422
+              "z_score": 14.422,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "SOLVE",
               "target": "MANIPULATE",
               "observed": 59,
               "expected": 13.8304,
-              "z_score": 14.422
+              "z_score": 14.422,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "SCAFFOLD_ADOPT",
               "target": "HYPOTHESIS_TEST",
               "observed": 59,
               "expected": 16.0374,
-              "z_score": 13.0616
+              "z_score": 13.0616,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "MANIPULATE",
               "target": "HYPOTHESIS_TEST",
               "observed": 0,
               "expected": 59.2569,
-              "z_score": -10.5714
+              "z_score": -10.5714,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             }
           ]
         },
         "llm_adaptive": {
           "total_transitions": 738,
+          "fdr_significant_count": 49,
           "significant_transitions": [
             {
               "given": "ERROR_FEEDBACK",
               "target": "SCAFFOLD_ADOPT",
               "observed": 69,
               "expected": 9.7236,
-              "z_score": 21.5411
+              "z_score": 21.5411,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "MANIPULATE",
               "target": "ERROR_FEEDBACK",
               "observed": 105,
               "expected": 27.0325,
-              "z_score": 18.7903
+              "z_score": 18.7903,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "EXPLORE",
               "target": "HYPOTHESIS_TEST",
               "observed": 90,
               "expected": 23.1707,
-              "z_score": 17.1939
+              "z_score": 17.1939,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "MANIPULATE",
               "target": "SOLVE",
               "observed": 85,
               "expected": 21.8835,
-              "z_score": 16.6454
+              "z_score": 16.6454,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "HYPOTHESIS_TEST",
               "target": "EXPLORE",
               "observed": 60,
               "expected": 13.0081,
-              "z_score": 15.3601
+              "z_score": 15.3601,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "HYPOTHESIS_TEST",
               "target": "SCAFFOLD_USE",
               "observed": 57,
               "expected": 12.3577,
-              "z_score": 14.9381
+              "z_score": 14.9381,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "SCAFFOLD_USE",
               "target": "MANIPULATE",
               "observed": 57,
               "expected": 12.3577,
-              "z_score": 14.9381
+              "z_score": 14.9381,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "SCAFFOLD_ADOPT",
               "target": "HYPOTHESIS_TEST",
               "observed": 69,
               "expected": 17.7642,
-              "z_score": 14.8168
+              "z_score": 14.8168,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "SOLVE",
               "target": "MANIPULATE",
               "observed": 56,
               "expected": 12.1409,
-              "z_score": 14.7956
+              "z_score": 14.7956,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             },
             {
               "given": "MANIPULATE",
               "target": "HYPOTHESIS_TEST",
               "observed": 0,
               "expected": 48.916,
-              "z_score": -9.4189
+              "z_score": -9.4189,
+              "p_value": 0.0,
+              "q_value_fdr": 0.0,
+              "significant_fdr": true
             }
           ]
         }
@@ -1277,7 +1556,9 @@
     },
     "sdk_cross_check": {
       "total_transitions_match": true,
-      "max_abs_z_diff": 0.0
+      "max_abs_z_diff": 0.0,
+      "max_abs_q_diff": 0.0,
+      "sdk_bundle_has_fdr_fields": false
     }
   },
   "ena_analysis": {
@@ -1353,6 +1634,53 @@
         "SCAFFOLD_ADOPT -- SCAFFOLD_FALLBACK": 0.0235,
         "SCAFFOLD_ADOPT -- SCAFFOLD_USE": 0.1218,
         "SCAFFOLD_ADOPT -- SOLVE": 0.1036
+      }
+    },
+    "svd_group_tests": {
+      "variance_explained": {
+        "svd1": 0.697,
+        "svd2": 0.1842
+      },
+      "by_arm": {
+        "control": {
+          "n": 30,
+          "svd1_mean": -0.3739,
+          "svd1_sd": 0.1334,
+          "svd2_mean": -0.0608,
+          "svd2_sd": 0.2415
+        },
+        "static_hint": {
+          "n": 30,
+          "svd1_mean": 0.1098,
+          "svd1_sd": 0.1659,
+          "svd2_mean": 0.0491,
+          "svd2_sd": 0.0767
+        },
+        "llm_adaptive": {
+          "n": 30,
+          "svd1_mean": 0.2641,
+          "svd1_sd": 0.1689,
+          "svd2_mean": 0.0117,
+          "svd2_sd": 0.0972
+        }
+      },
+      "llm_adaptive_vs_control": {
+        "svd1": {
+          "mean_diff": 0.638,
+          "welch_t": 16.2337,
+          "welch_p": 1.212e-22,
+          "mann_whitney_u": 892.0,
+          "mann_whitney_p": 6.496e-11,
+          "hedges_g": 4.1371
+        },
+        "svd2": {
+          "mean_diff": 0.0725,
+          "welch_t": 1.5261,
+          "welch_p": 0.1352,
+          "mann_whitney_u": 565.0,
+          "mann_whitney_p": 0.09029,
+          "hedges_g": 0.3889
+        }
       }
     },
     "contrasts": {
@@ -1507,6 +1835,10 @@
         }
       ]
     }
+  },
+  "psychometric_utilities": {
+    "cronbach_alpha_selftest_perfect": 1.0,
+    "cronbach_alpha_selftest_realistic": 0.9565
   },
   "interop_validation": {
     "opengamedata_jsonl": {

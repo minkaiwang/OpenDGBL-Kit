@@ -1,6 +1,6 @@
 {
   "name": "opendgbl-kit",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Local-first browser SDK and research export toolkit for AI-era Digital Game-Based Learning (DGBL) experiments.",
@@ -21,7 +21,10 @@
     "dataset:generate": "node datasets/generate-benchmark-dataset.ts",
     "build:site": "node scripts/build-site.mjs",
     "build:browser": "node scripts/build-browser-bundle.mjs",
-    "benchmark": "node benchmarks/run-benchmarks.ts"
+    "benchmark": "node benchmarks/run-benchmarks.ts",
+    "benchmark:redteam": "node benchmarks/llm-redteam-eval.ts",
+    "benchmark:browser": "node benchmarks/browser-stress.mjs",
+    "collector": "node tools/classroom-collector/server.mjs"
   },
   "devDependencies": {
     "tsup": "^8.4.0",

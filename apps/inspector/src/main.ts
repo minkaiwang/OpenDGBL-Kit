@@ -1,17 +1,22 @@
 import {
   detectPII,
   IndexedDBStorageAdapter,
+  type PIIRedactionReport,
   type SessionRecord,
   type TimelineEvent,
 } from '@opendgbl/core';
-import { computeFidelitySummary } from '@opendgbl/scaffold';
+import { computeFidelitySummary, type FidelitySummary } from '@opendgbl/scaffold';
 import {
   auditDatasetIntegrity,
   computeENAAdjacencyMatrix,
   exportAnonymizedBundle,
+  exportCodingWorksheetCSV,
+  exportLSASequence,
+  mergeAdjudicatedCodes,
   type AnonymizedBundle,
   type DatasetIntegrityReport,
   type ENAAdjacencyResult,
+  type LSAExportResult,
   type RePseudonymizationMode,
 } from '@opendgbl/exporters';
 import {
@@ -33,11 +38,24 @@ import {
 type DetailTab = 'timeline' | 'pii' | 'lsa' | 'ena' | 'integrity';
 type SPSSGranularityOption = 'session' | 'subject';
 
+interface DerivedCache {
+  fidelityKey: string;
+  fidelity: FidelitySummary | null;
+  rawPiiKey: string;
+  rawPii: PIIRedactionReport | null;
+  bundleKey: string;
+  bundle: AnonymizedBundle | null;
+  lsaKey: string;
+  lsa: LSAExportResult | null;
+  enaKey: string;
+  ena: ENAAdjacencyResult | null;
+  integrityKey: string;
+  integrity: DatasetIntegrityReport | null;
+}
+
 interface InspectorState {
   sessions: SessionRecord[];
-  bundle: AnonymizedBundle | null;
-  enaResult: ENAAdjacencyResult | null;
-  integrityReport: DatasetIntegrityReport | null;
+  dataVersion: number;
   selectedSessionId: string | null;
   armFilter: string;
   activeTab: DetailTab;
@@ -60,11 +78,24 @@ interface InspectorState {
 
 const storage = new IndexedDBStorageAdapter();
 
+const cache: DerivedCache = {
+  fidelityKey: '',
+  fidelity: null,
+  rawPiiKey: '',
+  rawPii: null,
+  bundleKey: '',
+  bundle: null,
+  lsaKey: '',
+  lsa: null,
+  enaKey: '',
+  ena: null,
+  integrityKey: '',
+  integrity: null,
+};
+
 const state: InspectorState = {
   sessions: [],
-  bundle: null,
-  enaResult: null,
-  integrityReport: null,
+  dataVersion: 0,
   selectedSessionId: null,
   armFilter: 'all',
   activeTab: 'timeline',
@@ -85,16 +116,51 @@ const state: InspectorState = {
   busy: false,
 };
 
-function recomputeDerived(): void {
-  if (state.sessions.length === 0) {
-    state.bundle = null;
-    state.enaResult = null;
-    state.integrityReport = null;
-    state.selectedSessionId = null;
-    return;
-  }
+function resetCaches(): void {
+  cache.fidelityKey = '';
+  cache.fidelity = null;
+  cache.rawPiiKey = '';
+  cache.rawPii = null;
+  cache.bundleKey = '';
+  cache.bundle = null;
+  cache.lsaKey = '';
+  cache.lsa = null;
+  cache.enaKey = '';
+  cache.ena = null;
+  cache.integrityKey = '';
+  cache.integrity = null;
+}
 
-  state.bundle = exportAnonymizedBundle(state.sessions, {
+function getFidelitySummary(): FidelitySummary {
+  const key = String(state.dataVersion);
+  if (cache.fidelityKey === key && cache.fidelity) {
+    return cache.fidelity;
+  }
+  const allEvents = state.sessions.flatMap((s) => s.events);
+  cache.fidelity = computeFidelitySummary(allEvents);
+  cache.fidelityKey = key;
+  return cache.fidelity;
+}
+
+function getRawPiiReport(): PIIRedactionReport {
+  const key = String(state.dataVersion);
+  if (cache.rawPiiKey === key && cache.rawPii) {
+    return cache.rawPii;
+  }
+  cache.rawPii = detectPII(state.sessions);
+  cache.rawPiiKey = key;
+  return cache.rawPii;
+}
+
+function getBundle(): AnonymizedBundle | null {
+  if (state.sessions.length === 0) {
+    return null;
+  }
+  const key = `${state.dataVersion}|${state.rePseudonymizeMode}|${state.spssGranularity}|${state.lsaLag}|${state.lsaCollapseDuplicates}`;
+  if (cache.bundleKey === key && cache.bundle) {
+    return cache.bundle;
+  }
+  cache.bundle = exportAnonymizedBundle(state.sessions, {
     rePseudonymizeOnExport: state.rePseudonymizeMode,
     spssOptions: { granularity: state.spssGranularity },
     lsaOptions: {
@@ -104,15 +170,42 @@ function recomputeDerived(): void {
     },
     enaOptions: { includeCategories: ['gameplay', 'scaffold'] },
   });
+  cache.bundleKey = key;
+  return cache.bundle;
+}
 
-  state.enaResult = computeENAAdjacencyMatrix(state.sessions, {
+function getLsaResult(): LSAExportResult | null {
+  if (state.sessions.length === 0) {
+    return null;
+  }
+  const key = `${state.dataVersion}|${state.lsaLag}|${state.lsaCollapseDuplicates}`;
+  if (cache.lsaKey === key && cache.lsa) {
+    return cache.lsa;
+  }
+  cache.lsa = exportLSASequence(state.sessions, {
+    includeCategories: ['gameplay', 'scaffold'],
+    lag: state.lsaLag,
+    collapseConsecutiveDuplicates: state.lsaCollapseDuplicates,
+  });
+  cache.lsaKey = key;
+  return cache.lsa;
+}
+
+function getEnaResult(): ENAAdjacencyResult | null {
+  if (state.sessions.length === 0) {
+    return null;
+  }
+  const key = String(state.dataVersion);
+  if (cache.enaKey === key && cache.ena) {
+    return cache.ena;
+  }
+  cache.ena = computeENAAdjacencyMatrix(state.sessions, {
     includeCategories: ['gameplay', 'scaffold'],
     windowSize: 4,
   });
+  cache.enaKey = key;
 
-  state.integrityReport = auditDatasetIntegrity(state.sessions);
-
-  const availableArms = Object.keys(state.enaResult.byArm).sort();
+  const availableArms = Object.keys(cache.ena.byArm).sort();
   if (availableArms.length > 0) {
     if (!availableArms.includes(state.enaSelectedArm)) {
       state.enaSelectedArm = availableArms.includes('llm_adaptive')
@@ -135,7 +228,29 @@ function recomputeDerived(): void {
         availableArms[0]!;
     }
   }
+  return cache.ena;
+}
 
+function getIntegrityReport(): DatasetIntegrityReport | null {
+  if (state.sessions.length === 0) {
+    return null;
+  }
+  const key = String(state.dataVersion);
+  if (cache.integrityKey === key && cache.integrity) {
+    return cache.integrity;
+  }
+  cache.integrity = auditDatasetIntegrity(state.sessions);
+  cache.integrityKey = key;
+  return cache.integrity;
+}
+
+function onSessionsUpdated(): void {
+  state.dataVersion += 1;
+  resetCaches();
+  if (state.sessions.length === 0) {
+    state.selectedSessionId = null;
+    return;
+  }
   const filtered = getFilteredSessions();
   if (!state.selectedSessionId || !filtered.some((r) => r.session.sessionId === state.selectedSessionId)) {
     state.selectedSessionId = filtered[0]?.session.sessionId ?? state.sessions[0]?.session.sessionId ?? null;
@@ -154,7 +269,7 @@ async function loadFromIndexedDB(): Promise<void> {
   render();
   try {
     state.sessions = await storage.listSessionRecords();
-    recomputeDerived();
+    onSessionsUpdated();
     state.statusMessage =
       state.sessions.length > 0
         ? `Loaded ${state.sessions.length} session(s) from local IndexedDB (opendgbl_kit_v1).`
@@ -174,7 +289,7 @@ async function handleGenerateDemo(): Promise<void> {
       includeDelayedFollowUp: state.includeDelayedFollowUp,
     });
     state.sessions = await storage.listSessionRecords();
-    recomputeDerived();
+    onSessionsUpdated();
     state.statusMessage = state.includeDelayedFollowUp
       ? `Generated and persisted ${generated.length} longitudinal 2-wave sessions (15 learners × Day 1 + Day 14 Delayed Follow-up) in local IndexedDB.`
       : `Generated and persisted ${generated.length} simulated 3-arm classroom sessions in local IndexedDB.`;
@@ -218,11 +333,41 @@ async function handleImportFiles(files: FileList): Promise<void> {
     }
 
     state.sessions = await storage.listSessionRecords();
-    recomputeDerived();
+    onSessionsUpdated();
 
     const baseMsg = `Imported ${fileList.length} file(s): +${mergeRes.added} added, ${mergeRes.updated} updated, ${mergeRes.skipped} duplicate skipped.`;
     state.statusMessage =
       failedFiles.length > 0 ? `${baseMsg} Failed: ${failedFiles.join('; ')}` : baseMsg;
+  } finally {
+    state.busy = false;
+    render();
+  }
+}
+
+async function handleImportCodedCsv(file: File): Promise<void> {
+  if (state.sessions.length === 0) {
+    state.statusMessage = 'Load sessions first before importing an adjudicated coding worksheet CSV.';
+    render();
+    return;
+  }
+  state.busy = true;
+  render();
+  try {
+    const csvText = await file.text();
+    const merged = mergeAdjudicatedCodes(state.sessions, csvText, { mode: 'merge' });
+    if (merged.updatedEvents > 0) {
+      for (const rec of merged.sessions) {
+        await storage.saveSession(rec.session);
+        for (const ev of rec.events) {
+          await storage.appendEvent(ev);
+        }
+      }
+      state.sessions = merged.sessions;
+      onSessionsUpdated();
+    }
+    state.statusMessage = `Imported coded ICR worksheet (${file.name}): ${merged.matchedEvents} matched, ${merged.updatedEvents} updated, ${merged.unmatchedRows} unmatched${merged.addedCodes.length > 0 ? ` (+${merged.addedCodes.length} code(s): ${merged.addedCodes.slice(0, 6).join(', ')})` : ''}.`;
+  } catch (err) {
+    state.statusMessage = `Failed to import coded CSV: ${err instanceof Error ? err.message : String(err)}`;
   } finally {
     state.busy = false;
     render();
@@ -264,10 +409,7 @@ async function handleClearDb(): Promise<void> {
   }
   await storage.clear();
   state.sessions = [];
-  state.bundle = null;
-  state.enaResult = null;
-  state.integrityReport = null;
-  state.selectedSessionId = null;
+  onSessionsUpdated();
   state.confirmClear = false;
   state.statusMessage = 'Cleared all sessions from local IndexedDB.';
   render();
@@ -285,10 +427,28 @@ function triggerDownload(filename: string, content: string, mimeType: string): v
   URL.revokeObjectURL(url);
 }
 
-type ExportFormat = 'spss' | 'lsa_csv' | 'gseq' | 'ena' | 'ogd' | 'ogd_tsv' | 'xapi' | 'bundle';
+type ExportFormat =
+  | 'spss'
+  | 'lsa_csv'
+  | 'gseq'
+  | 'ena'
+  | 'ogd'
+  | 'ogd_tsv'
+  | 'xapi'
+  | 'bundle'
+  | 'coding_worksheet';
 
 function handleExport(format: ExportFormat): void {
-  if (!state.bundle) {
+  if (state.sessions.length === 0) {
+    return;
+  }
+  if (format === 'coding_worksheet') {
+    const csv = exportCodingWorksheetCSV(state.sessions);
+    triggerDownload('opendgbl_coding_worksheet.csv', `${csv}\n`, 'text/csv;charset=utf-8');
+    return;
+  }
+  const bundle = getBundle();
+  if (!bundle) {
     return;
   }
   switch (format) {
@@ -297,44 +457,44 @@ function handleExport(format: ExportFormat): void {
         state.spssGranularity === 'subject'
           ? 'opendgbl_spss_subject_longitudinal.csv'
           : 'opendgbl_spss_wide.csv',
-        state.bundle.exports.spssWideCsv,
+        bundle.exports.spssWideCsv,
         'text/csv;charset=utf-8',
       );
       break;
     case 'lsa_csv':
-      triggerDownload('opendgbl_lsa_sequence.csv', state.bundle.exports.lsa.csv, 'text/csv;charset=utf-8');
+      triggerDownload('opendgbl_lsa_sequence.csv', bundle.exports.lsa.csv, 'text/csv;charset=utf-8');
       break;
     case 'gseq':
-      triggerDownload('opendgbl_lsa_gseq.sds', state.bundle.exports.lsa.gseqSds, 'text/plain;charset=utf-8');
+      triggerDownload('opendgbl_lsa_gseq.sds', bundle.exports.lsa.gseqSds, 'text/plain;charset=utf-8');
       break;
     case 'ena':
-      triggerDownload('opendgbl_ena_stanza.csv', state.bundle.exports.enaStanzaCsv, 'text/csv;charset=utf-8');
+      triggerDownload('opendgbl_ena_stanza.csv', bundle.exports.enaStanzaCsv, 'text/csv;charset=utf-8');
       break;
     case 'ogd':
       triggerDownload(
         'opendgbl_opengamedata.jsonl',
-        state.bundle.exports.openGameDataJsonl,
+        bundle.exports.openGameDataJsonl,
         'application/x-ndjson;charset=utf-8',
       );
       break;
     case 'ogd_tsv':
       triggerDownload(
         'opendgbl_opengamedata.tsv',
-        state.bundle.exports.openGameDataTsv,
+        bundle.exports.openGameDataTsv,
         'text/tab-separated-values;charset=utf-8',
       );
       break;
     case 'xapi':
       triggerDownload(
         'opendgbl_xapi_sg.json',
-        JSON.stringify(state.bundle.exports.xapiSgStatements, null, 2),
+        JSON.stringify(bundle.exports.xapiSgStatements, null, 2),
         'application/json;charset=utf-8',
       );
       break;
     case 'bundle':
       triggerDownload(
         'opendgbl_anonymized_bundle.json',
-        JSON.stringify(state.bundle, null, 2),
+        JSON.stringify(bundle, null, 2),
         'application/json;charset=utf-8',
       );
       break;
@@ -455,21 +615,25 @@ function renderRosterDrawer(): string {
 }
 
 function renderKpiCards(): string {
-  const allEvents = state.sessions.flatMap((s) => s.events);
-  const fidelity = computeFidelitySummary(allEvents);
-  const manifest = state.bundle?.manifest;
-  const armCounts = manifest?.armCounts ?? {};
+  const totalEvents = state.sessions.reduce((acc, s) => acc + s.events.length, 0);
+  const fidelity = getFidelitySummary();
+  const armCounts: Record<string, number> = {};
+  for (const s of state.sessions) {
+    const key = String(s.session.arm);
+    armCounts[key] = (armCounts[key] ?? 0) + 1;
+  }
   const armSummary =
     Object.entries(armCounts)
+      .sort(([a], [b]) => a.localeCompare(b))
       .map(([k, v]) => `${k}:${v}`)
       .join(' · ') || 'No sessions';
 
-  const remainingPii = state.bundle ? detectPII(state.bundle.sessions).totalRedactions : 0;
+  const rawPiiCount = state.sessions.length > 0 ? getRawPiiReport().totalRedactions : 0;
 
   return `<section class="kpi-row" data-testid="fidelity-kpis">
     <div class="kpi-card">
       <div class="label">Sessions / Events</div>
-      <div class="value" data-testid="kpi-sessions">${state.sessions.length} / ${allEvents.length}</div>
+      <div class="value" data-testid="kpi-sessions">${state.sessions.length} / ${totalEvents}</div>
       <div class="sub">${escapeHtml(armSummary)}</div>
     </div>
     <div class="kpi-card">
@@ -489,13 +653,11 @@ function renderKpiCards(): string {
     </div>
     <div class="kpi-card">
       <div class="label">PII Scrub Audit</div>
-      <div class="value" data-testid="kpi-pii-redactions">${manifest?.piiRedactionCount ?? 0} scrubbed</div>
+      <div class="value" data-testid="kpi-pii-redactions">${rawPiiCount} detected</div>
       <div class="sub">
         ${
-          state.bundle
-            ? remainingPii === 0
-              ? '<span class="pill ok" data-testid="pii-clean-badge">0 PII remaining</span>'
-              : `<span class="pill danger">${remainingPii} remaining</span>`
+          state.sessions.length > 0
+            ? '<span class="pill ok" data-testid="pii-clean-badge">Auto-scrubbed on export</span>'
             : 'Load data to audit'
         }
       </div>
@@ -509,12 +671,12 @@ function renderKpiCards(): string {
 }
 
 function renderExportBar(): string {
-  const disabled = !state.bundle ? 'disabled' : '';
+  const disabled = state.sessions.length === 0 ? 'disabled' : '';
   return `<section class="export-bar" data-testid="export-bar">
     <div class="export-controls">
       <div>
-        <strong>1-Click Anonymized Research Exports (8 Formats)</strong>
-        <div style="font-size: 0.76rem; color: var(--muted);">PII-scrubbed &amp; <code>rawResponse</code> stripped via <code>exportAnonymizedBundle()</code>.</div>
+        <strong>1-Click Anonymized Research Exports &amp; ICR Qualitative Coding</strong>
+        <div style="font-size: 0.76rem; color: var(--muted);">Derived exports compute lazily on demand; PII is scrubbed &amp; <code>rawResponse</code> stripped via <code>exportAnonymizedBundle()</code>.</div>
       </div>
       <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.78rem;font-weight:600;color:var(--muted);">
         SPSS Rows:
@@ -541,6 +703,11 @@ function renderExportBar(): string {
       <button class="btn small" data-export="ogd_tsv" ${disabled}>OpenGameData (.tsv)</button>
       <button class="btn small" data-export="xapi" ${disabled}>xAPI-SG (.json)</button>
       <button class="btn small" data-export="bundle" ${disabled}>Full Bundle (.json)</button>
+      <button class="btn small" data-export="coding_worksheet" data-testid="btn-export-coding-worksheet" ${disabled}>Coding Worksheet (.csv)</button>
+      <label class="btn small file-label ${state.sessions.length === 0 ? 'disabled' : ''}" data-testid="label-import-coded-csv">
+        Import Coded CSV
+        <input id="input-import-coded-csv" data-testid="input-import-coded-csv" type="file" accept=".csv,text/csv" ${disabled} />
+      </label>
     </div>
   </section>`;
 }
@@ -692,10 +859,8 @@ function renderENATab(ena: ENAAdjacencyResult): string {
 
 function renderDetailPane(): string {
   const selectedRaw = state.sessions.find((s) => s.session.sessionId === state.selectedSessionId) ?? null;
-  const selectedClean =
-    state.bundle?.sessions.find((s) => s.session.sessionId === state.selectedSessionId) ?? null;
 
-  if (!selectedRaw || !state.bundle) {
+  if (!selectedRaw) {
     return `<div class="panel">
       <div class="empty-state">
         <h3>No Sessions Loaded</h3>
@@ -705,6 +870,7 @@ function renderDetailPane(): string {
   }
 
   let tabContent = '';
+  let exportSubjectIdNote = '';
 
   if (state.activeTab === 'timeline') {
     const sortedEvents = [...selectedRaw.events].sort((a, b) => a.seq - b.seq);
@@ -712,10 +878,16 @@ function renderDetailPane(): string {
       ${sortedEvents.map(renderEventCard).join('')}
     </div>`;
   } else if (state.activeTab === 'pii') {
-    const manifest = state.bundle.manifest;
+    const bundle = getBundle();
+    const selectedClean =
+      bundle?.sessions.find((s) => s.session.sessionId === state.selectedSessionId) ?? null;
+    if (selectedClean && selectedClean.session.subjectId !== selectedRaw.session.subjectId) {
+      exportSubjectIdNote = ` · Export ID: <code>${escapeHtml(selectedClean.session.subjectId)}</code>`;
+    }
+    const manifest = bundle!.manifest;
     const diffs = selectedClean ? collectPiiDiffPairs(selectedRaw, selectedClean) : [];
     const ruleRows = Object.entries(manifest.piiRedactionsByRule);
-    const remaining = detectPII(state.bundle.sessions).totalRedactions;
+    const remaining = detectPII(bundle!.sessions).totalRedactions;
 
     tabContent = `<div data-testid="pii-audit-panel">
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
@@ -769,7 +941,7 @@ function renderDetailPane(): string {
       </div>
     </div>`;
   } else if (state.activeTab === 'lsa') {
-    const lsa = state.bundle.exports.lsa;
+    const lsa = getLsaResult()!;
     const sig = lsa.transitionMatrix.significantTransitions.slice(0, 12);
     tabContent = `<div data-testid="lsa-panel">
       <div class="lsa-controls">
@@ -790,11 +962,12 @@ function renderDetailPane(): string {
         <span class="pill" data-testid="lsa-total-transitions">Total Lag-${lsa.transitionMatrix.lag} Transitions: ${lsa.transitionMatrix.totalTransitions}</span>
         <span class="pill">Distinct Codes: ${lsa.transitionMatrix.codes.length}</span>
         <span class="pill">Significant (|z| >= 1.96): ${lsa.transitionMatrix.significantTransitions.length}</span>
+        <span class="pill ok" data-testid="lsa-fdr-count">FDR ≤ ${lsa.transitionMatrix.fdrAlpha}: ${lsa.transitionMatrix.fdrSignificantTransitions.length}</span>
         ${state.lsaCollapseDuplicates ? '<span class="pill ok">Consecutive Duplicates Collapsed</span>' : ''}
       </div>
       <table>
         <thead>
-          <tr><th>Given → Target (Lag ${lsa.transitionMatrix.lag})</th><th>Observed</th><th>Expected</th><th>Bakeman-Quera z</th></tr>
+          <tr><th>Given → Target (Lag ${lsa.transitionMatrix.lag})</th><th>Observed</th><th>Expected</th><th>Bakeman-Quera z</th><th>p</th><th>BH-FDR q</th></tr>
         </thead>
         <tbody>
           ${
@@ -808,22 +981,28 @@ function renderDetailPane(): string {
                       <td class="mono" style="color:${cell.zScore >= 1.96 ? 'var(--green)' : 'var(--red)'};font-weight:700;">
                         ${cell.zScore >= 0 ? '+' : ''}${cell.zScore.toFixed(2)}
                       </td>
+                      <td class="mono">${cell.pValue < 0.0001 ? '<0.0001' : cell.pValue.toFixed(4)}</td>
+                      <td class="mono" style="font-weight:${cell.significantFdr ? '700' : '400'};color:${cell.significantFdr ? 'var(--green)' : 'var(--muted)'};">
+                        ${cell.qValueFdr < 0.0001 ? '<0.0001' : cell.qValueFdr.toFixed(4)}${cell.significantFdr ? ' *' : ''}
+                      </td>
                     </tr>`,
                   )
                   .join('')
-              : '<tr><td colspan="4" style="color:var(--muted);">No transitions reached |z| >= 1.96 under current lag/collapse settings.</td></tr>'
+              : '<tr><td colspan="6" style="color:var(--muted);">No transitions reached |z| >= 1.96 under current lag/collapse settings.</td></tr>'
           }
         </tbody>
       </table>
       <pre class="code-preview" data-testid="gseq-preview">${escapeHtml(lsa.gseqSds.split('\n').slice(0, 18).join('\n'))}</pre>
     </div>`;
   } else if (state.activeTab === 'ena') {
-    tabContent = state.enaResult
-      ? renderENATab(state.enaResult)
+    const ena = getEnaResult();
+    tabContent = ena
+      ? renderENATab(ena)
       : '<div class="empty-state">No ENA data available.</div>';
   } else {
-    tabContent = state.integrityReport
-      ? renderIntegrityAuditView(state.integrityReport)
+    const integrity = getIntegrityReport();
+    tabContent = integrity
+      ? renderIntegrityAuditView(integrity)
       : '<div class="empty-state">No integrity audit available.</div>';
   }
 
@@ -832,8 +1011,7 @@ function renderDetailPane(): string {
       <div>
         <h2 class="mono">${escapeHtml(selectedRaw.session.subjectId)} · ${escapeHtml(selectedRaw.session.sessionId)}</h2>
         <div style="font-size:0.76rem;color:var(--muted);">
-          Arm: <strong>${escapeHtml(selectedRaw.session.arm)}</strong> · Study: <code>${escapeHtml(selectedRaw.session.studyId)}</code> · ${selectedRaw.events.length} events
-          ${selectedClean && selectedClean.session.subjectId !== selectedRaw.session.subjectId ? ` · Export ID: <code>${escapeHtml(selectedClean.session.subjectId)}</code>` : ''}
+          Arm: <strong>${escapeHtml(selectedRaw.session.arm)}</strong> · Study: <code>${escapeHtml(selectedRaw.session.studyId)}</code> · ${selectedRaw.events.length} events${exportSubjectIdNote}
         </div>
       </div>
       <div class="tabs">
@@ -900,7 +1078,7 @@ function render(): void {
   root.innerHTML = `<main class="shell">
     <header class="header">
       <div>
-        <h1>OpenDGBL-Kit · Local Browser Inspector &amp; Research Exporter (v0.4.0)</h1>
+        <h1>OpenDGBL-Kit · Local Browser Inspector &amp; Research Exporter (v0.5.0)</h1>
         <p>Zero-backend workbench reading browser IndexedDB (<code>opendgbl_kit_v1</code>) or batch-imported classroom JSON files.</p>
       </div>
       <div class="toolbar">
@@ -958,6 +1136,14 @@ function bindEvents(): void {
     }
   });
 
+  const codedCsvInput = document.getElementById('input-import-coded-csv') as HTMLInputElement | null;
+  codedCsvInput?.addEventListener('change', () => {
+    const file = codedCsvInput.files?.[0];
+    if (file) {
+      void handleImportCodedCsv(file);
+    }
+  });
+
   const rosterStudy = document.getElementById('input-roster-study') as HTMLInputElement | null;
   rosterStudy?.addEventListener('input', () => {
     state.rosterStudyId = rosterStudy.value;
@@ -984,7 +1170,6 @@ function bindEvents(): void {
   ) as HTMLSelectElement | null;
   spssGranularitySelect?.addEventListener('change', () => {
     state.spssGranularity = spssGranularitySelect.value === 'subject' ? 'subject' : 'session';
-    recomputeDerived();
     render();
   });
 
@@ -993,25 +1178,26 @@ function bindEvents(): void {
     const val = repseudoSelect.value;
     state.rePseudonymizeMode =
       val === 'sequential' || val === 'ephemeral_hash' ? val : 'none';
-    recomputeDerived();
     render();
   });
 
   document.getElementById('btn-dl-integrity-md')?.addEventListener('click', () => {
-    if (state.integrityReport) {
+    const integrity = getIntegrityReport();
+    if (integrity) {
       triggerDownload(
         'opendgbl_rct_integrity_report.md',
-        renderIntegrityAuditMarkdown(state.integrityReport),
+        renderIntegrityAuditMarkdown(integrity),
         'text/markdown;charset=utf-8',
       );
     }
   });
 
   document.getElementById('btn-dl-integrity-json')?.addEventListener('click', () => {
-    if (state.integrityReport) {
+    const integrity = getIntegrityReport();
+    if (integrity) {
       triggerDownload(
         'opendgbl_rct_integrity_report.json',
-        `${JSON.stringify(state.integrityReport, null, 2)}\n`,
+        `${JSON.stringify(integrity, null, 2)}\n`,
         'application/json;charset=utf-8',
       );
     }
@@ -1065,7 +1251,6 @@ function bindEvents(): void {
       const nextLag = normalizeLSALag(Number(btn.dataset.lsaLag));
       if (nextLag !== state.lsaLag) {
         state.lsaLag = nextLag;
-        recomputeDerived();
         render();
       }
     });
@@ -1074,7 +1259,6 @@ function bindEvents(): void {
   const lsaCollapse = document.getElementById('chk-lsa-collapse') as HTMLInputElement | null;
   lsaCollapse?.addEventListener('change', () => {
     state.lsaCollapseDuplicates = lsaCollapse.checked;
-    recomputeDerived();
     render();
   });
 

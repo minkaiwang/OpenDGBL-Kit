@@ -1,0 +1,18 @@
+{
+  "name": "@opendgbl/narrative-dilemma-adapter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Non-STEM open-ended civic/ethics narrative dilemma adapter (River Basin Council) demonstrating role-break & premature-moralizing guardrails and ICR qualitative coding round-trip with OpenDGBL-Kit.",
+  "dependencies": {
+    "@opendgbl/core": "workspace:*",
+    "@opendgbl/scaffold": "workspace:*",
+    "@opendgbl/exporters": "workspace:*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config ../../vitest.config.ts tests",
+    "build": "tsup src/adapter.ts --format esm --dts --clean --tsconfig tsconfig.build.json",
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\""
+  }
+}

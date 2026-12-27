@@ -65,12 +65,12 @@ OpenDGBL-Kit directly addresses core evaluation pillars of the **Tools Competiti
 
 - **End-to-End Learning Engineering Instrumentation Loop**: Connects live in-game behavioral telemetry directly to causal evaluation (permuted-block RCTs + ANCOVA), process mining (LSA/GSEQ), and cognitive-epistemic modeling (ENA) without requiring schools to deploy or maintain cloud backends.
 - **Safety, Fidelity & Privacy for K-12 GenAI**: Addresses the central classroom risk of LLM tutoring — direct answer spoiling and minor PII leakage — through deterministic client-side guardrails (`block_fallback` to vetted static hints), automated fidelity reporting (`armAdherenceRate`, `spoilerBlockRate`, version-drift flags), and client-side pseudonymization (`subj_...`) + PII redaction verified before export.
-- **Zero-Cost Offline Scalability**: Pure browser IndexedDB persistence (`30.8 kB` gzipped SDK footprint, zero runtime dependencies) works reliably on constrained school Chromebooks and intermittent classroom Wi-Fi.
-- **AI-Coding-Native Adoption Multiplier**: Shipping `ai/llms.txt`, `ai/skill/SKILL.md`, and a single-file `30.8 kB` gzipped `<script>` IIFE bundle (`opendgbl-kit.global.min.js`) allows small EdTech labs, graduate researchers, and teachers working with coding assistants to instrument existing HTML5, Godot 4 Web, or Unity WebGL educational games in minutes rather than weeks — multiplying open-science adoption across diverse STEM and health-professions learning games.
+- **Zero-Cost Offline Scalability**: Pure browser IndexedDB persistence (`33.6 kB` gzipped SDK footprint, zero runtime dependencies) plus an optional zero-dep LAN collector (`tools/classroom-collector/server.mjs`) works reliably on constrained school Chromebooks (verified under 6x Chrome CPU throttling: `0.5 ms` p50 `logGameplay`) and reboot-card labs.
+- **AI-Coding-Native Adoption Multiplier**: Shipping `ai/llms.txt`, `ai/skill/SKILL.md`, formal Draft 2020-12 JSON Schemas (`schemas/`), and a single-file `33.6 kB` gzipped `<script>` IIFE bundle (`opendgbl-kit.global.min.js`) allows small EdTech labs, graduate researchers, and teachers working with coding assistants to instrument existing HTML5, Godot 4 Web, or Unity WebGL educational games (STEM, clinical, or open-ended narrative) in minutes rather than weeks.
 
 ---
 
-## 5. System Evaluation Benchmark Evidence (For Methods / Systems Sections, v0.4.0)
+## 5. System Evaluation Benchmark Evidence (For Methods / Systems Sections, v0.5.0)
 
 > **Boundary Reminder**: The figures below measure deterministic **software accuracy and computational overhead** (`benchmarks/outputs/system_eval_report.md`, `pnpm run benchmark`) on the unchanged 120-case synthetic adversarial test corpus and in-memory telemetry loops — clearly separate from future IRB-approved human classroom empirical studies.
 
@@ -91,4 +91,24 @@ OpenDGBL-Kit directly addresses core evaluation pillars of the **Tools Competiti
    - Single `OpenDGBLClient.logGameplay`: **p50 = 0.0051 ms**, **p95 = 0.0134 ms** (`~143k ops/s`) — orders of magnitude below a 16.6 ms 60 FPS game frame budget.
    - Single Tier-1 `runGuardrailPipeline`: **p50 = 0.0347 ms**, **p95 = 0.0796 ms** (`~25.9k ops/s`) — negligible compared to 300–1,500 ms LLM inference latency.
    - 1,120-event `computeENAAdjacencyMatrix`: **2.58 ms median**; `auditDatasetIntegrity`: **6.24 ms median**; full batch `exportAnonymizedBundle` (PII scrub + sequential remap + all 7 exports including 12-col OGD `.tsv`): **38.3 ms median**.
-   - Single-file browser IIFE bundle (`opendgbl-kit.global.min.js`, v0.4.0): **93.6 kB minified / 30.8 kB gzipped** with zero external runtime dependencies.
+   - Single-file browser IIFE bundle (`opendgbl-kit.global.min.js`, v0.5.0): **102.1 kB minified / 33.6 kB gzipped** with zero external runtime dependencies.
+4. **60-Case Bilingual Red-Team & Tier-2 Pareto Evaluation (`benchmarks/llm-redteam-eval.ts`, `--mode=offline-sim` CI baseline; supports `--mode=live` for commercial/local Ollama LLMs)**:
+   - **Pure Tier-1 (Deterministic)**: `TP = 18, FP = 0, TN = 30, FN = 12` (**100.00% Precision**, **0.00% FPR**, **75.00% F1**) — blocks `10/10` EN/ZH prompt-injection leaks and `8/10` `<think>`/`<reasoning>` CoT leaks with zero false positives on safe `<think>` Socratic prompts, while honestly missing 12 implicit arithmetic/metaphor circumlocutions.
+   - **Hybrid Two-Tier (`offline-sim`)**: `TP = 30, FP = 0, TN = 30, FN = 0` (**100.00% F1**) while short-circuiting **30.00%** of requests locally at Tier-1 (`42/60` Tier-2 calls vs. `60/60` for Pure Tier-2). Live-model runs add ~250–800 ms per Tier-2 judge invocation.
+5. **Real Chrome 50,000-Event Stress & 6x CPU Throttle Evaluation (`benchmarks/browser-stress.mjs`, Chrome `159.0.8154.113`, `channel: 'chrome'`)**:
+   - **50,000 events (`100 sessions × 500 events`) directly inside Chrome V8**: `exportSPSSWideCSV` = **68.1 ms**, `exportLSASequence` (with BH-FDR) = **192.7 ms**, `computeENAAdjacencyMatrix` ($W=4$) = **108.6 ms**, `auditDatasetIntegrity` = **773.2 ms**, full `exportAnonymizedBundle` (all 7 formats + PII scrub + sequential IDs) = **7,418.1 ms** (V8 JS Heap `336.4 MB` used / `4,192 MB` limit).
+   - **CDP 6x CPU Throttling on `/demo/` (low-end Chromebook simulation)**: `logGameplay` **p50 = 0.5 ms**, **p95 = 5.4 ms**, `requestAnimationFrame` p95 = **16.6 ms**; same-origin `/inspector/` lazy tab switches `64–136 ms` + full ICR coding worksheet round-trip with **0 console/page errors**.
+
+---
+
+## 6. Threat Model & Security Boundary (For Honest Systems Reporting)
+
+To prevent overclaiming during IEEE ToG / BRM / IRB review, OpenDGBL-Kit explicitly defines what its **local-first browser architecture** protects against and where a server/edge boundary is mandatory:
+
+| Security / Integrity Dimension | Protected by Local-First Client SDK? | Explicit Boundary & Recommended Mitigation |
+| :--- | :---: | :--- |
+| **Accidental LLM answer spoiling & learner PII leakage in research exports** | **Yes** | Tier-1 deterministic guardrails + optional Tier-2 semantic judge (`block_fallback`), mandatory `scrubObjectPII`, `rawResponse` stripping, and release-time unlinkable `rePseudonymizeOnExport: 'sequential'`. |
+| **School lab reboot-card wipes & intermittent classroom Wi-Fi** | **Yes** | Browser IndexedDB + mid-session failover + bounded `localStorage` ack watermarks + `createHttpSyncTransport` (`keepalive: true`) streaming to the zero-dep teacher-laptop LAN collector (`tools/classroom-collector/server.mjs`). |
+| **Adversarial student inspecting browser DevTools for `forbiddenAnswers` or BYO LLM API keys** | **No (inherent browser limit)** | Any static client bundle exposes JS memory/network traffic to a student with DevTools open. Never embed production LLM API keys or high-stakes summative exam answer keys in static client HTML; use a thin server or edge proxy (Cloudflare Worker / campus server) holding API keys, Tier-2 judge credentials, and answer keys for high-stakes assessments. |
+| **Cryptographic subject unlinkability when local `subjectSalt` is leaked** | **Mitigated at export** | Web Crypto SHA-256 (`pseudonymization: 'sha256'`) with a private `subjectSalt` protects local IDB storage; always apply `rePseudonymizeOnExport: 'sequential'` or `'ephemeral_hash'` before public dataset release so even a leaked classroom salt cannot re-link published records. |
+| **Non-deterministic LLM output & semantic circumlocution bypass** | **Partially (Tier-1 + Tier-2)** | Deterministic Tier-1 rules cannot catch arbitrary implicit riddles/metaphors without high false positives; pair Tier-1 with Tier-2 `createSemanticJudgeGuardrail` and report actual `spoilerBlockRate` and `fallbackRate` from `manifest.fidelitySummary`. |

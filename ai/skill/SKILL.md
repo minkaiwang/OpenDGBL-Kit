@@ -1,17 +1,17 @@
 ---
 name: opendgbl-kit-integration
-description: Wire OpenDGBL-Kit v0.4.0 (@opendgbl/core, @opendgbl/scaffold, @opendgbl/exporters, or single-file window.OpenDGBLKit IIFE) into any HTML5, Canvas, Phaser, React, Godot 4 Web, or Unity WebGL educational game for 3-arm GenAI scaffolding experiments, Web Crypto SHA-256 pseudonymization, durable offline sync, two-tier hybrid spoiler guardrails, longitudinal/delayed retention RCTs, and publication-ready SPSS/LSA/ENA/OpenGameData(JSONL+TSV)/xAPI-SG exports.
+description: Wire OpenDGBL-Kit v0.5.0 (@opendgbl/core, @opendgbl/scaffold, @opendgbl/exporters, or single-file window.OpenDGBLKit IIFE) into any HTML5, Canvas, Phaser, React, Godot 4 Web, or Unity WebGL educational game (STEM or open-ended narrative) for 3-arm GenAI scaffolding experiments, Web Crypto SHA-256 pseudonymization, LAN collector HTTP sync, two-tier hybrid guardrails, LSA BH-FDR, bidirectional ICR qualitative coding, and Draft 2020-12 JSON Schema validated exports.
 ---
 
-# OpenDGBL-Kit Integration Skill (v0.4.0)
+# OpenDGBL-Kit Integration Skill (v0.5.0)
 
 Use this skill whenever a researcher asks to instrument an educational game (single-file HTML5, Vite/TS/JS, Godot 4 Web, or Unity WebGL) for a Digital Game-Based Learning (DGBL) experiment using `OpenDGBL-Kit`.
 
 ## Core Principles
-1. **Local-First, Durable Sync & Zero-Backend Resilience**: Persist to `IndexedDBStorageAdapter` (`dbName: 'opendgbl_kit_v1'`, automatic mid-session `QuotaExceededError`/`AbortError` failover); when using `syncTransport`, wire `createLocalStorageSyncStateStore()`, `client.rehydrateSyncQueue()`, and `client.attachBrowserLifecycleHandlers()`.
-2. **Zero-Build Option**: For single-HTML-file or WebGLTemplate games, drop in `<script src="./opendgbl-kit.global.min.js"></script>` and destructure from `window.OpenDGBLKit` (zero runtime deps).
-3. **Experimental Fidelity, Production LLM Hardening & Two-Tier Guardrails**: Never bypass `ScaffoldEngine` with raw `fetch()`. Enforce arm routing (`control` | `static_hint` | `llm_adaptive`), multi-turn history, budget/cooldown limits, `OpenAICompatibleProvider` 429/5xx retries & `<think>`/`<reasoning>` stripping, Tier-1 deterministic bilingual guardrails, and optional Tier-2 `createSemanticJudgeGuardrail`.
-4. **SHA-256 Privacy, Longitudinal Retention & RCT Audit**: Configure a private `subjectSalt` + `pseudonymization: 'sha256'`, log `'delayed'` post-tests for longitudinal studies, export via `exportAnonymizedBundle(records, { rePseudonymizeOnExport: 'sequential', spssOptions: { granularity: 'subject' } })`, and verify `bundle.manifest.integritySummary.overallStatus === 'pass'`.
+1. **Local-First, LAN Reboot-Card Safety & Cross-Tab Scale**: Persist to `IndexedDBStorageAdapter` (`dbName: 'opendgbl_kit_v1'`, mid-session `QuotaExceededError` failover, `enableCrossTabLock` via `navigator.locks`); in school labs with reboot cards, wire `createHttpSyncTransport` (`keepalive: true` + `X-OpenDGBL-Token`) to `tools/classroom-collector/server.mjs` with bounded `createLocalStorageSyncStateStore(prefix, { maxTrackedIds: 10000 })`, `rehydrateSyncQueue()`, and `attachBrowserLifecycleHandlers()`.
+2. **Zero-Build Option**: For single-HTML-file or WebGLTemplate games, drop in `<script src="./opendgbl-kit.global.min.js"></script>` (`33.6 kB` gzipped) and destructure from `window.OpenDGBLKit` (zero runtime deps).
+3. **Experimental Fidelity, Production LLM Hardening & Two-Tier Guardrails**: Never bypass `ScaffoldEngine` with raw `fetch()`. Enforce arm routing (`control` | `static_hint` | `llm_adaptive`), multi-turn history, budget/cooldown limits, `OpenAICompatibleProvider` 429/5xx retries & `<think>`/`<reasoning>` stripping, Tier-1 deterministic guardrails (STEM spoilers or open-ended narrative role-break/neutrality), and optional Tier-2 `createSemanticJudgeGuardrail`.
+4. **SHA-256 Privacy, Longitudinal Retention, LSA BH-FDR & ICR Coding**: Configure a private `subjectSalt` + `pseudonymization: 'sha256'`, log `'delayed'` post-tests, report BH-FDR `qValueFdr` on LSA transitions, use `exportCodingWorksheetCSV` / `mergeAdjudicatedCodes` for blind dual-coder ICR workflows, and validate outputs against `schemas/*.schema.json`.
 
 ## Step-by-Step Integration Procedure
 

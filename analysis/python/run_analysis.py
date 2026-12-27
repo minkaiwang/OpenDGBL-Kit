@@ -60,6 +60,20 @@ def hedges_g(x: np.ndarray, y: np.ndarray) -> float:
     return d * j
 
 
+def compute_cronbach_alpha(item_matrix: np.ndarray) -> float:
+    """Computes Cronbach's alpha internal consistency for an (N respondents x K items) matrix."""
+    arr = np.asarray(item_matrix, dtype=float)
+    if arr.ndim != 2 or arr.shape[0] < 2 or arr.shape[1] < 2:
+        return 0.0
+    k = arr.shape[1]
+    item_vars = np.var(arr, axis=0, ddof=1)
+    total_scores = np.sum(arr, axis=1)
+    total_var = float(np.var(total_scores, ddof=1))
+    if total_var <= 1e-12:
+        return 0.0
+    return float((k / (k - 1.0)) * (1.0 - float(np.sum(item_vars)) / total_var))
+
+
 def holm_adjust(p_values: list[float]) -> list[float]:
     m = len(p_values)
     indexed = sorted(enumerate(p_values), key=lambda pair: pair[1])
@@ -235,8 +249,9 @@ def compute_lsa_bakeman_quera(
     codes: list[str],
     lag: int = 1,
     collapse_duplicates: bool = False,
+    fdr_alpha: float = 0.05,
 ) -> dict[str, Any]:
-    """Computes Lag-k transition counts, expected frequencies, and Haberman/Bakeman-Quera z-scores."""
+    """Computes Lag-k transition counts, expected frequencies, Haberman/Bakeman-Quera z-scores, and BH-FDR q-values."""
     if lag < 1:
         raise ValueError(f"LSA lag must be >= 1; got {lag}")
     counts: dict[str, dict[str, int]] = {r: {c: 0 for c in codes} for r in codes}
@@ -257,9 +272,13 @@ def compute_lsa_bakeman_quera(
                 total += 1
 
     z_scores: dict[str, dict[str, float]] = {r: {c: 0.0 for c in codes} for r in codes}
+    q_values_fdr: dict[str, dict[str, float]] = {r: {c: 1.0 for c in codes} for r in codes}
     sig_cells: list[dict[str, Any]] = []
+    fdr_sig_cells: list[dict[str, Any]] = []
 
     if total > 0:
+        evaluated: list[dict[str, Any]] = []
+        raw_ps: list[float] = []
         for g in codes:
             rt = row_totals[g]
             p_r = rt / total
@@ -272,26 +291,43 @@ def compute_lsa_bakeman_quera(
                 z = (obs - exp) / math.sqrt(var) if var > 1e-12 else 0.0
                 z_r = round4(z)
                 z_scores[g][t] = z_r
-                if abs(z_r) >= 1.96:
-                    sig_cells.append(
-                        {
-                            "given": g,
-                            "target": t,
-                            "observed": obs,
-                            "expected": round4(exp),
-                            "z_score": z_r,
-                        }
-                    )
+                p_val = float(2.0 * stats.norm.sf(abs(z_r)))
+                raw_ps.append(p_val)
+                evaluated.append(
+                    {
+                        "given": g,
+                        "target": t,
+                        "observed": obs,
+                        "expected": round4(exp),
+                        "z_score": z_r,
+                        "p_value": round(p_val, 6),
+                    }
+                )
+
+        bh_qs = stats.false_discovery_control(np.asarray(raw_ps, dtype=float), method="bh")
+        for cell, q_raw in zip(evaluated, bh_qs, strict=True):
+            q_r = round(float(q_raw), 6)
+            q_values_fdr[cell["given"]][cell["target"]] = q_r
+            cell["q_value_fdr"] = q_r
+            cell["significant_fdr"] = bool(q_r <= fdr_alpha)
+            if abs(cell["z_score"]) >= 1.96:
+                sig_cells.append(cell)
+            if cell["significant_fdr"]:
+                fdr_sig_cells.append(cell)
 
     sig_cells.sort(key=lambda item: abs(item["z_score"]), reverse=True)
+    fdr_sig_cells.sort(key=lambda item: abs(item["z_score"]), reverse=True)
     return {
         "lag": lag,
         "collapse_duplicates": collapse_duplicates,
+        "fdr_alpha": fdr_alpha,
         "codes": codes,
         "total_transitions": total,
         "counts": counts,
         "z_scores": z_scores,
+        "q_values_fdr": q_values_fdr,
         "significant_transitions": sig_cells,
+        "fdr_significant_transitions": fdr_sig_cells,
     }
 
 
@@ -328,10 +364,65 @@ def compute_ena_cooccurrence(ena_df: pd.DataFrame, window_size: int = 4) -> dict
 
     # Sphere-normalize per unit (standard rENA normalization)
     by_arm_vecs: dict[str, list[np.ndarray]] = defaultdict(list)
-    for (arm, _subj), vec in unit_raw.items():
+    ordered_unit_arms: list[str] = []
+    ordered_unit_vecs: list[np.ndarray] = []
+    for (arm, _subj), vec in sorted(unit_raw.items()):
         norm = float(np.linalg.norm(vec))
         norm_vec = vec / norm if norm > 1e-12 else vec
         by_arm_vecs[arm].append(norm_vec)
+        ordered_unit_arms.append(arm)
+        ordered_unit_vecs.append(norm_vec)
+
+    # Individual-unit SVD1/SVD2 projection & statistical group tests (centered L2 vectors)
+    svd_analysis: dict[str, Any] = {}
+    if len(ordered_unit_vecs) >= 3 and len(pairs) >= 2:
+        mat_x = np.vstack(ordered_unit_vecs)
+        x_centered = mat_x - mat_x.mean(axis=0, keepdims=True)
+        u_mat, s_vals, _vt = np.linalg.svd(x_centered, full_matrices=False)
+        total_ss = float(np.sum(s_vals**2))
+        var_explained = [
+            round4(float((s_vals[i] ** 2) / total_ss)) if total_ss > 1e-12 and i < len(s_vals) else 0.0
+            for i in range(2)
+        ]
+        coords = u_mat[:, :2] * s_vals[:2]
+        arm_arr = np.asarray(ordered_unit_arms)
+        by_arm_svd: dict[str, dict[str, float]] = {}
+        for arm in ARMS_ORDERED:
+            mask = arm_arr == arm
+            sub_coords = coords[mask]
+            if len(sub_coords) > 0:
+                by_arm_svd[arm] = {
+                    "n": int(len(sub_coords)),
+                    "svd1_mean": round4(float(np.mean(sub_coords[:, 0]))),
+                    "svd1_sd": round4(float(np.std(sub_coords[:, 0], ddof=1))) if len(sub_coords) > 1 else 0.0,
+                    "svd2_mean": round4(float(np.mean(sub_coords[:, 1]))),
+                    "svd2_sd": round4(float(np.std(sub_coords[:, 1], ddof=1))) if len(sub_coords) > 1 else 0.0,
+                }
+
+        llm_vs_ctrl_svd: dict[str, dict[str, float]] = {}
+        llm_mask = arm_arr == "llm_adaptive"
+        ctrl_mask = arm_arr == "control"
+        if int(np.sum(llm_mask)) >= 2 and int(np.sum(ctrl_mask)) >= 2:
+            for dim_idx, dim_name in enumerate(["svd1", "svd2"]):
+                v_llm = coords[llm_mask, dim_idx]
+                v_ctrl = coords[ctrl_mask, dim_idx]
+                t_stat, t_p = stats.ttest_ind(v_llm, v_ctrl, equal_var=False)
+                u_stat, u_p = stats.mannwhitneyu(v_llm, v_ctrl, alternative="two-sided")
+                g_val = hedges_g(v_llm, v_ctrl)
+                llm_vs_ctrl_svd[dim_name] = {
+                    "mean_diff": round4(float(np.mean(v_llm) - np.mean(v_ctrl))),
+                    "welch_t": round4(float(t_stat)),
+                    "welch_p": float(f"{float(t_p):.3e}"),
+                    "mann_whitney_u": round4(float(u_stat)),
+                    "mann_whitney_p": float(f"{float(u_p):.3e}"),
+                    "hedges_g": round4(g_val),
+                }
+
+        svd_analysis = {
+            "variance_explained": {"svd1": var_explained[0], "svd2": var_explained[1]},
+            "by_arm": by_arm_svd,
+            "llm_adaptive_vs_control": llm_vs_ctrl_svd,
+        }
 
     arm_means: dict[str, dict[str, float]] = {}
     arm_mean_arrays: dict[str, np.ndarray] = {}
@@ -363,6 +454,7 @@ def compute_ena_cooccurrence(ena_df: pd.DataFrame, window_size: int = 4) -> dict
         "codebook": code_cols,
         "unit_count": len(unit_raw),
         "arm_mean_normalized_weights": arm_means,
+        "svd_group_tests": svd_analysis,
         "contrasts": {
             "llm_adaptive_minus_control": top_contrasts("llm_adaptive", "control"),
             "static_hint_minus_control": top_contrasts("static_hint", "control"),
@@ -596,18 +688,18 @@ def render_markdown_report(metrics: dict[str, Any]) -> str:
             f"- **Spoiler Block Rate (`llm_adaptive`)**: `{fid['spoiler_block_rate'] * 100:.2f}%` ({fid['spoiler_block_count']} blocks); **Fallback Rate**: `{fid['fallback_rate'] * 100:.2f}%` ({fid['fallback_count']} fallbacks); **Offline Buffered Events**: `{fid['offline_buffered_count']}`.",
             f"- **SPSS vs. Manifest Fidelity Match**: `{fid['spss_matches_manifest']}` · Prompt/Model Drift: `{fid['prompt_drift']}` / `{fid['model_drift']}`.",
             "",
-            "## 4. Lag-1 Sequential Analysis (Bakeman–Quera $z$-Scores)",
-            f"- **SDK Cross-Check**: Overall transitions = `{lsa['overall']['total_transitions']}` (exact match with SDK bundle: `{lsa['sdk_cross_check']['total_transitions_match']}`, max $|\\Delta z| = {lsa['sdk_cross_check']['max_abs_z_diff']:.6f}$).",
+            "## 4. Lag-1 Sequential Analysis (Bakeman–Quera $z$-Scores & BH-FDR)",
+            f"- **SDK Cross-Check**: Overall transitions = `{lsa['overall']['total_transitions']}` (exact match with SDK bundle: `{lsa['sdk_cross_check']['total_transitions_match']}`, max $|\\Delta z| = {lsa['sdk_cross_check']['max_abs_z_diff']:.6f}$, max $|\\Delta q_{{\\text{{FDR}}}}| = {lsa['sdk_cross_check']['max_abs_q_diff']:.6f}$, FDR-significant cells = `{lsa['overall']['fdr_significant_count']}`).",
             "",
-            "| Arm | Top Positive Significant Transition ($z \\ge 1.96$) | Observed | Expected | $z$ |",
-            "| :--- | :--- | :---: | :---: | :---: |",
+            "| Arm | Top Positive Significant Transition ($z \\ge 1.96$) | Observed | Expected | $z$ | BH-FDR $q$ |",
+            "| :--- | :--- | :---: | :---: | :---: | :---: |",
         ]
     )
     for arm in ARMS_ORDERED:
         positives = [c for c in lsa["by_arm"][arm]["significant_transitions"] if c["z_score"] >= 1.96]
         for cell in positives[:3]:
             lines.append(
-                f"| `{arm}` | `{cell['given']} -> {cell['target']}` | {cell['observed']} | {cell['expected']:.2f} | +{cell['z_score']:.2f} |"
+                f"| `{arm}` | `{cell['given']} -> {cell['target']}` | {cell['observed']} | {cell['expected']:.2f} | +{cell['z_score']:.2f} | {cell['q_value_fdr']:.4f} |"
             )
 
     lag2 = lsa["lag2_collapsed"]
@@ -643,6 +735,37 @@ def render_markdown_report(metrics: dict[str, Any]) -> str:
         lines.append(
             f"| `{row['code_pair']}` | {row['llm_adaptive_weight']:.4f} | {row['control_weight']:.4f} | {row['diff']:+.4f} |"
         )
+
+    svd = ena.get("svd_group_tests", {})
+    if svd and svd.get("llm_adaptive_vs_control"):
+        ve = svd["variance_explained"]
+        lines.extend(
+            [
+                "",
+                f"### ENA Unit-Level SVD Projection & Group Tests (SVD1 = {ve['svd1'] * 100:.1f}%, SVD2 = {ve['svd2'] * 100:.1f}% variance)",
+                "",
+                "| Arm | N | SVD1 M (SD) | SVD2 M (SD) |",
+                "| :--- | :---: | :---: | :---: |",
+            ]
+        )
+        for arm in ARMS_ORDERED:
+            s_arm = svd["by_arm"].get(arm)
+            if s_arm:
+                lines.append(
+                    f"| `{arm}` | {s_arm['n']} | {s_arm['svd1_mean']:+.4f} ({s_arm['svd1_sd']:.4f}) | {s_arm['svd2_mean']:+.4f} ({s_arm['svd2_sd']:.4f}) |"
+                )
+        lines.extend(
+            [
+                "",
+                "| Dimension (`llm_adaptive` vs `control`) | Mean Diff | Welch $t$ ($p$) | Mann–Whitney $U$ ($p$) | Hedges' $g$ |",
+                "| :--- | :---: | :---: | :---: | :---: |",
+            ]
+        )
+        for dim_name in ["svd1", "svd2"]:
+            d_res = svd["llm_adaptive_vs_control"][dim_name]
+            lines.append(
+                f"| `{dim_name.upper()}` | {d_res['mean_diff']:+.4f} | {d_res['welch_t']:+.2f} ({d_res['welch_p']:.3e}) | {d_res['mann_whitney_u']:.1f} ({d_res['mann_whitney_p']:.3e}) | {d_res['hedges_g']:+.3f} |"
+            )
 
     lines.extend(
         [
@@ -747,21 +870,41 @@ def main() -> None:
     }
     sdk_tm = bundle["exports"]["lsa"]["transitionMatrix"]
     max_z_diff = 0.0
+    sdk_raw_ps: list[tuple[str, str, float]] = []
     for g in all_codes:
         for t in all_codes:
             py_z = lsa_overall["z_scores"][g][t]
             sdk_z = float(sdk_tm["zScores"][g][t])
             max_z_diff = max(max_z_diff, abs(py_z - sdk_z))
+            sdk_raw_ps.append((g, t, float(2.0 * stats.norm.sf(abs(sdk_z)))))
+
+    sdk_sig_cells = sdk_tm.get("significantTransitions", [])
+    sdk_has_fdr_fields = len(sdk_sig_cells) > 0 and all("qValueFdr" in c for c in sdk_sig_cells)
+    max_q_diff = 0.0
+    if sdk_has_fdr_fields:
+        for cell in sdk_sig_cells:
+            py_q = lsa_overall["q_values_fdr"][cell["given"]][cell["target"]]
+            max_q_diff = max(max_q_diff, abs(py_q - float(cell["qValueFdr"])))
+    elif sdk_raw_ps:
+        sdk_bh_qs = stats.false_discovery_control(
+            np.asarray([item[2] for item in sdk_raw_ps], dtype=float), method="bh"
+        )
+        for (g, t, _), sdk_q in zip(sdk_raw_ps, sdk_bh_qs, strict=True):
+            py_q = lsa_overall["q_values_fdr"][g][t]
+            max_q_diff = max(max_q_diff, abs(py_q - round(float(sdk_q), 6)))
 
     lsa_analysis = {
         "overall": {
             "codes": all_codes,
             "total_transitions": lsa_overall["total_transitions"],
+            "fdr_alpha": lsa_overall["fdr_alpha"],
+            "fdr_significant_count": len(lsa_overall["fdr_significant_transitions"]),
             "significant_transitions": lsa_overall["significant_transitions"][:15],
         },
         "by_arm": {
             arm: {
                 "total_transitions": lsa_by_arm[arm]["total_transitions"],
+                "fdr_significant_count": len(lsa_by_arm[arm]["fdr_significant_transitions"]),
                 "significant_transitions": lsa_by_arm[arm]["significant_transitions"][:10],
             }
             for arm in ARMS_ORDERED
@@ -771,11 +914,13 @@ def main() -> None:
             "collapse_duplicates": True,
             "overall": {
                 "total_transitions": lsa_lag2_overall["total_transitions"],
+                "fdr_significant_count": len(lsa_lag2_overall["fdr_significant_transitions"]),
                 "significant_transitions": lsa_lag2_overall["significant_transitions"][:15],
             },
             "by_arm": {
                 arm: {
                     "total_transitions": lsa_lag2_by_arm[arm]["total_transitions"],
+                    "fdr_significant_count": len(lsa_lag2_by_arm[arm]["fdr_significant_transitions"]),
                     "significant_transitions": lsa_lag2_by_arm[arm]["significant_transitions"][:10],
                 }
                 for arm in ARMS_ORDERED
@@ -785,8 +930,30 @@ def main() -> None:
             "total_transitions_match": lsa_overall["total_transitions"]
             == int(sdk_tm["totalTransitions"]),
             "max_abs_z_diff": round(max_z_diff, 6),
+            "max_abs_q_diff": round(max_q_diff, 6),
+            "sdk_bundle_has_fdr_fields": sdk_has_fdr_fields,
         },
     }
+
+    # Psychometric self-test for reusable Cronbach's alpha utility
+    alpha_perfect = compute_cronbach_alpha(
+        np.array([[1, 1, 1], [2, 2, 2], [3, 3, 3], [4, 4, 4]], dtype=float)
+    )
+    alpha_realistic = compute_cronbach_alpha(
+        np.array(
+            [
+                [4, 5, 4, 4],
+                [2, 2, 3, 2],
+                [5, 5, 4, 5],
+                [1, 2, 1, 2],
+                [3, 3, 4, 3],
+                [4, 4, 5, 4],
+            ],
+            dtype=float,
+        )
+    )
+    assert abs(alpha_perfect - 1.0) < 1e-9, f"Expected Cronbach alpha=1.0, got {alpha_perfect}"
+    assert 0.85 < alpha_realistic < 0.99, f"Unexpected realistic Cronbach alpha: {alpha_realistic}"
 
     # 5. ENA co-occurrence network contrasts
     ena_analysis = compute_ena_cooccurrence(ena_df, window_size=4)
@@ -818,6 +985,10 @@ def main() -> None:
         "fidelity_audit": fidelity_audit,
         "lsa_analysis": lsa_analysis,
         "ena_analysis": ena_analysis,
+        "psychometric_utilities": {
+            "cronbach_alpha_selftest_perfect": round4(alpha_perfect),
+            "cronbach_alpha_selftest_realistic": round4(alpha_realistic),
+        },
         "interop_validation": interop,
     }
 
@@ -826,6 +997,7 @@ def main() -> None:
     assert spss_matches_manifest, "SPSS fidelity sums did not match manifest.json."
     assert lsa_analysis["sdk_cross_check"]["total_transitions_match"], "LSA transition count mismatch vs SDK."
     assert lsa_analysis["sdk_cross_check"]["max_abs_z_diff"] < 1e-3, "LSA z-score mismatch vs SDK."
+    assert lsa_analysis["sdk_cross_check"]["max_abs_q_diff"] < 1e-4, "LSA BH-FDR q-value mismatch vs SDK."
     assert interop["opengamedata_jsonl"]["valid"], "OpenGameData JSONL schema check failed."
     assert interop["opengamedata_tsv"]["valid"], "OpenGameData TSV schema check failed."
     assert interop["xapi_sg_json"]["valid"], "xAPI-SG JSON schema check failed."
@@ -847,7 +1019,14 @@ def main() -> None:
                 "arm_balance_chi2": arm_balance_chi2,
                 "arm_balance_p": arm_balance_p,
                 "lsa_max_abs_z_diff_vs_sdk": lsa_analysis["sdk_cross_check"]["max_abs_z_diff"],
+                "lsa_max_abs_q_diff_vs_sdk": lsa_analysis["sdk_cross_check"]["max_abs_q_diff"],
+                "lsa_fdr_significant_count": lsa_analysis["overall"]["fdr_significant_count"],
                 "lsa_lag2_collapsed_transitions": lsa_lag2_overall["total_transitions"],
+                "ena_svd1_hedges_g": ena_analysis.get("svd_group_tests", {})
+                .get("llm_adaptive_vs_control", {})
+                .get("svd1", {})
+                .get("hedges_g"),
+                "cronbach_alpha_selftest": round4(alpha_realistic),
                 "ogd_valid": interop["opengamedata_jsonl"]["valid"],
                 "ogd_tsv_valid": interop["opengamedata_tsv"]["valid"],
                 "xapi_valid": interop["xapi_sg_json"]["valid"],

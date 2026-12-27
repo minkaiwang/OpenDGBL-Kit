@@ -45,11 +45,24 @@ jobs:
           test -f dist-site/inspector/index.html
           test -f dist-site/opendgbl-kit.global.min.js
 
+      - name: Validate Draft 2020-12 JSON Schemas syntax
+        run: |
+          node -e "const fs=require('node:fs'),p=require('node:path');for(const f of fs.readdirSync('schemas').filter(x=>x.endsWith('.schema.json'))){const s=JSON.parse(fs.readFileSync(p.join('schemas',f),'utf8'));if(s.\$schema!=='https://json-schema.org/draft/2020-12/schema')throw new Error('Bad \$schema in '+f);}console.log('SCHEMAS_OK');"
+
+      - name: Run zero-dependency LAN Classroom Collector integration test
+        run: node --test tools/classroom-collector/collector.test.mjs
+
       - name: Run 120-case guardrail & latency system benchmarks
         run: |
           pnpm run benchmark
           test -s benchmarks/outputs/system_eval_metrics.json
           test -s benchmarks/outputs/system_eval_report.md
+
+      - name: Run 60-case bilingual red-team & Tier-2 Pareto benchmark (offline-sim)
+        run: |
+          pnpm run benchmark:redteam
+          test -s benchmarks/outputs/redteam_pareto_metrics.json
+          test -s benchmarks/outputs/redteam_pareto_report.md
 
   python-reproducibility:
     name: Python Synthetic Benchmark Analysis Reproducibility
@@ -72,8 +85,8 @@ jobs:
           test -s /tmp/opendgbl-ci-outputs/summary_report.md
           test -s /tmp/opendgbl-ci-outputs/summary_metrics.json
 
-  r-syntax-check:
-    name: R Analysis Scripts Syntax Check
+  r-analysis-reproducibility:
+    name: R Analysis Scripts Syntax & Live Execution
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -86,3 +99,23 @@ jobs:
 
       - name: Parse R analysis scripts
         run: Rscript -e "parse(file='analysis/r/ancova_fidelity.R'); parse(file='analysis/r/lsa_ena_analysis.R'); cat('R_SYNTAX_OK\n')"
+
+      - name: Install R CRAN binary dependencies
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::readr
+            any::dplyr
+            any::tidyr
+            any::jsonlite
+            any::car
+            any::effectsize
+            any::emmeans
+            any::rENA
+
+      - name: Execute R ANCOVA, Fidelity, LSA & rENA pipelines against datasets/sample-v0.1
+        run: |
+          mkdir -p /tmp/r-ci-out
+          Rscript analysis/r/ancova_fidelity.R datasets/sample-v0.1 /tmp/r-ci-out
+          Rscript analysis/r/lsa_ena_analysis.R datasets/sample-v0.1 /tmp/r-ci-out
+          ls -la /tmp/r-ci-out

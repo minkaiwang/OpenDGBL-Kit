@@ -4,7 +4,9 @@ import {
   auditDatasetIntegrity,
   computeENAAdjacencyMatrix,
   exportAnonymizedBundle,
+  exportCodingWorksheetCSV,
   exportLSASequence,
+  mergeAdjudicatedCodes,
   parseCSV,
 } from '@opendgbl/exporters';
 import {
@@ -221,5 +223,43 @@ describe('@opendgbl/inspector demo generator, classroom batch merge, roster, ENA
     expect(auditMd).toContain('**PASS**');
     expect(auditMd).toContain('subjectArmConflicts=0');
     expect(auditMd).toContain('| Arm | Started | Completed | Pre | Post | Delayed |');
+  });
+
+  it('supports ICR qualitative coding worksheet round-trip and LSA BH-FDR metrics', async () => {
+    const storage = new MemoryStorageAdapter();
+    const sessions = await generateClassroomDemoSessions(storage, 6);
+
+    const worksheet = exportCodingWorksheetCSV(sessions);
+    const parsed = parseCSV(worksheet);
+    const headers = parsed[0]!;
+    const adjudIdx = headers.indexOf('adjudicated_codes');
+    expect(adjudIdx).toBeGreaterThan(-1);
+    expect(worksheet).not.toContain('lab.ta@zju.edu.cn');
+
+    // Adjudicate first two rows with a new qualitative inquiry code
+    const modifiedRows = parsed.map((row, idx) => {
+      if (idx === 1 || idx === 2) {
+        const next = [...row];
+        next[adjudIdx] = 'QUAL_METACOG_PLAN';
+        return next;
+      }
+      return row;
+    });
+    const codedCsv = modifiedRows
+      .map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(','))
+      .join('\n');
+
+    const merged = mergeAdjudicatedCodes(sessions, codedCsv, { mode: 'merge' });
+    expect(merged.updatedEvents).toBe(2);
+    expect(merged.addedCodes).toEqual(['QUAL_METACOG_PLAN']);
+
+    const lsa = exportLSASequence(merged.sessions, { includeCategories: ['gameplay', 'scaffold'] });
+    expect(lsa.transitionMatrix.codes).toContain('QUAL_METACOG_PLAN');
+    expect(lsa.transitionMatrix.fdrAlpha).toBe(0.05);
+    expect(lsa.transitionMatrix.fdrSignificantTransitions.length).toBeGreaterThan(0);
+    for (const cell of lsa.transitionMatrix.significantTransitions) {
+      expect(cell.qValueFdr).toBeGreaterThanOrEqual(cell.pValue);
+      expect(cell.significantFdr).toBe(cell.qValueFdr <= 0.05);
+    }
   });
 });

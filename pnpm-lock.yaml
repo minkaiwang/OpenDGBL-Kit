@@ -45,6 +45,18 @@ importers:
         specifier: workspace:*
         version: link:../../packages/scaffold
 
+  examples/narrative-dilemma-adapter:
+    dependencies:
+      '@opendgbl/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@opendgbl/exporters':
+        specifier: workspace:*
+        version: link:../../packages/exporters
+      '@opendgbl/scaffold':
+        specifier: workspace:*
+        version: link:../../packages/scaffold
+
   examples/pharmacy-adapter:
     dependencies:
       '@opendgbl/core':

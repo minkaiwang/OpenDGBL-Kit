@@ -1,0 +1,55 @@
+{
+  "generated_at_iso": "2026-12-27T10:39:43.426Z",
+  "environment": {
+    "node_version": "v24.15.0",
+    "chrome_version": "159.0.8154.113",
+    "platform": "win32 x64",
+    "cpu": "AMD Ryzen 9 9955HX3D 16-Core Processor         "
+  },
+  "chrome_version": "159.0.8154.113",
+  "stress_50k": {
+    "kit_version": "0.5.0",
+    "session_count": 100,
+    "total_events": 50000,
+    "synth_generation_ms": 45.4,
+    "export_spss_ms": 68.1,
+    "export_lsa_fdr_ms": 192.7,
+    "lsa_fdr_significant_count": 25,
+    "compute_ena_ms": 108.6,
+    "ena_units": 100,
+    "audit_integrity_ms": 773.2,
+    "audit_status": "pass",
+    "export_anonymized_bundle_ms": 7418.1,
+    "spss_rows": 100,
+    "bundle_manifest_events": 50000,
+    "js_heap": {
+      "used_js_heap_mb": 336.4,
+      "total_js_heap_mb": 396.45,
+      "heap_limit_mb": 4192
+    }
+  },
+  "inspector_workflow": {
+    "tab_timings_ms": {
+      "switch_to_lsa_ms": 136,
+      "switch_to_ena_ms": 91.54,
+      "switch_to_integrity_ms": 88.67,
+      "switch_to_pii_ms": 119.65,
+      "switch_to_timeline_ms": 64.2
+    },
+    "lsa_has_bh_fdr_column": true,
+    "icr_worksheet_rows": 164,
+    "icr_import_status": "Imported coded ICR worksheet (tmpzkxalngm.csv): 164 matched, 3 updated, 0 unmatched (+1 code(s): QUAL_STRESS_TEST_CODE).",
+    "icr_code_reflected_in_lsa": true
+  },
+  "cpu_throttle_6x": {
+    "cpu_throttle_rate": 6,
+    "log_gameplay_iterations": 200,
+    "log_gameplay_p50_ms": 0.5,
+    "log_gameplay_p95_ms": 5.4,
+    "log_gameplay_max_ms": 26.6,
+    "raf_frame_p50_ms": 4.2,
+    "raf_frame_p95_ms": 16.6
+  },
+  "console_error_count": 0,
+  "page_error_count": 0
+}

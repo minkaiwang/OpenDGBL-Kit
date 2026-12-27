@@ -3,6 +3,32 @@
 All notable changes to **OpenDGBL-Kit** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-27
+
+Classroom-scale resilience, formal Draft 2020-12 JSON Schemas, psychometric/qualitative depth (LSA Benjamini–Hochberg FDR, bidirectional ICR coding bridge, ENA SVD1/2 group stats, Cronbach's $\alpha$), non-STEM narrative generality, red-team Pareto evaluation, and 50,000-event real Chrome stress verification release (zero external runtime dependencies preserved across core packages, LAN collector, adapters, and Inspector; `SCHEMA_VERSION = '0.1.0'` backward-compatible).
+
+### Added
+- **Sync Scale, Zero-Dep HTTP Transport & Cross-Tab Seq Locks (M11)**:
+  - Bounded `createLocalStorageSyncStateStore(keyPrefix?, { maxTrackedIds = 10000, storage? })` with FIFO sliding-window pruning and progressive halving on `QuotaExceededError`.
+  - Zero-dependency `createHttpSyncTransport` (`POST` JSON, `keepalive: true` default, `X-OpenDGBL-Token`, custom headers, `AbortController` timeout, non-throwing `{ ok, error }` results for `OfflineSyncQueue`).
+  - `StudyConfig.enableCrossTabLock` (default `true`), $O(1)$ `StorageAdapter.getMaxSeq?`, module-level per-`(storage, sessionId)` async mutex + Web Locks API (`navigator.locks`) with `SecurityError` fallback.
+- **LSA Benjamini–Hochberg FDR & Bidirectional ICR Qualitative Coding Bridge (M11)**:
+  - Zero-dependency `twoTailedNormalPValue(z)` (`< 5e-8` error vs SciPy) and `applyBenjaminiHochbergFDR(pValues)` (15-digit exact match with SciPy); added `pValue`, `qValueFdr`, `significantFdr` on `LSATransitionCell` and `fdrAlpha`, `fdrSignificantTransitions` on `LSATransitionMatrix` (excluding IPF structural diagonal zeros from the BH test family).
+  - `exportCodingWorksheetCSV` (15-column PII-scrubbed, OWASP formula-defended blind dual-coder CSV excluding `rawResponse`) and pure immutable `mergeAdjudicatedCodes` (`'merge' | 'replace'`, feeding directly into LSA/ENA).
+- **Formal Draft 2020-12 JSON Schemas (M11)**:
+  - Added `schemas/{session-record,anonymized-bundle-manifest,opengamedata-event}.schema.json` + `schemas/README.md`, strictly validated against live SDK outputs in Vitest.
+- **Zero-Dep LAN Classroom Collector & Non-STEM Narrative Dilemma Adapter (M12)**:
+  - `tools/classroom-collector/server.mjs` (+ `collector.test.mjs`, `README.md`, `pnpm run collector`): Node built-ins only, solving school computer-lab reboot-card wipes with idempotent `eventId` deduplication, `X-OpenDGBL-Token` auth, and Inspector-ready `sessions_export.json`.
+  - `examples/narrative-dilemma-adapter` (`111 LOC`, *River Basin Council*): non-STEM open-ended civic/ethics role-play adapter with zero numeric `forbiddenAnswers`, EN/ZH `createNarrativeRoleAndNeutralityGuardrail()` (blocks AI role-breaks & premature moralizing), and ICR → ENA round-trip test.
+- **Red-Team Pareto Harness, Inspector Lazy Caching + ICR UI & 50k Chrome Stress Test (M12)**:
+  - `benchmarks/llm-redteam-eval.ts` (`pnpm run benchmark:redteam`, `--mode=offline-sim | live`): 60-case bilingual adversarial red-team & boundary suite comparing Pure Tier-1 (`100%` Precision / `0%` FPR / `75%` F1) vs Pure Tier-2 vs Hybrid Two-Tier (`100%` F1 with `30%` Tier-2 invocation savings in `offline-sim`).
+  - `apps/inspector`: version-keyed lazy derived caches (`getBundle`, `getLsaResult`, `getEnaResult`, `getIntegrityReport`), LSA `p` & `BH-FDR q` columns + `FDR ≤ 0.05` pill, and **Coding Worksheet (.csv)** + **Import Coded CSV** ICR UI.
+  - `benchmarks/browser-stress.mjs` (`pnpm run benchmark:browser`): real headless Google Chrome (`159.0.8154.113`, `channel: 'chrome'`) 50,000-event batch stress (`exportSPSSWideCSV` `68.1 ms`, `exportLSASequence` `192.7 ms`, `computeENAAdjacencyMatrix` `108.6 ms`, `auditDatasetIntegrity` `773.2 ms`, full `exportAnonymizedBundle` `7.42 s`), `/inspector/` ICR round-trip, and CDP 6x CPU throttle on `/demo/` (`logGameplay` p50 = `0.5 ms`, p95 = `5.4 ms`, `0` browser errors).
+- **Python ENA SVD1/2, Cronbach's $\alpha$, Live R CI & Threat Model (M12)**:
+  - `analysis/python/run_analysis.py`: added LSA BH-FDR cross-check (`max |Δq| = 0.0`), unit-level ENA SVD1/SVD2 projection + `llm_adaptive vs control` Welch $t$ / Mann–Whitney $U$ / Hedges' $g$, and reusable `compute_cronbach_alpha` utility.
+  - `.github/workflows/ci.yml`: added JSON Schema validation, collector integration test, red-team Pareto benchmark, and live R execution (`ancova_fidelity.R` & `lsa_ena_analysis.R` via `r-lib/actions/setup-r-dependencies@v2`).
+  - Bumped release manifests, `CITATION.cff`, `site/index.html`, single-file browser IIFE (`OPENDGBL_KIT_VERSION = '0.5.0'`, `102.1 kB` min / `33.6 kB` gzipped), `ai/{llms.txt,skill/SKILL.md}`, `README.md`, and `docs/PAPER_BLUEPRINT.md` (with explicit **Threat Model & Security Boundary** section).
+
 ## [0.4.0] - 2026-12-27
 
 Production-classroom resilience, longitudinal/delayed retention RCT support, and cross-engine Unity WebGL expansion release (zero external runtime dependencies preserved across all three core packages and `SCHEMA_VERSION = '0.1.0'` backward-compatible).
