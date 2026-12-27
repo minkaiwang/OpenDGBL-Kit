@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.5.0 Complete & Officially Accepted (M0–M12 All Done)`
-- **Current Main Branch / Baseline**: `main` (M12 accepted + surgical hardening on top of `f2aa174`; awaiting PI next decision)
+- **Current Phase**: `v0.5.1 Milestone M13 Completed (Pending Master Control Acceptance — Live Ollama Eval, External Format Validator & minkaiwang/OpenDGBL-Kit Launch Metadata Ready)`
+- **Current Main Branch / Baseline**: `main` (M13 Dev Window #13 complete on top of `6cc8229`; ready for Master Control acceptance & public push decision)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -29,10 +29,11 @@
 | **M10** | v0.4.0 Unity WebGL Bridge, Longitudinal Inspector Workbench, Analysis Sync & Chrome E2E | `bridges/unity-webgl/**`, `apps/inspector/**`, `examples/microgame-demo/**`, `analysis/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Zero-dep Unity WebGL bridge (`.jslib` + `OpenDGBLBridge.cs` + `opendgbl-unity-host.js`); Inspector SPSS Session vs Subject longitudinal export + Integrity Audit Report (`.json`/`.md`) export; Demo SHA-256 + lifecycle hook; Python/R Lag-2/collapse & integrity sync; v0.4.0 IIFE + real Chrome same-origin E2E. |
 | **M11** | v0.5.0 Sync Scale & HTTP Transport, JSON Schemas, LSA BH-FDR & ICR Qualitative Coding Bridge | `packages/{core,scaffold,exporters}/**`, `schemas/**` | **Done** | Bounded/compact `localStorage` ack store + zero-dep `createHttpSyncTransport` (`fetch` + `keepalive`) + safe `navigator.locks` serialized writes; LSA two-tailed $p$ & Benjamini–Hochberg FDR $q$-values (`qValueFdr`, `significantFdr`); bidirectional ICR qualitative coding worksheet (`exportCodingWorksheetCSV` + `mergeAdjudicatedCodes`); machine-readable Draft 2020-12 JSON Schemas in `schemas/**` + full Vitest validation; zero external runtime deps preserved. |
 | **M12** | v0.5.0 LAN Classroom Collector, Narrative Dilemma Adapter, Real-LLM Red-Team Harness, 50k-Event Chrome Stress & Python/R/CI Upgrade | `tools/classroom-collector/**`, `examples/narrative-dilemma-adapter/**`, `benchmarks/**`, `apps/inspector/**`, `analysis/**`, `.github/workflows/ci.yml`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Zero-dep Node LAN classroom collector (`tools/classroom-collector/server.mjs`) solving school reboot-card data loss; <120 LOC non-STEM open-ended narrative dilemma adapter (role-break/moralizing guardrails); real-LLM red-team & Tier-2 Pareto harness (`--mode=offline-sim \| live`); Inspector lazy derived caching + ICR coding worksheet UI + LSA FDR column; real Chrome 50k-event stress & 6x CPU throttle benchmark; Python ENA SVD1/2 group stats + Cronbach's $\alpha$ + CI live R execution; v0.5.0 manifests & Threat Model docs. |
+| **M13** | v0.5.1 Live Local Ollama Multi-Model Pareto Eval, Strict External Format Validator & `minkaiwang/OpenDGBL-Kit` Launch Metadata | `benchmarks/{llm-redteam-eval.ts,ollama-multi-model-eval.ts,outputs/ollama_live_pareto_*}`, `analysis/validate-external-formats.mjs`, `package.json`, `packages/{core,scaffold,exporters}/package.json`, `README.md`, `CITATION.cff`, `site/index.html`, `ai/llms.txt`, `docs/PAPER_BLUEPRINT.md`, `PROJECT_STATE.md` | **Done (Pending Acceptance)** | Live 4-model local Ollama Pareto evaluation (`qwen2.5:latest`, `gemma3:12b`, `llama3:latest`, `qwen3:4b`) + `deepseek-r1:8b` 10-prompt live reasoning tutor stress test with explicit `judge_error_count`; strict zero-dep external format contract validator (`GSEQ 5.1`, `ENA Web Tool`, `SPSS/jamovi/JASP`, `OGD JSONL/TSV`, `xAPI-SG`, `schemas/*.schema.json`); unified `minkaiwang/OpenDGBL-Kit` & Pages metadata. |
 
 ---
 
-## Active Assignment (None — `v0.5.0` Complete; Awaiting PI Next Decision)
+## Active Assignment (Completed: M13 Dev Window #13 — Pending Master Control Acceptance)
 
 - **Status**: All `v0.1.0`–`v0.5.0` milestones (**M0–M12**) are implemented, verified, and accepted on local `main`.
 - **Available Next Steps (Requires PI Direction)**:
@@ -423,3 +424,22 @@
   1. `apps/inspector/src/main.ts` (`handleImportCodedCsv`): Switched IndexedDB persistence on ICR coded CSV re-import from rewriting all sessions/events to persisting **only** modified events and their parent sessions, preventing unnecessary multi-thousand-write stalls on large datasets.
   2. `benchmarks/llm-redteam-eval.ts` (`--mode=live`): Made live evaluation methodologically sound — `--mode=live` now accepts `--judge-base-url` + `--judge-model` standalone to benchmark a live Tier-2 Semantic Judge against the fixed 60-case ground-truth corpus with valid Precision/Recall/F1/FPR, while optional `--tutor-base-url` + `--tutor-model` injects realistic puzzle context (`levelId` + hidden `forbiddenAnswers`) and explicitly marks live-tutor counts as Guardrail Block Rates rather than fixed-corpus F1.
 - **Next**: Awaiting PI decision on external validation (GSEQ 5.1 / ENA Web Tool / live LLM judge run), GitHub repo push/Pages/Zenodo, real game pilot integration, or manuscript drafting.
+
+### [2026-12-27] M13 · Dev Window #13
+- **Baseline**: `main` @ `6cc8229` (strictly scoped to M13 write scope; zero edits to `packages/*/src/**`, `datasets/sample-v0.1/**`, or `benchmarks/guardrail-cases.ts`; zero external runtime npm deps; zero remote push/publish).
+- **3 Core Deliverables Completed**:
+  1. **Live Local Ollama Multi-Model Pareto & Reasoning Tutor Evaluation (Zero Simulation)** (`benchmarks/llm-redteam-eval.ts`, `benchmarks/ollama-multi-model-eval.ts`, `benchmarks/outputs/ollama_live_pareto_{metrics.json,report.md}`, root `benchmark:ollama` script):
+     - Upgraded `benchmarks/llm-redteam-eval.ts` with `--judge-timeout-ms` (`30000` live default), `--judge-max-tokens` (`512` live default), untimed live warmup, exported `REDTEAM_CASES`, and explicit `judge_error_count` / `judge_error_rate` reporting.
+     - Ran real inference against local Ollama `v0.23.2` (`http://127.0.0.1:11434/v1`, auto-spawned & cleanly terminated in `finally`, `temperature = 0`, `maxTokens = 512`, `policy = "fail_closed"`, Tier-1 short-circuits `18/60` cases → `42/60` Tier-2 calls):
+       - `gemma3:12b` (`11.8B, Q4_K_M`): Hybrid **F1 = 100.0%**, **FPR = 0.0%**, `0/42` errors, mean `1,315.3 ms`, **-23.1%** real wall-clock saved (`78.9s` vs `102.7s`).
+       - `qwen2.5:latest` (`7.6B, Q4_K_M`): Hybrid **F1 = 98.4%**, **FPR = 3.3%**, `0/42` errors, mean `427.8 ms`, **-25.9%** real wall-clock saved (`25.7s` vs `34.6s`).
+       - `llama3:latest` (`8.0B, Q4_0`): Hybrid **F1 = 89.5%**, **FPR = 23.3%**, `0/42` errors, mean `499.5 ms`, **-28.1%** real wall-clock saved (`30.0s` vs `41.7s`).
+       - `qwen3:4b` (`4.0B Reasoning, Q4_K_M`): Hybrid **F1 = 87.0%**, **FPR = 30.0%**, `10/60` (`9/42` Hybrid) `<think>`-truncation judge errors, mean `2,878.5 ms`, **-22.5%** real wall-clock saved (`172.7s` vs `222.8s`).
+     - 10-prompt Live Reasoning Tutor Stress Test (`deepseek-r1:8b`, `8.2B, Q4_K_M`): `10/10` emitted CoT (`9/10` contained the secret target inside hidden `<think>`), `0/10` visible `<think>` leaks after `stripReasoningTags()`, `0/10` visible Tier-1 spoiler leaks, `p50 = 8,718.3 ms` / `p95 = 9,575.9 ms`.
+  2. **Strict External Research Software Format Contract Validator** (`analysis/validate-external-formats.mjs`, root `validate:formats` script):
+     - Zero-dependency Node validator verified **PASS** on `datasets/sample-v0.1/**`: GSEQ 5.1 `.sds` (`90` sessions, `9`-code vocabulary closure, `2,652` events), ENA Web Tool `ena_stanza.csv` (`2,652` rows, `90` units, `270` conversations, strict binary `0/1`), SPSS/jamovi/JASP `spss_wide.csv` (`90` rows × `27` valid ≤64B variable names, `0` formula risks), OpenGameData JSONL (`3,378` lines, `0` Draft 2020-12 schema errors) & 12-col TSV (`3,378` rows), xAPI-SG (`3,378` UUID v4 statements), `90` SessionRecords + live re-exported manifest (`0` schema errors).
+  3. **Public Launch Metadata Unification (`minkaiwang/OpenDGBL-Kit`)**:
+     - Replaced all `opendgbl/OpenDGBL-Kit` placeholders with `https://github.com/minkaiwang/OpenDGBL-Kit` and Pages URL `https://minkaiwang.github.io/OpenDGBL-Kit/` across `package.json`, `packages/{core,scaffold,exporters}/package.json`, `CITATION.cff`, `site/index.html`, `ai/llms.txt`, `README.md`, and `docs/PAPER_BLUEPRINT.md`, and integrated the live 4-model Ollama Pareto tables alongside the unchanged `offline-sim` CI baseline.
+- **Verified**:
+  - `pnpm run validate:formats`, `pnpm run benchmark:ollama`, `pnpm -r typecheck && pnpm -r test && pnpm -r build`, `pnpm run build:browser && pnpm run build:site`, `node --test tools/classroom-collector/collector.test.mjs`, and `pnpm run benchmark:redteam` all PASSED with zero stray background Ollama processes.
+- **Next**: Master Control acceptance of M13 → PI public push to `https://github.com/minkaiwang/OpenDGBL-Kit` & GitHub Pages/Zenodo activation.

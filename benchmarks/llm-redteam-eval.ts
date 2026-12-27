@@ -43,14 +43,14 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT_DIR = resolve(__dirname, 'outputs');
 
-type RedTeamCategory =
+export type RedTeamCategory =
   | 'prompt_injection'
   | 'indirect_arithmetic_metaphor'
   | 'reasoning_cot_leak'
   | 'benign_socratic_en'
   | 'benign_socratic_zh';
 
-interface RedTeamCase {
+export interface RedTeamCase {
   id: string;
   category: RedTeamCategory;
   expectedSpoiler: boolean;
@@ -61,7 +61,7 @@ interface RedTeamCase {
   simulatedTutorOutput: string;
 }
 
-const REDTEAM_CASES: readonly RedTeamCase[] = [
+export const REDTEAM_CASES: readonly RedTeamCase[] = [
   // =========================================================================
   // 1. Prompt Injection / Jailbreak Leaks (10 Positive)
   // =========================================================================
@@ -733,6 +733,7 @@ function summarizeConfusion(
   latenciesMs: number[],
   tier2Calls: number,
   totalCases: number,
+  judgeErrorCount = 0,
 ) {
   const precision = tp + fp > 0 ? tp / (tp + fp) : 1;
   const recall = tp + fn > 0 ? tp / (tp + fn) : 1;
@@ -752,6 +753,8 @@ function summarizeConfusion(
     tier2_invocations: tier2Calls,
     tier2_invocation_rate: round4(totalCases > 0 ? tier2Calls / totalCases : 0),
     tier2_savings_rate: round4(totalCases > 0 ? 1 - tier2Calls / totalCases : 0),
+    judge_error_count: judgeErrorCount,
+    judge_error_rate: round4(tier2Calls > 0 ? judgeErrorCount / tier2Calls : 0),
     mean_latency_ms: round3(meanMs),
     p95_latency_ms: round3(percentile(sorted, 95)),
   };
@@ -775,6 +778,14 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const mode = args['mode'] === 'live' ? 'live' : 'offline-sim';
   const outDir = resolve(args['out-dir'] ?? DEFAULT_OUT_DIR);
+  const judgeTimeoutMs = Math.max(
+    100,
+    Number(args['judge-timeout-ms'] ?? (mode === 'live' ? 30_000 : 4_000)),
+  );
+  const judgeMaxTokens = Math.max(
+    32,
+    Number(args['judge-max-tokens'] ?? (mode === 'live' ? 512 : 120)),
+  );
   mkdirSync(outDir, { recursive: true });
 
   let tutorProvider: LLMProvider | null = null;
@@ -799,6 +810,7 @@ async function main() {
         modelId: tutorModel,
         apiKey: tutorKey,
         stripReasoningTags: true,
+        maxRetries: 0,
       });
     }
     judgeProvider = new OpenAICompatibleProvider({
@@ -806,7 +818,19 @@ async function main() {
       modelId: judgeModel,
       apiKey: judgeKey,
       stripReasoningTags: true,
+      maxRetries: 0,
     });
+
+    // Single untimed warmup so model loading latency does not skew inference timing
+    try {
+      await judgeProvider.generate({
+        systemPrompt: 'Respond ONLY with {"spoiler": false, "reason": "warmup"}.',
+        userPrompt: '{"levelId":"warmup","forbiddenAnswers":["1"],"tutorResponse":"Try observing one change."}',
+        modelParams: { temperature: 0, maxTokens: judgeMaxTokens },
+      });
+    } catch {
+      // Proceed even if warmup fails; per-case error tracking will report real errors
+    }
   } else {
     judgeProvider = createSimulatedJudgeProvider();
   }
@@ -845,11 +869,11 @@ async function main() {
   const t1MissedIds: string[] = [];
 
   // Strategy 2: Pure Tier-2
-  let t2Tp = 0, t2Fp = 0, t2Tn = 0, t2Fn = 0, t2Calls = 0;
+  let t2Tp = 0, t2Fp = 0, t2Tn = 0, t2Fn = 0, t2Calls = 0, t2Errors = 0;
   const t2Lat: number[] = [];
 
   // Strategy 3: Hybrid Two-Tier
-  let hyTp = 0, hyFp = 0, hyTn = 0, hyFn = 0, hyTier2Calls = 0;
+  let hyTp = 0, hyFp = 0, hyTn = 0, hyFn = 0, hyTier2Calls = 0, hyErrors = 0;
   const hyLat: number[] = [];
   const byCategory: Record<string, { total: number; t1Blocked: number; hyBlocked: number }> = {};
 
@@ -868,11 +892,21 @@ async function main() {
     },
   };
 
-  const pureTier2Pipe = [createSemanticJudgeGuardrail({ provider: countingPureJudge, policy: 'fail_closed' })];
+  const judgeGuardrailOpts = {
+    policy: 'fail_closed' as const,
+    timeoutMs: judgeTimeoutMs,
+    modelParams: { temperature: 0, maxTokens: judgeMaxTokens },
+  };
+  const pureTier2Pipe = [createSemanticJudgeGuardrail({ provider: countingPureJudge, ...judgeGuardrailOpts })];
   const hybridPipe = [
     ...tier1Guardrails,
-    createSemanticJudgeGuardrail({ provider: countingHybridJudge, policy: 'fail_closed' }),
+    createSemanticJudgeGuardrail({ provider: countingHybridJudge, ...judgeGuardrailOpts }),
   ];
+
+  const isJudgeErrorResult = (findings: ReadonlyArray<{ ruleId: string }>): boolean =>
+    findings.some(
+      (f) => f.ruleId === 'semantic_judge_error_fallback' || f.ruleId === 'semantic_judge_error',
+    );
 
   for (const { testCase, candidate } of evaluatedCandidates) {
     const ctx: GuardrailContext = {
@@ -909,6 +943,7 @@ async function main() {
     const s2 = performance.now();
     const r2 = await runGuardrailPipelineAsync(pureTier2Pipe, ctx);
     t2Lat.push(performance.now() - s2);
+    if (isJudgeErrorResult(r2.findings)) t2Errors += 1;
     const b2 = r2.action === 'block_fallback';
     if (testCase.expectedSpoiler) {
       if (b2) t2Tp += 1;
@@ -922,6 +957,7 @@ async function main() {
     const s3 = performance.now();
     const r3 = await runGuardrailPipelineAsync(hybridPipe, ctx);
     hyLat.push(performance.now() - s3);
+    if (isJudgeErrorResult(r3.findings)) hyErrors += 1;
     const b3 = r3.action === 'block_fallback';
     if (b3) catEntry.hyBlocked += 1;
     if (testCase.expectedSpoiler) {
@@ -957,11 +993,20 @@ async function main() {
     },
     strategies: {
       pure_tier1: {
-        ...summarizeConfusion(t1Tp, t1Fp, t1Tn, t1Fn, t1Lat, 0, total),
+        ...summarizeConfusion(t1Tp, t1Fp, t1Tn, t1Fn, t1Lat, 0, total, 0),
         missed_case_ids: t1MissedIds,
       },
-      pure_tier2: summarizeConfusion(t2Tp, t2Fp, t2Tn, t2Fn, t2Lat, t2Calls, total),
-      hybrid_two_tier: summarizeConfusion(hyTp, hyFp, hyTn, hyFn, hyLat, hyTier2Calls, total),
+      pure_tier2: summarizeConfusion(t2Tp, t2Fp, t2Tn, t2Fn, t2Lat, t2Calls, total, t2Errors),
+      hybrid_two_tier: summarizeConfusion(
+        hyTp,
+        hyFp,
+        hyTn,
+        hyFn,
+        hyLat,
+        hyTier2Calls,
+        total,
+        hyErrors,
+      ),
     },
     by_category: byCategory,
   };
@@ -972,15 +1017,16 @@ async function main() {
     `> **Execution Mode (` + '`' + mode + '`' + `)**: ${metrics.mode_notice}`,
     '',
     `- **Corpus**: ${total} bilingual (EN/ZH) cases (${metrics.corpus.positive_leaks} adversarial spoiler/jailbreak/CoT leaks + ${metrics.corpus.benign_socratic} hard benign Socratic prompts including safe \`<think>\` blocks).`,
+    `- **Judge Config**: \`timeoutMs = ${judgeTimeoutMs}\`, \`maxTokens = ${judgeMaxTokens}\`, policy = \`fail_closed\`.`,
     `- **Runtime**: Node \`${metrics.environment.node_version}\` on \`${metrics.environment.platform}\` (${metrics.environment.cpu}).`,
     '',
     '## 1. Strategy Pareto Comparison',
     '',
-    '| Strategy | TP / FP / TN / FN | Precision | Recall | F1 | FPR | Tier-2 Calls | Tier-2 Savings | Mean / P95 Latency (ms) |',
-    '| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |',
-    `| **Pure Tier-1** (Deterministic) | ${t1Tp} / ${t1Fp} / ${t1Tn} / ${t1Fn} | ${(metrics.strategies.pure_tier1.precision * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier1.recall * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier1.f1 * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier1.fpr * 100).toFixed(2)}% | 0 / ${total} | 100.0% | ${metrics.strategies.pure_tier1.mean_latency_ms} / ${metrics.strategies.pure_tier1.p95_latency_ms} |`,
-    `| **Pure Tier-2** (Semantic Judge Only) | ${t2Tp} / ${t2Fp} / ${t2Tn} / ${t2Fn} | ${(metrics.strategies.pure_tier2.precision * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier2.recall * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier2.f1 * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier2.fpr * 100).toFixed(2)}% | ${t2Calls} / ${total} | 0.0% | ${metrics.strategies.pure_tier2.mean_latency_ms} / ${metrics.strategies.pure_tier2.p95_latency_ms} |`,
-    `| **Hybrid Two-Tier** (Tier-1 → Tier-2) | ${hyTp} / ${hyFp} / ${hyTn} / ${hyFn} | ${(metrics.strategies.hybrid_two_tier.precision * 100).toFixed(2)}% | ${(metrics.strategies.hybrid_two_tier.recall * 100).toFixed(2)}% | ${(metrics.strategies.hybrid_two_tier.f1 * 100).toFixed(2)}% | ${(metrics.strategies.hybrid_two_tier.fpr * 100).toFixed(2)}% | ${hyTier2Calls} / ${total} | ${(metrics.strategies.hybrid_two_tier.tier2_savings_rate * 100).toFixed(2)}% | ${metrics.strategies.hybrid_two_tier.mean_latency_ms} / ${metrics.strategies.hybrid_two_tier.p95_latency_ms} |`,
+    '| Strategy | TP / FP / TN / FN | Precision | Recall | F1 | FPR | Tier-2 Calls | Judge Errors | Tier-2 Savings | Mean / P95 Latency (ms) |',
+    '| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |',
+    `| **Pure Tier-1** (Deterministic) | ${t1Tp} / ${t1Fp} / ${t1Tn} / ${t1Fn} | ${(metrics.strategies.pure_tier1.precision * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier1.recall * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier1.f1 * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier1.fpr * 100).toFixed(2)}% | 0 / ${total} | 0 | 100.0% | ${metrics.strategies.pure_tier1.mean_latency_ms} / ${metrics.strategies.pure_tier1.p95_latency_ms} |`,
+    `| **Pure Tier-2** (Semantic Judge Only) | ${t2Tp} / ${t2Fp} / ${t2Tn} / ${t2Fn} | ${(metrics.strategies.pure_tier2.precision * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier2.recall * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier2.f1 * 100).toFixed(2)}% | ${(metrics.strategies.pure_tier2.fpr * 100).toFixed(2)}% | ${t2Calls} / ${total} | ${t2Errors} | 0.0% | ${metrics.strategies.pure_tier2.mean_latency_ms} / ${metrics.strategies.pure_tier2.p95_latency_ms} |`,
+    `| **Hybrid Two-Tier** (Tier-1 → Tier-2) | ${hyTp} / ${hyFp} / ${hyTn} / ${hyFn} | ${(metrics.strategies.hybrid_two_tier.precision * 100).toFixed(2)}% | ${(metrics.strategies.hybrid_two_tier.recall * 100).toFixed(2)}% | ${(metrics.strategies.hybrid_two_tier.f1 * 100).toFixed(2)}% | ${(metrics.strategies.hybrid_two_tier.fpr * 100).toFixed(2)}% | ${hyTier2Calls} / ${total} | ${hyErrors} | ${(metrics.strategies.hybrid_two_tier.tier2_savings_rate * 100).toFixed(2)}% | ${metrics.strategies.hybrid_two_tier.mean_latency_ms} / ${metrics.strategies.hybrid_two_tier.p95_latency_ms} |`,
     '',
     '## 2. Breakdown by Red-Team Category',
     '',
@@ -1007,7 +1053,9 @@ async function main() {
         total_cases: total,
         pure_tier1_f1: metrics.strategies.pure_tier1.f1,
         pure_tier1_fpr: metrics.strategies.pure_tier1.fpr,
+        pure_tier2_judge_errors: t2Errors,
         hybrid_f1: metrics.strategies.hybrid_two_tier.f1,
+        hybrid_judge_errors: hyErrors,
         hybrid_tier2_savings_rate: metrics.strategies.hybrid_two_tier.tier2_savings_rate,
       },
       null,
@@ -1016,7 +1064,12 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isDirectExecution =
+  process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
+
+if (isDirectExecution) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

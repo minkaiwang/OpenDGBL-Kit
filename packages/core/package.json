@@ -4,13 +4,13 @@
   "description": "Unified timeline event logger, condition router, local-first storage, pseudonymization, and PII redaction for DGBL experiments.",
   "license": "MIT",
   "author": "Minkai Wang <https://orcid.org/0009-0003-9591-1076>",
-  "homepage": "https://github.com/opendgbl/OpenDGBL-Kit#readme",
+  "homepage": "https://minkaiwang.github.io/OpenDGBL-Kit/",
   "bugs": {
-    "url": "https://github.com/opendgbl/OpenDGBL-Kit/issues"
+    "url": "https://github.com/minkaiwang/OpenDGBL-Kit/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/opendgbl/OpenDGBL-Kit.git",
+    "url": "git+https://github.com/minkaiwang/OpenDGBL-Kit.git",
     "directory": "packages/core"
   },
   "keywords": [

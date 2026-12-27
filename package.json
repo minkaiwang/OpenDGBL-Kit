@@ -4,6 +4,14 @@
   "private": true,
   "type": "module",
   "description": "Local-first browser SDK and research export toolkit for AI-era Digital Game-Based Learning (DGBL) experiments.",
+  "homepage": "https://minkaiwang.github.io/OpenDGBL-Kit/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/minkaiwang/OpenDGBL-Kit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/minkaiwang/OpenDGBL-Kit/issues"
+  },
   "engines": {
     "node": ">=20.0.0",
     "pnpm": ">=9.0.0"
@@ -23,7 +31,9 @@
     "build:browser": "node scripts/build-browser-bundle.mjs",
     "benchmark": "node benchmarks/run-benchmarks.ts",
     "benchmark:redteam": "node benchmarks/llm-redteam-eval.ts",
+    "benchmark:ollama": "node benchmarks/ollama-multi-model-eval.ts",
     "benchmark:browser": "node benchmarks/browser-stress.mjs",
+    "validate:formats": "node analysis/validate-external-formats.mjs",
     "collector": "node tools/classroom-collector/server.mjs"
   },
   "devDependencies": {

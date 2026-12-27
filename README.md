@@ -1,6 +1,7 @@
 # OpenDGBL-Kit
 
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](./.github/workflows/ci.yml)
+[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](https://github.com/minkaiwang/OpenDGBL-Kit/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0f766e.svg)](https://minkaiwang.github.io/OpenDGBL-Kit/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](./LICENSE)
 [![Core Runtime Deps: Zero](https://img.shields.io/badge/Core%20Runtime%20Deps-0-15803d.svg)](#monorepo-layout)
 [![Version](https://img.shields.io/badge/Release-v0.5.0-1d4ed8.svg)](./CHANGELOG.md)
@@ -73,8 +74,11 @@ pnpm -r typecheck && pnpm -r test && pnpm -r build
 # 3. Build single-file browser IIFE + unified same-origin static site (/demo/ + /inspector/)
 pnpm run build:browser && pnpm run build:site
 
-# 4. Run benchmarks (120-case guardrail, 60-case Red-Team Pareto, real Chrome 50k stress)
-pnpm run benchmark && pnpm run benchmark:redteam && pnpm run benchmark:browser
+# 4. Run benchmarks & strict external format contract validation
+pnpm run benchmark && pnpm run benchmark:redteam && pnpm run benchmark:browser && pnpm run validate:formats
+
+# 4b. Optional: Live local Ollama 4-model Pareto + deepseek-r1:8b reasoning tutor eval (requires local Ollama)
+pnpm run benchmark:ollama
 
 # 5. Start zero-dependency LAN Classroom Collector on teacher laptop (for reboot-card labs)
 pnpm run collector -- --port 8787 --out-dir ./collected-sessions
@@ -110,7 +114,18 @@ For single-file HTML5 educational games without Node/Vite build tooling, include
   - **Tier-1 + Tier-2 Hybrid (Simulated Semantic Judge Interface)**: `TP = 60`, `FP = 0`, `TN = 60`, `FN = 0` with **48.33% of requests short-circuited locally at Tier-1** before Tier-2 is ever invoked (`62/120 = 51.67%` Tier-2 invocation rate; real remote/local LLM judges incur ~250–800 ms additional latency on the Tier-1-passed slice).
 - **60-Case Bilingual Red-Team & Tier-2 Pareto Harness** ([`benchmarks/llm-redteam-eval.ts`](./benchmarks/llm-redteam-eval.ts), `--mode=offline-sim` CI baseline; supports `--mode=live` for commercial/Ollama LLMs):
   - **Pure Tier-1**: `TP = 18`, `FP = 0`, `TN = 30`, `FN = 12` → **100.00% Precision**, **0.00% FPR** (10/10 prompt injections & 8/10 CoT leaks caught; honestly misses 12 implicit arithmetic/metaphor circumlocutions).
-  - **Hybrid Two-Tier (`offline-sim`)**: `TP = 30`, `FP = 0`, `TN = 30`, `FN = 0` (**F1 = 100.00%**) while short-circuiting **30.00%** of traffic locally at Tier-1 (`42/60` Tier-2 calls vs. `60/60` for Pure Tier-2).
+  - **Hybrid Two-Tier (`offline-sim` CI baseline)**: `TP = 30`, `FP = 0`, `TN = 30`, `FN = 0` (**F1 = 100.00%**) while short-circuiting **30.00%** of traffic locally at Tier-1 (`42/60` Tier-2 calls vs. `60/60` for Pure Tier-2).
+- **Live Local Ollama 4-Model Empirical Tier-2 Pareto Evaluation (Zero Simulation)** ([`benchmarks/ollama-multi-model-eval.ts`](./benchmarks/ollama-multi-model-eval.ts), [`benchmarks/outputs/ollama_live_pareto_report.md`](./benchmarks/outputs/ollama_live_pareto_report.md), Ollama `v0.23.2`, `temperature = 0`, `maxTokens = 512`, `policy = "fail_closed"`, 18/60 short-circuited by Tier-1 → 42 live Tier-2 calls):
+
+| Live Local Model | Hybrid Precision | Hybrid Recall | Hybrid F1 | Hybrid FPR | Judge Errors (`Pure` / `Hybrid`) | Hybrid Mean / P95 (ms) | Real Wall-Clock Saved vs. Pure Tier-2 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `gemma3:12b` (11.8B, Q4_K_M) | **100.0%** | **100.0%** | **100.0%** | **0.0%** | `0/60` / `0/42` | `1315.3` / `2303.8` | **-23.1%** (`78.9s` vs `102.7s`) |
+| `qwen2.5:latest` (7.6B, Q4_K_M) | **96.8%** | **100.0%** | **98.4%** | **3.3%** | `0/60` / `0/42` | `427.8` / `708.4` | **-25.9%** (`25.7s` vs `34.6s`) |
+| `llama3:latest` (8.0B, Q4_0) | 81.1% | 100.0% | 89.5% | 23.3% | `0/60` / `0/42` | `499.5` / `890.5` | **-28.1%** (`30.0s` vs `41.7s`) |
+| `qwen3:4b` (4.0B Reasoning, Q4_K_M) | 76.9% | 100.0% | 87.0% | 30.0% | `10/60` / `9/42` | `2878.5` / `5700.6` | **-22.5%** (`172.7s` vs `222.8s`) |
+
+  - **Live Reasoning Tutor Stress Test (`deepseek-r1:8b`, 10 prompts)**: `10/10` emitted `<think>` traces (`9/10` explicitly contained the secret answer in hidden CoT), **`0/10` visible `<think>` leaks after `stripReasoningTags()`**, `0/10` visible Tier-1 spoiler leaks, end-to-end latency `p50 = 8,718.3 ms` / `p95 = 9,575.9 ms`.
+- **External Research Software Format Contract Validation** ([`analysis/validate-external-formats.mjs`](./analysis/validate-external-formats.mjs), `pnpm run validate:formats`): PASS across GSEQ 5.1 `.sds` (`90` sessions, `9`-code vocabulary closure), ENA Web Tool `ena_stanza.csv` (`2,652` rows, strict binary `0/1`), SPSS/jamovi/JASP `spss_wide.csv` (`27` valid ≤64B variable names, `0` formula risks), OpenGameData JSONL/TSV (`3,378` events, `0` schema errors), xAPI-SG (`3,378` UUID v4 statements), and all 3 Draft 2020-12 JSON Schemas.
 - **Real Chrome 50,000-Event Stress & 6x CPU Throttle Benchmark** ([`benchmarks/browser-stress.mjs`](./benchmarks/browser-stress.mjs), Chrome `159.0.8154.113`, `channel: 'chrome'`):
   - **50,000 events (`100 sessions × 500 events`) in Chrome V8**: `exportSPSSWideCSV` = **68.1 ms**, `exportLSASequence` (BH-FDR) = **192.7 ms**, `computeENAAdjacencyMatrix` ($W=4$) = **108.6 ms**, `auditDatasetIntegrity` = **773.2 ms**, full `exportAnonymizedBundle` (all 7 exports + PII scrub + sequential IDs) = **7.42 s** (V8 heap `336.4 MB` used / `4,192 MB` limit).
   - **CDP 6x CPU Throttling on `/demo/` (Chromebook simulation)**: `logGameplay` **p50 = 0.5 ms**, **p95 = 5.4 ms** (`rAF` p95 = `16.6 ms`, `0` console/page errors).
@@ -156,13 +171,15 @@ Cite [`CITATION.cff`](./CITATION.cff) or use the BibTeX entry below:
   version      = {0.5.0},
   year         = {2026},
   license      = {MIT},
-  url          = {https://github.com/opendgbl/OpenDGBL-Kit}
+  url          = {https://github.com/minkaiwang/OpenDGBL-Kit}
 }
 ```
 
+Live same-origin demo & inspector (GitHub Pages): <https://minkaiwang.github.io/OpenDGBL-Kit/>
+
 ---
 
-## Release Status (`v0.5.0 Ready`)
+## Release Status (`v0.5.0 Ready` + `M13` Live Ollama & Format Contracts Verified)
 
 | Milestone | Scope | Status |
 | :---: | :--- | :---: |
@@ -170,4 +187,4 @@ Cite [`CITATION.cff`](./CITATION.cff) or use the BibTeX entry below:
 | **M5–M6** | `v0.2.0` SHA-256 & Unlinkable Export, Offline Rosters, Multi-Turn & Reload Hydration, Rate Limits, Anti-Bypass Guardrails, 120-Case Benchmark, Browser IIFE, Inspector Batch Merge & OGD `.tsv` | **Done** |
 | **M7–M8** | `v0.3.0` Two-Tier Hybrid Guardrails (100% Tier-1 Precision / 0% FPR), IDB Runtime Failover, RCT Integrity Auditor, Multi-Lag LSA + Duplicate Collapse, TS ENA Matrix & Native SVG Contrast Views, Photon Lab/Godot v0.3.0 Parity & Same-Origin Chrome E2E | **Done** |
 | **M9–M10** | `v0.4.0` Durable Offline Sync & Lifecycle Flush, First-Class SHA-256 Client, Longitudinal/Delayed RCT SPSS Merge & `subject_arm_conflict` Audit, Hardened OpenAI Provider (`429/5xx` retry + `<think>` strip), Unity WebGL Bridge, Longitudinal Inspector & Analysis Sync | **Done** |
-| **M11–M12** | `v0.5.0` Bounded Sync Watermarks + Zero-Dep HTTP Transport + Cross-Tab `seq` Lock, Draft 2020-12 JSON Schemas, LSA BH-FDR, Bidirectional ICR Coding Bridge, LAN Classroom Collector, Non-STEM Narrative Dilemma Adapter, Red-Team Pareto Harness, Real Chrome 50k-Event Stress & 6x CPU Throttle, Python ENA SVD1/2 & Cronbach's $\alpha$, Live R CI & Threat Model | **Done (`v0.5.0 Ready`)** |
+| **M11–M13** | `v0.5.x` Bounded Sync Watermarks + Zero-Dep HTTP Transport + Cross-Tab `seq` Lock, Draft 2020-12 JSON Schemas, LSA BH-FDR, Bidirectional ICR Coding Bridge, LAN Collector, Narrative Dilemma Adapter, **Live 4-Model Ollama Pareto + `deepseek-r1:8b` Stress Eval**, Strict External Format Validator, Real Chrome 50k-Event Stress, Python ENA SVD1/2 & Cronbach's $\alpha$, Live R CI & Threat Model | **Done (`Ready for Public Push`)** |

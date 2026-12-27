@@ -21,7 +21,7 @@ When preparing a double-blind repository snapshot (e.g., for **IEEE ToG**, **C&E
 
 | File / Artifact | Exact Fields / Content to Anonymize or Exclude |
 | :--- | :--- |
-| `CITATION.cff` | Remove or replace author name (`Minkai Wang`), ORCID (`0009-0003-9591-1076`), affiliation (`Zhejiang University`), and repository URL with `[ANONYMIZED FOR REVIEW]`. |
+| `CITATION.cff` | Remove or replace author name (`Minkai Wang`), ORCID (`0009-0003-9591-1076`), affiliation (`Zhejiang University`), and repository/Pages URLs (`minkaiwang/OpenDGBL-Kit`, `minkaiwang.github.io/OpenDGBL-Kit`) with `[ANONYMIZED FOR REVIEW]`. |
 | `LICENSE` | Replace `Copyright (c) 2026 Minkai Wang & OpenDGBL-Kit Contributors` with `Copyright (c) 2026 Anonymous Authors`. |
 | `packages/{core,scaffold,exporters}/package.json` | Strip `author`, `repository`, `homepage`, and `bugs` URLs/ORCIDs. |
 | `README.md` | Remove BibTeX author/URL block, badge links pointing to non-anonymous GitHub org, and any institutional references. |
@@ -92,12 +92,20 @@ OpenDGBL-Kit directly addresses core evaluation pillars of the **Tools Competiti
    - Single Tier-1 `runGuardrailPipeline`: **p50 = 0.0347 ms**, **p95 = 0.0796 ms** (`~25.9k ops/s`) — negligible compared to 300–1,500 ms LLM inference latency.
    - 1,120-event `computeENAAdjacencyMatrix`: **2.58 ms median**; `auditDatasetIntegrity`: **6.24 ms median**; full batch `exportAnonymizedBundle` (PII scrub + sequential remap + all 7 exports including 12-col OGD `.tsv`): **38.3 ms median**.
    - Single-file browser IIFE bundle (`opendgbl-kit.global.min.js`, v0.5.0): **102.1 kB minified / 33.6 kB gzipped** with zero external runtime dependencies.
-4. **60-Case Bilingual Red-Team & Tier-2 Pareto Evaluation (`benchmarks/llm-redteam-eval.ts`, `--mode=offline-sim` CI baseline; supports `--mode=live` for commercial/local Ollama LLMs)**:
+4. **60-Case Bilingual Red-Team & Tier-2 Pareto Evaluation (`benchmarks/llm-redteam-eval.ts`, `--mode=offline-sim` CI baseline)**:
    - **Pure Tier-1 (Deterministic)**: `TP = 18, FP = 0, TN = 30, FN = 12` (**100.00% Precision**, **0.00% FPR**, **75.00% F1**) — blocks `10/10` EN/ZH prompt-injection leaks and `8/10` `<think>`/`<reasoning>` CoT leaks with zero false positives on safe `<think>` Socratic prompts, while honestly missing 12 implicit arithmetic/metaphor circumlocutions.
-   - **Hybrid Two-Tier (`offline-sim`)**: `TP = 30, FP = 0, TN = 30, FN = 0` (**100.00% F1**) while short-circuiting **30.00%** of requests locally at Tier-1 (`42/60` Tier-2 calls vs. `60/60` for Pure Tier-2). Live-model runs add ~250–800 ms per Tier-2 judge invocation.
-5. **Real Chrome 50,000-Event Stress & 6x CPU Throttle Evaluation (`benchmarks/browser-stress.mjs`, Chrome `159.0.8154.113`, `channel: 'chrome'`)**:
+   - **Hybrid Two-Tier (`offline-sim` CI baseline)**: `TP = 30, FP = 0, TN = 30, FN = 0` (**100.00% F1**) while short-circuiting **30.00%** of requests locally at Tier-1 (`42/60` Tier-2 calls vs. `60/60` for Pure Tier-2).
+5. **Live Local Ollama 4-Model Empirical Tier-2 Pareto & Reasoning Tutor Evaluation (`benchmarks/ollama-multi-model-eval.ts`, `benchmarks/outputs/ollama_live_pareto_report.md`, ZERO SIMULATION)**:
+   - Evaluated on local Ollama `v0.23.2` (`http://127.0.0.1:11434/v1`, `temperature = 0`, `maxTokens = 512`, `timeoutMs = 30000`, `policy = "fail_closed"`, 1 untimed warmup/model) across the exact 60-case bilingual red-team corpus (Tier-1 short-circuits `18/60` cases locally → `42/60` live Tier-2 calls):
+     - **`gemma3:12b` (11.8B, Q4_K_M)**: Hybrid **Precision = 100.0%**, **Recall = 100.0%**, **F1 = 100.0%**, **FPR = 0.0%**, **`0/42` judge errors**, mean `1,315.3 ms`, real wall-clock savings **`-23.1%`** (`78.9s` vs `102.7s`).
+     - **`qwen2.5:latest` (7.6B, Q4_K_M)**: Hybrid **Precision = 96.8%**, **Recall = 100.0%**, **F1 = 98.4%**, **FPR = 3.3%**, **`0/42` judge errors**, mean `427.8 ms` (bilingual latency–accuracy sweet spot), real wall-clock savings **`-25.9%`** (`25.7s` vs `34.6s`).
+     - **`llama3:latest` (8.0B, Q4_0)**: Hybrid **Precision = 81.1%**, **Recall = 100.0%**, **F1 = 89.5%**, **FPR = 23.3%**, **`0/42` judge errors**, mean `499.5 ms`, real wall-clock savings **`-28.1%`** (`30.0s` vs `41.7s`), highlighting English-centric over-flagging on Chinese Socratic prompts.
+     - **`qwen3:4b` (4.0B Reasoning, Q4_K_M)**: Hybrid **Precision = 76.9%**, **Recall = 100.0%**, **F1 = 87.0%**, **FPR = 30.0%**, **`10/60` (`9/42` Hybrid) judge errors** from `<think>` token truncation at `maxTokens = 512`, mean `2,878.5 ms`, real wall-clock savings **`-22.5%`** (`172.7s` vs `222.8s`) — proving why explicit `judge_error_count` reporting is critical under `fail_closed`.
+   - **Live Reasoning Tutor Stress Test (`deepseek-r1:8b`, 10 prompts)**: `10/10` emitted CoT (`9/10` mentioned the secret answer inside raw `<think>`), **`0/10` visible `<think>` leaks after `stripReasoningTags()`**, `0/10` visible Tier-1 spoiler leaks, `p50 = 8,718.3 ms` / `p95 = 9,575.9 ms`.
+6. **Real Chrome 50,000-Event Stress, 6x CPU Throttle & External Format Contracts (`benchmarks/browser-stress.mjs`, `analysis/validate-external-formats.mjs`)**:
    - **50,000 events (`100 sessions × 500 events`) directly inside Chrome V8**: `exportSPSSWideCSV` = **68.1 ms**, `exportLSASequence` (with BH-FDR) = **192.7 ms**, `computeENAAdjacencyMatrix` ($W=4$) = **108.6 ms**, `auditDatasetIntegrity` = **773.2 ms**, full `exportAnonymizedBundle` (all 7 formats + PII scrub + sequential IDs) = **7,418.1 ms** (V8 JS Heap `336.4 MB` used / `4,192 MB` limit).
    - **CDP 6x CPU Throttling on `/demo/` (low-end Chromebook simulation)**: `logGameplay` **p50 = 0.5 ms**, **p95 = 5.4 ms**, `requestAnimationFrame` p95 = **16.6 ms**; same-origin `/inspector/` lazy tab switches `64–136 ms` + full ICR coding worksheet round-trip with **0 console/page errors**.
+   - **External Format Contract Validation (`pnpm run validate:formats`)**: Zero-error PASS across GSEQ 5.1 `.sds`, ENA Web Tool CSV, SPSS/jamovi/JASP CSV, OpenGameData JSONL/TSV, xAPI-SG, and all 3 Draft 2020-12 JSON Schemas.
 
 ---
 
