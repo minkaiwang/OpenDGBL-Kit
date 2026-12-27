@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `M3 Completed → Ready for Master Control Acceptance & M4`
-- **Current Main Branch / Baseline**: `main` (M0 `63c9142` → M1 `899d6d6`/`9c1d1c8` → M2 `0f0d75a`/`2a0ea52` → M3 Benchmark + Analysis + Pharmacy Adapter)
+- **Current Phase**: `M3 Accepted → Ready for M4 (Public Open-Source Release, CI/Pages & Academic Packaging)`
+- **Current Main Branch / Baseline**: `main` (`b518382` M3 accepted)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -24,20 +24,21 @@
 
 ---
 
-## Active Assignment (For Dev Window #3)
+## Active Assignment (For Dev Window #4)
 
-- **Assigned Milestone**: `M3 — Benchmark Dataset (N=90) + Reproducible Python/R Analysis Pack + Second-Domain Serious-Game Adapter`
+- **Assigned Milestone**: `M4 — Open-Source Release Packaging, CI/GitHub Pages Bundle, Citation & Academic Blueprint`
 - **Allowed Write Scope**:
-  - `datasets/sample-v0.1/**` — Deterministic generator script (`scripts/generate-benchmark-dataset.ts`) + generated $N=90$ (30/arm) PII-scrubbed multi-level benchmark dataset (`spss_wide.csv`, `lsa_sequence.csv`, `lsa_gseq.sds`, `ena_stanza.csv`, `opengamedata.jsonl`, `xapi_sg.json`, `anonymized_bundle.json`, `manifest.json`) + `DATASET_CARD.md` (Datasheet / Codebook / Ethical & Privacy Audit statement)
-  - `analysis/python/**` — Runnable Python reproducible analysis scripts (`run_analysis.py`, `requirements.txt`, `README.md`) computing APA-ready ANCOVA / gain-score arm comparisons, Intervention Fidelity audit tables, per-arm Bakeman–Quera LSA transition z-score tables, ENA co-occurrence network contrasts, and OpenGameData/xAPI-SG schema validation checks (saving structured JSON/Markdown summary tables)
-  - `analysis/r/**` — Clean R analysis scripts (`ancova_fidelity.R`, `lsa_ena_analysis.R`, `README.md`) ready for `car`/`effectsize`/`rENA` workflows (with clear package list & deterministic CSV loading from `datasets/sample-v0.1/`)
-  - `examples/pharmacy-adapter/**` — Lightweight second-domain adapter example (`src/adapter.ts`, `tests/pharmacy-adapter.test.ts`, `README.md`) demonstrating a minimal drop-in integration for a clinical/pharmacy serious game (dosage & contraindication checking, custom clinical spoiler guardrail, custom PII rule for medical record numbers, and fidelity verification — bridging to PI's *npj Digital Medicine* serious-game fidelity research line)
-  - Root `package.json` (only adding convenience script e.g. `dataset:generate` if needed) and `pnpm-workspace.yaml` (only if adding `examples/pharmacy-adapter` tests, which already matches `examples/*`)
+  - Root OSS governance & release files: `LICENSE` (MIT), `CITATION.cff`, `CHANGELOG.md` (`v0.1.0`), `CONTRIBUTING.md`, `SECURITY.md`
+  - `.github/workflows/ci.yml` (runs `pnpm -r typecheck && pnpm -r test && pnpm -r build` + `python analysis/python/run_analysis.py` reproducibility parity check)
+  - `.github/workflows/pages.yml` + tiny unified static site landing index (`site/index.html` or build script in root `package.json`, plus `base` env-var support in `examples/microgame-demo/vite.config.ts` and `apps/inspector/vite.config.ts` so both deploy under one same-origin static host `/demo/` & `/inspector/` sharing real browser IndexedDB!)
+  - Package npm publish metadata polish in `packages/{core,scaffold,exporters}/package.json` (`license`, `author`, `repository`, `keywords`, `homepage`, `bugs`, `sideEffects: false` — **do NOT modify `src/` or add runtime deps**)
+  - Root `README.md` final polish (add M3 synthetic benchmark, Python/R analysis pack, Pharmacy adapter, live same-origin Pages workflow, BibTeX citation block)
+  - `docs/PAPER_BLUEPRINT.md` (concise English/bilingual academic venue mapping, double-anonymous review packaging checklist, real-RCT swap-in protocol, and 2027 Fall Tools Competition alignment)
   - Update `Handoff Log` & status table in `PROJECT_STATE.md` upon completion
-- **Explicitly Out of Scope (DO NOT BUILD IN M3)**:
-  - Do NOT touch `packages/core`, `packages/scaffold`, `packages/exporters`, `apps/inspector`, or `examples/microgame-demo` unless a verified blocking defect is found
-  - Do NOT invent fake human empirical study claims — clearly label `datasets/sample-v0.1` everywhere as a **synthetic benchmark dataset generated via OpenDGBL-Kit** for pipeline reproducibility and methodological demonstration
-  - Do NOT modify external folders outside `e:\2026\OpenDGBL-Kit`
+- **Explicitly Out of Scope (DO NOT DO IN M4)**:
+  - Do NOT push to any remote repo, create GitHub releases, or run `npm publish` (explicit user confirmation required per `AGENTS.md`)
+  - Do NOT rewrite git history or touch `packages/*/src/**`, `datasets/sample-v0.1/**`, `analysis/**`, or `examples/pharmacy-adapter/src/**`
+  - Do NOT fabricate real human-subject data or empirical paper results inside `docs/PAPER_BLUEPRINT.md`
 
 ---
 
@@ -110,3 +111,14 @@
   - `pnpm -r typecheck && pnpm -r test && pnpm -r build`: passed across all 6 workspace packages (7 test files / 23 tests passed).
 - **Known Gaps / Risks**: Local environment has no `Rscript`, so `analysis/r/*.R` were statically verified against actual CSV/JSON schemas rather than executed.
 - **Next**: Master Control acceptance of M3, then launch **M4** (public release `LICENSE`, `CHANGELOG.md`, `paper/**`, Zenodo/GitHub prep).
+
+### [2026-12-26] M3 Acceptance · Master Control
+- **Verdict**: **Accepted cleanly** (`b518382`, zero blocking defects).
+- **Verified**:
+  - Zero unauthorized edits to `packages/*`, `apps/inspector`, or `examples/microgame-demo`.
+  - Independent re-execution of `python analysis/python/run_analysis.py` produced zero `git diff` (100% bit-for-bit deterministic reproducibility; ANCOVA $F(2,86)=88.61$, $\eta_p^2=0.6733$, LSA max $|\Delta z| = 0.0$ vs SDK, standard Shaffer–Ruis moving-window $W=4$ sphere-normalized ENA accumulation, OGD & xAPI-SG schemas valid).
+  - R scripts (`ancova_fidelity.R`, `lsa_ena_analysis.R`) column names and manifest JSON keys verified 100% against `datasets/sample-v0.1/{spss_wide,ena_stanza}.csv` and `manifest.json`.
+  - Academic integrity audit passed: `DATASET_CARD.md`, Python/R headers, and report outputs explicitly label `sample-v0.1` as a 100% synthetic benchmark dataset with `0 PII remaining`.
+  - Full workspace gate passed across all 6 packages (`pnpm -r typecheck && pnpm -r test && pnpm -r build`; 7 test files / 23 tests passed, including `<100 LOC` `examples/pharmacy-adapter`).
+  - Size note: `anonymized_bundle.json` (11.9 MB) and `xapi_sg.json` (6.5 MB) are within GitHub limits and acceptable for direct Zenodo/reviewer inspection.
+- **Next**: Spin up Dev Window #4 for **M4** (final OSS release packaging, GitHub Actions CI + same-origin GitHub Pages bundle, `CITATION.cff`, npm metadata polish, and `docs/PAPER_BLUEPRINT.md`).
