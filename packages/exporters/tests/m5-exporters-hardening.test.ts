@@ -190,7 +190,7 @@ describe('@opendgbl/exporters M5 hardening', () => {
     expect(suppressed?.result?.extensions?.['https://opendgbl.org/xapi/extensions/suppressed']).toBe(true);
 
     const delivered = findByEvent('scaffold_delivered');
-    expect(delivered?.verb.id).toBe('https://w3id.org/xapi/seriousgames/verbs/received');
+    expect(delivered?.verb.id).toBe('https://opendgbl.org/xapi/verbs/received');
     expect(delivered?.verb.display['en-US']).toBe('received');
 
     const blocked = findByEvent('scaffold_blocked');

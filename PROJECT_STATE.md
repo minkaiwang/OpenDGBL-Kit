@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.2.0 M5 Completed → Ready for Master Control Acceptance & M6`
-- **Current Main Branch / Baseline**: `main` (v0.1.0 `2e7773b` → M5 Core Hardening)
+- **Current Phase**: `v0.2.0 M5 Accepted (Hardened) → Ready for M6 (Adversarial Benchmark, Browser IIFE Bundle, Classroom Batch Merge & Dataset Sync)`
+- **Current Main Branch / Baseline**: `main` (`0b4546d` M5 accepted + xAPI verb IRI fix)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -26,17 +26,21 @@
 
 ---
 
-## Active Assignment (For Dev Window #5)
+## Active Assignment (For Dev Window #6)
 
-- **Assigned Milestone**: `M5 — v0.2.0 Core Privacy, Multi-Turn Scaffolding, Anti-Bypass Guardrails & Exporter Hardening`
+- **Assigned Milestone**: `M6 — v0.2.0 System Evaluation Benchmark, Single-File Browser Bundle, Classroom Batch Merge & Dataset/CI Sync`
 - **Allowed Write Scope**:
-  - `packages/core/**`
-  - `packages/scaffold/**`
-  - `packages/exporters/**`
+  - `benchmarks/**` — 120-case bilingual adversarial spoiler & benign Socratic guardrail benchmark (Precision, Recall, F1, FPR, per-attack breakdown) + SDK runtime latency/throughput overhead micro-benchmark (p50/p95/p99 for single log write and 1,000-event multi-format export), writing deterministic `benchmarks/outputs/system_eval_report.md` and `system_eval_metrics.json`
+  - `scripts/build-browser-bundle.mjs` (plus root `package.json` `build:browser` script & `.gitignore` if needed for `dist-browser/` or checked-in build artifact strategy — keep `dist-browser/` ignored in git, verified via CI & `build:site`) producing a zero-build single-file IIFE `opendgbl-kit.global.js` exposing `window.OpenDGBLKit` for single-HTML-file educational games
+  - `apps/inspector/**` — Classroom field upgrades: `<input type="file" multiple>` multi-file deduplicated batch merge (reporting added/skipped/updated sessions by `sessionId`), offline balanced classroom roster code CSV generator modal/panel (using `generateBalancedRoster`), release-time unlinkable re-pseudonymization selector (`none` / `sequential P001..P0N` / `ephemeral_hash`), and 1-click `OpenGameData (.tsv)` download button + Vitest tests
+  - `ai/llms.txt` & `ai/skill/SKILL.md` — Update with single-file `<script>` IIFE quickstart, offline roster codes, multi-turn history/budget config, and `rePseudonymizeOnExport` guidance
+  - `datasets/generate-benchmark-dataset.ts` & `datasets/sample-v0.1/**` (plus `analysis/python/run_analysis.py` & `analysis/python/outputs/**`, `analysis/r/*.R` if column checks update) — Regenerate synthetic benchmark with M5's 5 new SPSS columns, `opengamedata.tsv`, refined xAPI-SG verbs, and updated `DATASET_CARD.md` + re-run Python analysis cleanly
+  - `.github/workflows/ci.yml` — Add benchmark run check, `build:browser` check, and R syntax-check job (`Rscript -e "parse(...)"` or CRAN lightweight check)
+  - `CHANGELOG.md`, `README.md`, `docs/PAPER_BLUEPRINT.md` (`v0.2.0` section summarizing M5+M6 upgrades and exact system evaluation metrics)
   - Update `Handoff Log` & status table in `PROJECT_STATE.md` upon completion
-- **Explicitly Out of Scope (DO NOT BUILD IN M5)**:
-  - Keep **zero external runtime dependencies** across all 3 core packages
-  - Do NOT touch `apps/inspector`, `examples/`, `datasets/sample-v0.1`, `analysis/`, or `benchmarks/` yet (those belong to M6; preserve backward-compatible defaults so existing M2/M3 workspace tests continue passing cleanly!)
+- **Explicitly Out of Scope (DO NOT DO IN M6)**:
+  - Do NOT modify `packages/core/src/**`, `packages/scaffold/src/**`, or `packages/exporters/src/**` unless a genuine blocking bug is discovered by the 120-case benchmark (if a real guardrail false-positive/false-negative bug is found and fixed, log it explicitly with a regression test)
+  - Do NOT push to remote repos or run `npm publish`
 
 ---
 
@@ -165,3 +169,9 @@
 - **Verified**: `pnpm -r typecheck && pnpm -r test && pnpm -r build` passed across all 6 workspace packages (10 test files / **35/35 tests passed**, including 12 new M5 tests in `m5-privacy-roster.test.ts`, `m5-multiturn-guardrails.test.ts`, `m5-exporters-hardening.test.ts` and zero regression across M2/M3 apps; zero external runtime deps, zero `any`, zero `node:` imports).
 - **Notes for M6**: Existing `datasets/sample-v0.1/` artifacts remain frozen from v0.1.0 by M5 scope; M6 should regenerate `datasets/sample-v0.1/` to include the 5 new SPSS columns, `opengamedata.tsv`, and refined xAPI-SG verbs, and update `apps/inspector` to expose multi-file batch merge, offline roster code export, OGD `.tsv`, and `rePseudonymizeOnExport` toggle.
 - **Next**: Master Control acceptance of M5 → dispatch Dev Window #6 for **M6**.
+
+### [2026-12-26] M5 Acceptance & Standards Fix · Master Control
+- **Verdict**: **Accepted** (`0b4546d` + surgical xAPI verb namespace fix). All 6 P0/P1 upgrades delivered with zero external runtime deps, zero `any`, zero `node:` imports, and zero regression across all 6 workspace packages (35/35 tests passing).
+- **Standards Fix Applied**:
+  - `packages/exporters/src/xapi.ts` (+ `m5-exporters-hardening.test.ts`): Moved OpenDGBL custom GenAI scaffolding verb IRIs (`requested`, `received`, `interrupted`, `fallback`, `applied`) from e-UCM's `w3id.org/xapi/seriousgames/verbs/` namespace to `https://opendgbl.org/xapi/verbs/` to avoid IRI squatting under IEEE 9274.1.1 while preserving official ADL and e-UCM `accessed` verbs.
+- **Next**: Spin up Dev Window #6 for **M6** (120-case guardrail adversarial benchmark + latency micro-benchmark + single-file browser IIFE bundle + Inspector multi-file classroom merge/roster/TSV/re-pseudonymization + dataset/CI sync).

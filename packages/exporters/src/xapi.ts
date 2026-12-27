@@ -69,6 +69,7 @@ export interface XAPIStatement {
 
 const XAPI_SG_PROFILE_IRI = 'https://w3id.org/xapi/seriousgames/v1.0';
 const XAPI_SG_EXT_BASE = 'https://opendgbl.org/xapi/extensions';
+const XAPI_OPEN_VERB_BASE = 'https://opendgbl.org/xapi/verbs';
 
 function mapVerb(event: TimelineEvent): XAPIVerb {
   if (event.eventType === 'session_start') {
@@ -108,31 +109,31 @@ function mapVerb(event: TimelineEvent): XAPIVerb {
   }
   if (event.eventType === 'scaffold_suppressed') {
     return {
-      id: 'https://w3id.org/xapi/seriousgames/verbs/requested',
+      id: `${XAPI_OPEN_VERB_BASE}/requested`,
       display: { 'en-US': 'requested' },
     };
   }
   if (event.eventType === 'scaffold_delivered') {
     return {
-      id: 'https://w3id.org/xapi/seriousgames/verbs/received',
+      id: `${XAPI_OPEN_VERB_BASE}/received`,
       display: { 'en-US': 'received' },
     };
   }
   if (event.eventType === 'scaffold_blocked' || event.eventType === 'scaffold_rate_limited') {
     return {
-      id: 'https://w3id.org/xapi/seriousgames/verbs/interrupted',
+      id: `${XAPI_OPEN_VERB_BASE}/interrupted`,
       display: { 'en-US': 'interrupted' },
     };
   }
   if (event.eventType === 'scaffold_fallback') {
     return {
-      id: 'https://w3id.org/xapi/seriousgames/verbs/fallback',
+      id: `${XAPI_OPEN_VERB_BASE}/fallback`,
       display: { 'en-US': 'fallback' },
     };
   }
   if (event.eventType === 'scaffold_adopted') {
     return {
-      id: 'https://w3id.org/xapi/seriousgames/verbs/applied',
+      id: `${XAPI_OPEN_VERB_BASE}/applied`,
       display: { 'en-US': 'applied' },
     };
   }
@@ -144,7 +145,7 @@ function mapVerb(event: TimelineEvent): XAPIVerb {
   }
   if (event.category === 'scaffold') {
     return {
-      id: 'https://w3id.org/xapi/seriousgames/verbs/requested',
+      id: `${XAPI_OPEN_VERB_BASE}/requested`,
       display: { 'en-US': 'requested' },
     };
   }
