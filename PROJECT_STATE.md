@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `M2 Accepted → Ready for M3 (Benchmark Dataset + Reproducible Analysis Pack + Serious-Game Adapter)`
-- **Current Main Branch / Baseline**: `main` (`0f0d75a` M2 accepted)
+- **Current Phase**: `M3 Completed → Ready for Master Control Acceptance & M4`
+- **Current Main Branch / Baseline**: `main` (M0 `63c9142` → M1 `899d6d6`/`9c1d1c8` → M2 `0f0d75a`/`2a0ea52` → M3 Benchmark + Analysis + Pharmacy Adapter)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -19,8 +19,8 @@
 | **M0** | Governance & Architecture Baseline | `AGENTS.md`, `PROJECT_STATE.md`, `docs/ARCHITECTURE_MVP.md`, `.gitignore` | **Done** | Files committed on `main`; Dev Window M1 prompt issued. |
 | **M1** | Headless TypeScript SDK (`core` + `scaffold` + `exporters`) | Root `pnpm` config, `packages/core/**`, `packages/scaffold/**`, `packages/exporters/**` | **Done** | Zero runtime deps; strict TS builds; Vitest passes covering timeline logging, condition randomization, spoiler guardrail + fidelity audit, PII redaction, and SPSS/LSA/ENA/OGD/xAPI-SG exports. |
 | **M2** | Reference Micro-Game + Local Inspector + AI-Coding Kit | `apps/inspector/**`, `examples/microgame-demo/**`, `bridges/godot-html5/**`, `ai/llms.txt`, `README.md` | **Done** | Zero-backend playable 3-arm microgame; browser local inspector & one-click exporter; Godot JSBridge wrapper; agent-ready `llms.txt`. |
-| **M3** | Real DGBL Game Integration + Reproducible Analysis Pack | `examples/real-adapters/**`, `analysis/r-python/**`, `datasets/sample-v0.1/**` | **Ready (Next)** | Integrated into 1–2 real games; reproducible R/Python LSA+ENA+ANCOVA notebooks running cleanly on anonymized sample dataset. |
-| **M4** | Public Open-Source Release & Paper Submission | `LICENSE`, `CHANGELOG.md`, `paper/**`, GitHub release / Zenodo | Pending | English flagship repo release; target IEEE ToG / BRM / C&E / SoftwareX + 2027 Fall Tools Competition. |
+| **M3** | Real DGBL Game Integration + Reproducible Analysis Pack | `examples/pharmacy-adapter/**`, `analysis/{python,r}/**`, `datasets/sample-v0.1/**` | **Done** | Synthetic $N=90$ benchmark dataset (`0 PII remaining`); runnable Python ANCOVA/Fidelity/LSA/ENA/Interop pack + R `car`/`effectsize`/`rENA` scripts; <100 LOC pharmacy adapter verified. |
+| **M4** | Public Open-Source Release & Paper Submission | `LICENSE`, `CHANGELOG.md`, `paper/**`, GitHub release / Zenodo | **Ready (Next)** | English flagship repo release; target IEEE ToG / BRM / C&E / SoftwareX + 2027 Fall Tools Competition. |
 
 ---
 
@@ -95,3 +95,18 @@
   - Security/privacy audit passed: HTML escaping applied across DOM rendering, pure numeric SVG rendering, BYO API keys held strictly in memory, all 7 Inspector downloads routed through `exportAnonymizedBundle()`, and 1-to-1 method parity verified between `OpenDGBLBridge.gd` and `opendgbl-host.js`.
 - **Operational Note**: During local dev on two Vite ports (`5173` vs `5174`), origins differ so IndexedDB is partitioned per port; use the JSON download/import handoff or Inspector's 15-student generator locally (under a unified static host, IndexedDB is shared automatically).
 - **Next**: Spin up Dev Window #3 for **M3** (`datasets/sample-v0.1` synthetic $N=90$ benchmark + `analysis/python` & `analysis/r` reproducible pack + `examples/pharmacy-adapter`).
+
+### [2026-12-26] M3 · Dev Window #3
+- **Baseline**: `main` @ `2a0ea52` (`packages/*`, `apps/inspector`, `examples/microgame-demo` untouched).
+- **Files Created / Updated**:
+  - Root `package.json`: Added `dataset:generate` script (`node datasets/generate-benchmark-dataset.ts`).
+  - `datasets/generate-benchmark-dataset.ts` & `datasets/sample-v0.1/**`: Deterministic **Synthetic Benchmark Dataset** ($N = 90$: 30 `control` / 30 `static_hint` / 30 `llm_adaptive`, 3 levels, 3,378 timeline events, seed `20260301`) with `spss_wide.csv`, `lsa_sequence.csv`, `lsa_gseq.sds`, `ena_stanza.csv`, `opengamedata.jsonl`, `xapi_sg.json`, `anonymized_bundle.json`, `manifest.json`, and `DATASET_CARD.md` (explicitly labeled synthetic; 82 synthetic PII tokens scrubbed, 75 `rawResponse` stripped, `0 PII remaining`).
+  - `analysis/python/**`: `run_analysis.py`, `requirements.txt`, `README.md`, and generated `outputs/{summary_report.md,summary_metrics.json}` (Type-II ANCOVA controlling for `pre_knowledge`, partial $\eta^2$, EMMs, slope/Levene checks, Holm-adjusted pairwise Hedges' $g$, Intervention Fidelity cross-check, Lag-1 LSA Bakeman–Quera $z$-scores with `0.0` max $|\Delta z|$ vs SDK, moving-window $W=4$ ENA contrasts, and OGD/xAPI-SG schema validation).
+  - `analysis/r/**`: `ancova_fidelity.R`, `lsa_ena_analysis.R` (`car`/`effectsize`/`emmeans`/`rENA`), and `README.md` (statically audited for syntax & exact CSV column/manifest parity; local `Rscript` not installed).
+  - `examples/pharmacy-adapter/**`: <100 LOC clinical/pharmacy serious-game adapter (`src/adapter.ts`, `tests/pharmacy-adapter.test.ts`, `README.md`) with `CLINICAL_CODING_MAP`, direct-dosage spoiler pattern guardrail, and custom `CLINICAL_PII_RULES` (MRN + EN/ZH labeled patient names).
+- **Verified**:
+  - `pnpm run dataset:generate`: OK (`90` sessions, `3,378` events, `9` spoiler blocks, `12` fallbacks, `84` offline buffered, `0` PII remaining).
+  - `D:\PYTHON313\python.exe analysis/python/run_analysis.py`: OK (ANCOVA $F(2,86)=88.61$, $\eta_p^2=0.6733$, LSA max $|\Delta z|=0.000000$ vs SDK, OGD/xAPI-SG valid).
+  - `pnpm -r typecheck && pnpm -r test && pnpm -r build`: passed across all 6 workspace packages (7 test files / 23 tests passed).
+- **Known Gaps / Risks**: Local environment has no `Rscript`, so `analysis/r/*.R` were statically verified against actual CSV/JSON schemas rather than executed.
+- **Next**: Master Control acceptance of M3, then launch **M4** (public release `LICENSE`, `CHANGELOG.md`, `paper/**`, Zenodo/GitHub prep).

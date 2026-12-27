@@ -1,0 +1,114 @@
+{
+  "schemaVersion": "0.1.0",
+  "exportedAtIso": "2026-12-26T12:00:00.000Z",
+  "studyIds": [
+    "opendgbl-synthetic-benchmark-v0.1"
+  ],
+  "sessionCount": 90,
+  "eventCount": 3378,
+  "armCounts": {
+    "control": 30,
+    "llm_adaptive": 30,
+    "static_hint": 30
+  },
+  "fidelitySummary": {
+    "totalScaffoldRequests": 163,
+    "deliveredCount": 128,
+    "suppressedCount": 35,
+    "guardrailTriggeredCount": 15,
+    "spoilerBlockCount": 9,
+    "piiRedactionCount": 3,
+    "fallbackCount": 12,
+    "protocolDeviationCount": 0,
+    "offlineBufferedCount": 84,
+    "armAdherenceRate": 1,
+    "guardrailTriggerRate": 0.092,
+    "spoilerBlockRate": 0.1304,
+    "fallbackRate": 0.0736,
+    "meanLatencyMs": 144.71,
+    "distinctPromptHashes": [
+      "283a42881372bc9b33a22ad65c896954653b126e4df14cc5aa68dfe7f373ab9b",
+      "2ac5ae7de5d20d755247ad9b1eb7e6e69b7c5d5d3ba48165fe21485fc0408d1a",
+      "486ca319d5f00e6ddf8386c7ca15cfc55752db47c2afe81c432046fa2bf4fcf2",
+      "4b77c478ebfe5a7937c669e62d5498f6a25958f2cf8a1549ccccaaee6635777c",
+      "7ebf61aef084505e36005d5b7704cabe4696bf7ee1cce8c31eeee1c881655e58",
+      "8c1978797bf79ce83d3e23cae02990e28fdfec0355d32bcf45eb8060332015a3",
+      "adc3f0bf4176b1ab8c68a50af895b12e16d5324312ad3a6abe3596d02b5a3280",
+      "b59a29ef6942e8292ee38fa5ac9c472b4e3919891540d062ea191dcbf5979524",
+      "ba67b94627d2677c95b18fa401cdaed015a9b485d384b20a24b8054eadbb4dc9",
+      "d90320d12fe9e5ac7acd7b13a9ca4fc8679ea305d6014913c9863c4ad099680e"
+    ],
+    "distinctPromptTemplates": [
+      "control",
+      "socratic_dgbl_v1@1.0.0",
+      "static_hint_bank"
+    ],
+    "distinctModelIds": [
+      "control-none",
+      "mock-socratic-tutor-v0.1",
+      "static-bank-v1"
+    ],
+    "promptVersionDriftDetected": false,
+    "modelVersionDriftDetected": false,
+    "byArm": {
+      "control": {
+        "requests": 35,
+        "delivered": 0,
+        "suppressed": 35,
+        "guardrailTriggered": 0,
+        "spoilerBlocks": 0,
+        "fallbacks": 0,
+        "meanLatencyMs": 0
+      },
+      "llm_adaptive": {
+        "requests": 69,
+        "delivered": 69,
+        "suppressed": 0,
+        "guardrailTriggered": 15,
+        "spoilerBlocks": 9,
+        "fallbacks": 12,
+        "meanLatencyMs": 341.86
+      },
+      "static_hint": {
+        "requests": 59,
+        "delivered": 59,
+        "suppressed": 0,
+        "guardrailTriggered": 0,
+        "spoilerBlocks": 0,
+        "fallbacks": 0,
+        "meanLatencyMs": 0
+      }
+    }
+  },
+  "piiRedactionCount": 82,
+  "piiRedactionsByRule": {
+    "cn_mobile": 15,
+    "email": 26,
+    "self_intro_en": 15,
+    "self_intro_zh": 11,
+    "student_id_label": 15
+  },
+  "rawResponsesStripped": 75,
+  "reproducibilityHashes": {
+    "sessionsHash": "109dc455812d17a7",
+    "spssCsvHash": "e48bcb7d2e4bf6f3",
+    "lsaCsvHash": "8046bbf7c3d6e951",
+    "enaCsvHash": "745b95daf4362870",
+    "openGameDataHash": "0e2d0625e67ed663",
+    "xapiHash": "ea8ef5a9d57ae913"
+  },
+  "datasetType": "synthetic_benchmark",
+  "syntheticNotice": "SYNTHETIC BENCHMARK DATASET generated deterministically via datasets/generate-benchmark-dataset.ts using OpenDGBL-Kit. Not real human-participant data.",
+  "generatorScript": "datasets/generate-benchmark-dataset.ts",
+  "generatorSeed": 20260301,
+  "piiAuditVerifiedZeroRemaining": true,
+  "artifacts": {
+    "spssWideCsv": "spss_wide.csv",
+    "lsaSequenceCsv": "lsa_sequence.csv",
+    "lsaGseqSds": "lsa_gseq.sds",
+    "enaStanzaCsv": "ena_stanza.csv",
+    "openGameDataJsonl": "opengamedata.jsonl",
+    "xapiSgJson": "xapi_sg.json",
+    "anonymizedBundleJson": "anonymized_bundle.json"
+  }
+}

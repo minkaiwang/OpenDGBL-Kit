@@ -1,0 +1,69 @@
+# OpenDGBL-Kit Synthetic Benchmark Analysis Report (`sample-v0.1`)
+
+> **SYNTHETIC BENCHMARK NOTICE**: All results below were computed from `datasets/sample-v0.1`, a 100% synthetic benchmark dataset generated via OpenDGBL-Kit simulation (`seed = 20260301`, $N = 90$). These outputs validate statistical and behavioral pipeline reproducibility and do **not** represent empirical human-subject findings.
+
+## 1. Dataset & Manifest Parity
+- **Sessions**: 90 (`control`: 30, `static_hint`: 30, `llm_adaptive`: 30)
+- **Timeline Events**: 3378 (manifest matches SPSS/OGD/xAPI: `True`)
+- **Privacy Audit**: 82 synthetic PII instances scrubbed, 75 `rawResponse` fields stripped, `0` PII remaining.
+
+## 2. Arm Descriptive Statistics & Knowledge ANCOVA
+
+| Arm | N | Pre Knowledge M (SD) | Post Knowledge M (SD) | Gain M (SD) | ANCOVA Adj. Mean (SE) | Accuracy M (SD) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `control` | 30 | 51.22 (8.57) | 59.57 (9.01) | +8.35 (4.35) | 58.56 (0.88) | 0.311 (0.202) |
+| `static_hint` | 30 | 48.59 (8.64) | 63.34 (11.09) | +14.75 (4.72) | 65.06 (0.88) | 0.411 (0.064) |
+| `llm_adaptive` | 30 | 50.93 (9.82) | 75.66 (11.22) | +24.73 (5.25) | 74.95 (0.88) | 0.457 (0.085) |
+
+- **ANCOVA (`post_knowledge ~ C(arm) + pre_knowledge`)**: $F(2, 86) = 88.61$, $p = 1.289e-21$, partial $\eta^2 = 0.6733$, adjusted $R^2 = 0.8514$.
+- **Assumptions**: Homogeneity of regression slopes $F = 1.52$ ($p = 0.2253$); Levene residual variance test $W = 0.94$ ($p = 0.3955$).
+
+### Pairwise Contrasts (Hedges' $g$ & Holm–Bonferroni Correction)
+
+| Contrast | Gain Diff | ANCOVA Adj. Diff | Hedges' $g$ (Gain) | Hedges' $g$ (ANCOVA) | Welch $t$ | $p_{\text{Holm}}$ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `llm_adaptive vs control` | +16.38 | +16.39 | +3.357 | +3.369 | +13.17 | 0.0000 |
+| `static_hint vs control` | +6.41 | +6.50 | +1.393 | +1.335 | +5.47 | 0.0000 |
+| `llm_adaptive vs static_hint` | +9.98 | +9.90 | +1.973 | +2.033 | +7.74 | 0.0000 |
+
+## 3. Intervention Fidelity Audit
+
+| Arm | Requests | Delivered | Suppressed | Spoiler Blocks | Fallbacks | Mean Latency (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `control` | 35 | 0 | 35 | 0 | 0 | 0.00 |
+| `static_hint` | 59 | 59 | 0 | 0 | 0 | 0.00 |
+| `llm_adaptive` | 69 | 69 | 0 | 9 | 12 | 341.86 |
+
+- **Overall Arm Adherence**: `100.0%` (protocol deviations = `0`)
+- **Spoiler Block Rate (`llm_adaptive`)**: `13.04%` (9 blocks); **Fallback Rate**: `7.36%` (12 fallbacks); **Offline Buffered Events**: `84`.
+- **SPSS vs. Manifest Fidelity Match**: `True` · Prompt/Model Drift: `False` / `False`.
+
+## 4. Lag-1 Sequential Analysis (Bakeman–Quera $z$-Scores)
+- **SDK Cross-Check**: Overall transitions = `2562` (exact match with SDK bundle: `True`, max $|\Delta z| = 0.000000$).
+
+| Arm | Top Positive Significant Transition ($z \ge 1.96$) | Observed | Expected | $z$ |
+| :--- | :--- | :---: | :---: | :---: |
+| `control` | `MANIPULATE -> HYPOTHESIS_TEST` | 289 | 86.82 | +31.02 |
+| `control` | `SOLVE -> EXPLORE` | 51 | 3.18 | +28.45 |
+| `control` | `HYPOTHESIS_TEST -> ERROR_FEEDBACK` | 211 | 63.39 | +25.09 |
+| `static_hint` | `MANIPULATE -> HYPOTHESIS_TEST` | 218 | 57.12 | +28.84 |
+| `static_hint` | `SCAFFOLD_USE -> SCAFFOLD_ADOPT` | 59 | 4.18 | +28.84 |
+| `static_hint` | `SOLVE -> EXPLORE` | 59 | 4.25 | +28.58 |
+| `llm_adaptive` | `MANIPULATE -> HYPOTHESIS_TEST` | 190 | 47.01 | +27.71 |
+| `llm_adaptive` | `SOLVE -> EXPLORE` | 56 | 4.38 | +26.70 |
+| `llm_adaptive` | `SCAFFOLD_USE -> SCAFFOLD_ADOPT` | 57 | 5.12 | +24.97 |
+
+## 5. ENA Binary Stanza Co-occurrence Contrasts ($W = 4$, Sphere-Normalized)
+
+| Code Pair (`llm_adaptive` vs `control`) | `llm_adaptive` Mean | `control` Mean | Diff (`llm - ctrl`) |
+| :--- | :---: | :---: | :---: |
+| `HYPOTHESIS_TEST -- SCAFFOLD_ADOPT` | 0.2906 | 0.0000 | +0.2906 |
+| `HYPOTHESIS_TEST -- SCAFFOLD_USE` | 0.2435 | 0.0000 | +0.2435 |
+| `MANIPULATE -- SCAFFOLD_USE` | 0.2435 | 0.0000 | +0.2435 |
+| `ERROR_FEEDBACK -- HYPOTHESIS_TEST` | 0.2751 | 0.4798 | -0.2047 |
+| `ERROR_FEEDBACK -- SCAFFOLD_ADOPT` | 0.1870 | 0.0000 | +0.1870 |
+| `MANIPULATE -- SCAFFOLD_ADOPT` | 0.1453 | 0.0000 | +0.1453 |
+
+## 6. Interoperability Schema Integrity (`OpenGameData` & `xAPI-SG`)
+- **`opengamedata.jsonl`**: `3378` lines, `valid = True`, `raw_response_leaks = 0`, `scaffold_audit_events = 175`.
+- **`xapi_sg.json`**: `3378` statements, `valid = True`, `mbox_pii_leaks = 0`, `invalid_uuids = 0`.
