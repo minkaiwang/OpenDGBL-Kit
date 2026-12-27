@@ -228,6 +228,7 @@ export function auditDatasetIntegrity(
   let codedEvents = 0;
   let defaultStudySaltSessionCount = 0;
   let totalCompleted = 0;
+  let sessionArmMismatchDeviations = 0;
 
   const allEvents: TimelineEvent[] = [];
   const armAccum = new Map<
@@ -293,6 +294,16 @@ export function auditDatasetIntegrity(
         ev.payload['usingDefaultStudySalt'] === true
       ) {
         usedDefaultSalt = true;
+      }
+
+      if (ev.arm !== record.session.arm) {
+        const alreadyCountedByAuditMismatch =
+          ev.category === 'scaffold' &&
+          ev.scaffoldAudit !== undefined &&
+          ev.scaffoldAudit.arm !== ev.arm;
+        if (!alreadyCountedByAuditMismatch) {
+          sessionArmMismatchDeviations += 1;
+        }
       }
 
       if (ev.category === 'gameplay' || ev.category === 'scaffold') {
@@ -454,14 +465,20 @@ export function auditDatasetIntegrity(
   const fidelity = computeFidelitySummary(allEvents, {
     staticModelIds: options?.staticModelIds,
   });
+  const totalProtocolDeviations = fidelity.protocolDeviationCount + sessionArmMismatchDeviations;
+  const adherenceDenominator = Math.max(fidelity.totalScaffoldRequests, totalProtocolDeviations);
+  const armAdherenceRate =
+    adherenceDenominator === 0
+      ? 1
+      : round4(Math.max(0, (adherenceDenominator - totalProtocolDeviations) / adherenceDenominator));
   const piiReport = detectPII(sessions, options?.piiRules);
   const remainingPIIRules = piiReport.hits.map((h) => h.ruleId).sort();
 
-  if (fidelity.protocolDeviationCount > 0) {
+  if (totalProtocolDeviations > 0) {
     issues.push({
       severity: 'error',
       code: 'protocol_deviation',
-      message: `Detected ${fidelity.protocolDeviationCount} cross-arm or protocol deviation event(s) (arm adherence ${(fidelity.armAdherenceRate * 100).toFixed(1)}%).`,
+      message: `Detected ${totalProtocolDeviations} cross-arm or protocol deviation event(s) (arm adherence ${(armAdherenceRate * 100).toFixed(1)}%).`,
     });
   }
   if (piiReport.totalRedactions > 0) {
@@ -516,8 +533,8 @@ export function auditDatasetIntegrity(
       uncodedEventRate,
     },
     fidelityAndPrivacy: {
-      protocolDeviationCount: fidelity.protocolDeviationCount,
-      armAdherenceRate: fidelity.armAdherenceRate,
+      protocolDeviationCount: totalProtocolDeviations,
+      armAdherenceRate,
       defaultStudySaltSessionCount,
       remainingPIIHitCount: piiReport.totalRedactions,
       remainingPIIRules,

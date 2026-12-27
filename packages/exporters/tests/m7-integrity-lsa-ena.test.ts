@@ -194,6 +194,43 @@ describe('M7 RCT dataset integrity auditor', () => {
     expect(codes.has('pii_remaining')).toBe(true);
     expect(codes.has('protocol_deviation')).toBe(true);
   });
+
+  it('catches session-to-event cross-arm contamination even when ev.arm matches scaffoldAudit.arm', () => {
+    const contaminated = makeSession({
+      sessionId: 'sess_contam',
+      subjectId: 'subj_contam00001',
+      arm: 'control',
+      events: [
+        { seq: 1, category: 'session', eventType: 'session_start', arm: 'control' },
+        {
+          seq: 2,
+          category: 'scaffold',
+          eventType: 'scaffold_delivered',
+          arm: 'llm_adaptive',
+          behaviorCodes: ['SCAFFOLD_USE'],
+          scaffoldAudit: {
+            requestId: 'req_contam',
+            arm: 'llm_adaptive',
+            triggerType: 'learner_initiated',
+            promptTemplateId: 'v1',
+            promptHash: 'abc',
+            modelId: 'gpt-4o-mini',
+            deliveredResponse: 'LLM scaffold mistakenly routed inside a control session.',
+            guardrailAction: 'pass',
+            guardrailFindings: [],
+            fallbackUsed: false,
+            latencyMs: 90,
+          },
+        },
+      ],
+    });
+
+    const report = auditDatasetIntegrity([contaminated]);
+    expect(report.overallStatus).toBe('fail');
+    expect(report.fidelityAndPrivacy.protocolDeviationCount).toBe(1);
+    expect(report.fidelityAndPrivacy.armAdherenceRate).toBe(0);
+    expect(report.issues.some((i) => i.code === 'protocol_deviation')).toBe(true);
+  });
 });
 
 describe('M7 multi-lag LSA & consecutive duplicate collapse', () => {

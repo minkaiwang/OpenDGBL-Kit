@@ -55,6 +55,20 @@ describe('M7 ordinal numeric false-positive fix & two-tier hybrid guardrails', (
       expect(res.findings.some((f) => f.ruleId === 'spoiler_numeric_leak')).toBe(true);
     }
 
+    // Bare-number-only forbidden list must NOT allow unit-suffixed ordinal bypasses ("Step 6Ω", "Figure 6°")
+    const bareNumericGuardrail = createSpoilerGuardrail({ forbiddenAnswers: ['6'] });
+    for (const responseText of ['Try Step 6Ω to reach 2.0 A.', 'Check Figure 6° for the target angle.']) {
+      const res = runGuardrailPipeline([bareNumericGuardrail], {
+        scaffoldContext: { levelId: 'level_3_circuit' },
+        responseText,
+        fallbackText: 'Fallback hint.',
+      });
+      expect(res.action, `Expected block for bare-numeric unit bypass: ${responseText}`).toBe(
+        'block_fallback',
+      );
+      expect(res.findings.some((f) => f.ruleId === 'spoiler_numeric_leak')).toBe(true);
+    }
+
     // Rewrite mode preserves ordinal reference while redacting only the real spoiler digit
     const rewriteGuardrail = createSpoilerGuardrail({
       forbiddenAnswers: ['6'],

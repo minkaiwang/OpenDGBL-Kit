@@ -255,7 +255,7 @@ const ZH_ORDINAL_REFERENCE_REGEX =
   /(?:第\s*\d+\s*[步关题节张组次页轮]|(?<![流压仪刻秒手温])表\s*\d+(?![A-Za-z0-9%°Ω度欧安伏毫微])|图\s*\d+(?![A-Za-z0-9%°Ω度欧安伏毫微]))/g;
 
 const EN_ORDINAL_REFERENCE_REGEX =
-  /\b(?:step|level|stage|trial|question|item|figure|table|part|problem|phase)\s+#?\d+\b/gi;
+  /\b(?:step|level|stage|trial|question|item|figure|table|part|problem|phase)\s+#?\d+(?![A-Za-z0-9%°Ω度欧安伏毫微])/gi;
 
 /**
  * Replaces unambiguous non-answer ordinal/reference markers (e.g., `第6步`, `图6`, `表6`,

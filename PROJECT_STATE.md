@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.3.0 Milestone M7 Delivered → M7 Acceptance & M8 Frontend/Inspector/Bridge Parity Ready`
-- **Current Main Branch / Baseline**: `main` (M7 pending Master Control acceptance; built atop `7d96956`)
+- **Current Phase**: `v0.3.0 Milestone M7 Accepted → M8 Frontend/Inspector/Bridge Parity Dispatched`
+- **Current Main Branch / Baseline**: `main` (M7 accepted & hardened; M8 Dev Window #8 ready)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -28,16 +28,18 @@
 
 ---
 
-## Active Assignment (Next: M8 After Master Control M7 Acceptance)
+## Active Assignment (Current: M8 Dev Window #8)
 
 - **Assigned Milestone**: `M8 — v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke`
 - **Allowed Write Scope**:
   - `examples/microgame-demo/**`
   - `apps/inspector/**`
   - `bridges/godot-html5/**`
-  - `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `docs/PAPER_BLUEPRINT.md`, `PROJECT_STATE.md`
+  - `scripts/browser-entry.ts` (expose M7 APIs on `window.OpenDGBLKit` + rebuild `build:browser`)
+  - `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md`, `package.json`, `packages/{core,scaffold,exporters}/package.json`, `PROJECT_STATE.md`
 - **Explicitly Out of Scope**:
-  - Do NOT modify `packages/{core,scaffold,exporters}/**` unless an actual blocking runtime defect is uncovered during browser E2E (with regression test).
+  - Do NOT modify `packages/{core,scaffold,exporters}/src/**` unless an actual blocking runtime defect is uncovered during browser E2E (with regression test).
+  - Do NOT modify `datasets/sample-v0.1/**` or `benchmarks/guardrail-cases.ts`.
 
 ---
 
@@ -218,3 +220,14 @@
   - `pnpm -r typecheck && pnpm -r test && pnpm -r build`: passed across all 6 workspace packages (13 test files / **50/50 tests passed**, +3 files / +13 new M7 tests, zero regressions in `inspector`, `microgame-demo`, `pharmacy-adapter`; zero external runtime deps, zero `any`, zero `node:` imports).
   - `pnpm run benchmark`: `logGameplay` p50 `0.0051 ms` / p95 `0.0134 ms`; Tier-1 guardrail p50 `0.0347 ms` / p95 `0.0796 ms`; Hybrid simulated guardrail p50 `0.0435 ms` / p95 `0.1050 ms`; 1,120-event `computeENAAdjacencyMatrix` `2.578 ms`, `auditDatasetIntegrity` `6.244 ms`, full bundle `38.313 ms`.
 - **Next**: Master Control acceptance of M7 → dispatch Dev Window #8 for **M8** (`microgame-demo`, `apps/inspector` ENA SVG + RCT Audit views, `bridges/godot-html5`, same-origin Chrome E2E).
+
+### [2026-12-27] M7 Acceptance & Edge-Case Hardening · Master Control
+- **Verdict**: **Accepted** (`cbf9e0a` + surgical Master Control hardening). All 5 M7 core upgrades strictly respected write scope (`benchmarks/guardrail-cases.ts` untouched, zero external runtime deps, zero `node:` imports, zero `any` in `src/`).
+- **Independent Numerical & Statistical Cross-Verification**:
+  - `computeENAAdjacencyMatrix` vs `analysis/python/outputs/summary_metrics.json` on `datasets/sample-v0.1`: **53/53 non-zero edges matched with `maxDiff = 0.0`**.
+  - `chiSquareUpperTailPValue` vs Python `scipy.stats.chi2.sf` across 7 `(chi2, df)` test points (`df=1..16`): **15-digit floating-point agreement**.
+  - `auditDatasetIntegrity(sample-v0.1)`: `overallStatus = 'pass'`, 0 issues, 0 PII remaining.
+- **Surgical Hardening Fixes Applied**:
+  1. `packages/scaffold/src/guardrails.ts` (+ `tests/m7-hybrid-guardrails.test.ts`): Hardened `EN_ORDINAL_REFERENCE_REGEX` with negative lookahead `(?![A-Za-z0-9%°Ω度欧安伏毫微])` so non-ASCII unit-suffixed strings like `"Step 6Ω"` or `"Figure 6°"` cannot exploit `\b` to bypass bare-numeric `forbiddenAnswers: ['6']`.
+  2. `packages/exporters/src/integrity.ts` (+ `tests/m7-integrity-lsa-ena.test.ts`): Added session-to-event arm consistency check (`ev.arm !== record.session.arm`) so cross-arm contamination inside a session is caught even when `ev.arm === ev.scaffoldAudit.arm`.
+- **Next**: Dispatch Dev Window #8 for **M8** (`microgame-demo`, `apps/inspector`, `bridges/godot-html5`, `scripts/browser-entry.ts`, `v0.3.0` docs/manifests, and real Chrome same-origin `dist-site/` E2E smoke test).
