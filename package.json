@@ -13,11 +13,16 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build": "pnpm -r build",
-    "clean": "pnpm -r clean"
+    "clean": "pnpm -r clean",
+    "dev:demo": "pnpm --filter @opendgbl/microgame-demo dev",
+    "dev:inspector": "pnpm --filter @opendgbl/inspector dev",
+    "preview:demo": "pnpm --filter @opendgbl/microgame-demo preview",
+    "preview:inspector": "pnpm --filter @opendgbl/inspector preview"
   },
   "devDependencies": {
     "tsup": "^8.4.0",
     "typescript": "^5.8.2",
+    "vite": "^6.2.0",
     "vitest": "^3.1.1"
   }
 }

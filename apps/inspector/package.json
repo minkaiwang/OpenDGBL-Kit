@@ -1,0 +1,20 @@
+{
+  "name": "@opendgbl/inspector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-only browser log inspector, fidelity auditor, PII previewer, and 1-click research exporter for OpenDGBL-Kit.",
+  "dependencies": {
+    "@opendgbl/core": "workspace:*",
+    "@opendgbl/scaffold": "workspace:*",
+    "@opendgbl/exporters": "workspace:*"
+  },
+  "scripts": {
+    "dev": "vite --port 5174",
+    "build": "vite build",
+    "preview": "vite preview --port 4174",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config ../../vitest.config.ts tests",
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\""
+  }
+}

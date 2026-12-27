@@ -1,0 +1,20 @@
+{
+  "name": "@opendgbl/microgame-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-backend 3-arm science inquiry reference micro-game demonstrating OpenDGBL-Kit.",
+  "dependencies": {
+    "@opendgbl/core": "workspace:*",
+    "@opendgbl/scaffold": "workspace:*",
+    "@opendgbl/exporters": "workspace:*"
+  },
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config ../../vitest.config.ts tests",
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\""
+  }
+}

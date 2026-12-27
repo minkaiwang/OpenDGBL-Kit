@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `M1 Accepted (Hardened) → Ready for M2 (Demo + Local Inspector + AI-Coding Kit)`
-- **Current Main Branch / Baseline**: `main` (M0 `63c9142` → M1 `899d6d6` → M1 acceptance hardening commit)
+- **Current Phase**: `M2 Completed → Ready for Master Control Acceptance & M3`
+- **Current Main Branch / Baseline**: `main` (M0 `63c9142` → M1 `899d6d6`/`9c1d1c8` → M2 Demo + Inspector + Bridge + AI Kit)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -18,8 +18,8 @@
 | :--- | :--- | :--- | :---: | :--- |
 | **M0** | Governance & Architecture Baseline | `AGENTS.md`, `PROJECT_STATE.md`, `docs/ARCHITECTURE_MVP.md`, `.gitignore` | **Done** | Files committed on `main`; Dev Window M1 prompt issued. |
 | **M1** | Headless TypeScript SDK (`core` + `scaffold` + `exporters`) | Root `pnpm` config, `packages/core/**`, `packages/scaffold/**`, `packages/exporters/**` | **Done** | Zero runtime deps; strict TS builds; Vitest passes covering timeline logging, condition randomization, spoiler guardrail + fidelity audit, PII redaction, and SPSS/LSA/ENA/OGD/xAPI-SG exports. |
-| **M2** | Reference Micro-Game + Local Inspector + AI-Coding Kit | `apps/inspector/**`, `examples/microgame-demo/**`, `bridges/godot-html5/**`, `ai/llms.txt`, `README.md` | **Ready (Next)** | Zero-backend playable 3-arm microgame; browser local inspector & one-click exporter; Godot JSBridge wrapper; agent-ready `llms.txt`. |
-| **M3** | Real DGBL Game Integration + Reproducible Analysis Pack | `examples/real-adapters/**`, `analysis/r-python/**`, `datasets/sample-v0.1/**` | Pending | Integrated into 1–2 real games; reproducible R/Python LSA+ENA+ANCOVA notebooks running cleanly on anonymized sample dataset. |
+| **M2** | Reference Micro-Game + Local Inspector + AI-Coding Kit | `apps/inspector/**`, `examples/microgame-demo/**`, `bridges/godot-html5/**`, `ai/llms.txt`, `README.md` | **Done** | Zero-backend playable 3-arm microgame; browser local inspector & one-click exporter; Godot JSBridge wrapper; agent-ready `llms.txt`. |
+| **M3** | Real DGBL Game Integration + Reproducible Analysis Pack | `examples/real-adapters/**`, `analysis/r-python/**`, `datasets/sample-v0.1/**` | **Ready (Next)** | Integrated into 1–2 real games; reproducible R/Python LSA+ENA+ANCOVA notebooks running cleanly on anonymized sample dataset. |
 | **M4** | Public Open-Source Release & Paper Submission | `LICENSE`, `CHANGELOG.md`, `paper/**`, GitHub release / Zenodo | Pending | English flagship repo release; target IEEE ToG / BRM / C&E / SoftwareX + 2027 Fall Tools Competition. |
 
 ---
@@ -75,3 +75,16 @@
   1. `packages/core/src/storage.ts` (+ fake IDB test in `core.test.ts`): Fixed `runIdbTransaction` so `'readwrite'` transactions resolve on `tx.oncomplete` and reject on `tx.onerror`/`tx.onabort` (preventing false-positive writes in real browsers before commit).
   2. `packages/exporters/src/lsa.ts` (+ IPF test in `exporters.test.ts`): Added Bakeman & Quera (2011) Iterative Proportional Fitting (IPF) for structural diagonal zeros when `allowSelfTransitions: false`, preventing biased off-diagonal $z$-scores and false significant self-transitions.
 - **Next**: Spin up Dev Window #2 for **M2** (zero-backend reference microgame + local Inspector/Exporter + Godot HTML5 bridge + `ai/llms.txt` + English `README.md`).
+
+### [2026-12-26] M2 · Dev Window #2
+- **Baseline**: `main` @ `9c1d1c8` (`packages/core`, `packages/scaffold`, `packages/exporters` untouched).
+- **Files Created / Updated**:
+  - Root workspace: `pnpm-workspace.yaml`, `package.json` (`vite` devDependency + `dev:demo` / `dev:inspector` / `preview:*` scripts), `pnpm-lock.yaml`, `README.md`.
+  - `examples/microgame-demo/**`: Zero-backend 3-arm science inquiry game (*Photon Lab* — optics mirror, chloroplast O₂ balance, Ohm's law circuit) with pre/post surveys, real IndexedDB persistence & reload resume, arm switcher, offline Mock LLM + optional BYO OpenAI-Compatible config, deliberate spoiler-leak guardrail button, and scaffold adoption feedback + unit tests (`tests/puzzles.test.ts`).
+  - `apps/inspector/**`: Zero-backend local Browser Inspector & Exporter reading `opendgbl_kit_v1` IndexedDB or imported JSON, built-in 15-student 3-arm classroom demo generator, Intervention Fidelity KPI cards, aligned unified timeline + inline scaffold audit, PII before/after diff preview, LSA Bakeman-Quera lag-1 z-scores preview, and 1-click downloads for all 7 research formats (`SPSS CSV`, `LSA CSV`, `GSEQ .sds`, `ENA CSV`, `OpenGameData JSONL`, `xAPI-SG JSON`, `Anonymized Bundle JSON`) + unit tests (`tests/inspector.test.ts`).
+  - `bridges/godot-html5/**`: `OpenDGBLBridge.gd` (Godot 4 Autoload `JavaScriptBridge` adapter with desktop editor fallback), `opendgbl-host.js` (`window.OpenDGBL` browser glue), `README.md`.
+  - `ai/llms.txt` & `ai/skill/SKILL.md`: AI-Coding-Native integration spec and coding-agent skill.
+- **Verified**:
+  - `pnpm -r typecheck && pnpm -r test && pnpm -r build` passed across all 5 workspace packages (0 TS errors; 6 test files / 22 tests passed; Vite production bundles built: `microgame-demo` 28.3 kB gzip, `inspector` 23.6 kB gzip).
+  - Real Chrome headless E2E smoke test (`channel="chrome"`, clean server/browser teardown) verified real browser IndexedDB write & reload resume, spoiler guardrail `block_fallback`, same-origin `demo -> inspector` IndexedDB sharing, 15-student demo generation, `0 PII remaining` audit, and all 7 file downloads with zero console/page errors.
+- **Next**: Master Control acceptance of M2, then open Dev Window #3 for **M3** (real game integration + reproducible R/Python analysis pack).
