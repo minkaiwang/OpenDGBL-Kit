@@ -1,10 +1,11 @@
 # OpenDGBL-Kit
 
-[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](https://github.com/minkaiwang/OpenDGBL-Kit/actions/workflows/ci.yml)
+[![CI](https://github.com/minkaiwang/OpenDGBL-Kit/actions/workflows/ci.yml/badge.svg)](https://github.com/minkaiwang/OpenDGBL-Kit/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25690338.svg)](https://doi.org/10.5281/zenodo.25690338)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0f766e.svg)](https://minkaiwang.github.io/OpenDGBL-Kit/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0f766e.svg)](./LICENSE)
 [![Core Runtime Deps: Zero](https://img.shields.io/badge/Core%20Runtime%20Deps-0-15803d.svg)](#monorepo-layout)
-[![Version](https://img.shields.io/badge/Release-v0.5.0-1d4ed8.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Release-v0.5.0-1d4ed8.svg)](https://github.com/minkaiwang/OpenDGBL-Kit/releases/tag/v0.5.0)
 
 **Local-First Browser SDK & Research Export Toolkit for AI-Era Digital Game-Based Learning (DGBL) Experiments.**
 
@@ -170,16 +171,20 @@ Cite [`CITATION.cff`](./CITATION.cff) or use the BibTeX entry below:
   title        = {{OpenDGBL-Kit}: Local-First Browser SDK and Research Export Toolkit for AI-Era Digital Game-Based Learning Experiments},
   version      = {0.5.0},
   year         = {2026},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.25690339},
   license      = {MIT},
   url          = {https://github.com/minkaiwang/OpenDGBL-Kit}
 }
 ```
 
-Live same-origin demo & inspector (GitHub Pages): <https://minkaiwang.github.io/OpenDGBL-Kit/>
+- **Zenodo Archive (`v0.5.0` Version DOI)**: <https://doi.org/10.5281/zenodo.25690339>
+- **Zenodo Concept DOI (Always resolves to latest release)**: <https://doi.org/10.5281/zenodo.25690338>
+- **Live Same-Origin Demo & Inspector (GitHub Pages)**: <https://minkaiwang.github.io/OpenDGBL-Kit/>
 
 ---
 
-## Release Status (`v0.5.0 Ready` + `M13` Live Ollama & Format Contracts Verified)
+## Release Status (`v0.5.0` Published on GitHub, GitHub Pages & Zenodo)
 
 | Milestone | Scope | Status |
 | :---: | :--- | :---: |
@@ -187,4 +192,4 @@ Live same-origin demo & inspector (GitHub Pages): <https://minkaiwang.github.io/
 | **M5–M6** | `v0.2.0` SHA-256 & Unlinkable Export, Offline Rosters, Multi-Turn & Reload Hydration, Rate Limits, Anti-Bypass Guardrails, 120-Case Benchmark, Browser IIFE, Inspector Batch Merge & OGD `.tsv` | **Done** |
 | **M7–M8** | `v0.3.0` Two-Tier Hybrid Guardrails (100% Tier-1 Precision / 0% FPR), IDB Runtime Failover, RCT Integrity Auditor, Multi-Lag LSA + Duplicate Collapse, TS ENA Matrix & Native SVG Contrast Views, Photon Lab/Godot v0.3.0 Parity & Same-Origin Chrome E2E | **Done** |
 | **M9–M10** | `v0.4.0` Durable Offline Sync & Lifecycle Flush, First-Class SHA-256 Client, Longitudinal/Delayed RCT SPSS Merge & `subject_arm_conflict` Audit, Hardened OpenAI Provider (`429/5xx` retry + `<think>` strip), Unity WebGL Bridge, Longitudinal Inspector & Analysis Sync | **Done** |
-| **M11–M13** | `v0.5.x` Bounded Sync Watermarks + Zero-Dep HTTP Transport + Cross-Tab `seq` Lock, Draft 2020-12 JSON Schemas, LSA BH-FDR, Bidirectional ICR Coding Bridge, LAN Collector, Narrative Dilemma Adapter, **Live 4-Model Ollama Pareto + `deepseek-r1:8b` Stress Eval**, Strict External Format Validator, Real Chrome 50k-Event Stress, Python ENA SVD1/2 & Cronbach's $\alpha$, Live R CI & Threat Model | **Done (`Ready for Public Push`)** |
+| **M11–M13** | `v0.5.0` Public Release: Bounded Sync Watermarks + Zero-Dep HTTP Transport + Cross-Tab `seq` Lock, Draft 2020-12 JSON Schemas, LSA BH-FDR, Bidirectional ICR Coding Bridge, LAN Collector, Narrative Dilemma Adapter, **Live 4-Model Ollama Pareto + `deepseek-r1:8b` Stress Eval**, Strict External Format Validator, Real Chrome 50k-Event Stress, Python ENA SVD1/2 & Cronbach's $\alpha$, Live Linux R CI (`rENA`/`car`), Threat Model & Zenodo DOI | **Published (`v0.5.0`)** |

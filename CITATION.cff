@@ -4,6 +4,14 @@ type: software
 title: "OpenDGBL-Kit: Local-First Browser SDK and Research Export Toolkit for AI-Era Digital Game-Based Learning Experiments"
 version: "0.5.0"
 date-released: "2026-12-27"
+doi: "10.5281/zenodo.25690339"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25690339"
+    description: "Version-specific Zenodo DOI for OpenDGBL-Kit v0.5.0"
+  - type: doi
+    value: "10.5281/zenodo.25690338"
+    description: "Concept Zenodo DOI always resolving to the latest release of OpenDGBL-Kit"
 license: MIT
 repository-code: "https://github.com/minkaiwang/OpenDGBL-Kit"
 url: "https://minkaiwang.github.io/OpenDGBL-Kit/"

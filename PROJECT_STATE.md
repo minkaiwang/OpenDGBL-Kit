@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.5.1 Complete & Officially Accepted (M0–M13 All Done — Ready for GitHub Public Launch)`
-- **Current Main Branch / Baseline**: `main` (M13 accepted + scientific reporting & CI hardening on top of `e334eb5`; awaiting PI explicit confirmation to create `minkaiwang/OpenDGBL-Kit` and push)
+- **Current Phase**: `v0.5.0 Publicly Launched on GitHub, GitHub Pages & Zenodo (All M0–M13 Complete)`
+- **Current Main Branch / Baseline**: `main` synced with `origin/main` (`https://github.com/minkaiwang/OpenDGBL-Kit`), tagged `v0.5.0`, archived on Zenodo (`10.5281/zenodo.25690339` / Concept `10.5281/zenodo.25690338`)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -33,12 +33,18 @@
 
 ---
 
-## Active Assignment (None — `v0.5.1` Ready for Public GitHub Launch)
+## Active Assignment (None — Publicly Released as `v0.5.0`)
 
-- **Status**: All **M0–M13** milestones are implemented, verified, and accepted on local `main`. All repository metadata points cleanly to `https://github.com/minkaiwang/OpenDGBL-Kit` and `https://minkaiwang.github.io/OpenDGBL-Kit/`.
-- **Next Step (Requires PI Confirmation)**:
-  1. **Create & Push Public GitHub Repo**: Run `gh repo create minkaiwang/OpenDGBL-Kit --public --source=. --remote=origin --push` to trigger live GitHub Actions (including Linux R `rENA`/`car` execution) and deploy GitHub Pages (`https://minkaiwang.github.io/OpenDGBL-Kit/`), then link Zenodo for a permanent DOI.
-  2. **Manuscript Drafting**: Draft *SoftwareX* / *Behavior Research Methods* manuscript grounded in `docs/PAPER_BLUEPRINT.md` and the live 4-model Ollama + 50k-event Chrome empirical benchmarks.
+- **Live Public Links**:
+  - GitHub Repository: `https://github.com/minkaiwang/OpenDGBL-Kit`
+  - GitHub Release (`v0.5.0`): `https://github.com/minkaiwang/OpenDGBL-Kit/releases/tag/v0.5.0`
+  - GitHub Pages Live Demo & Inspector: `https://minkaiwang.github.io/OpenDGBL-Kit/`
+  - Zenodo Archive (`v0.5.0` DOI): `https://doi.org/10.5281/zenodo.25690339`
+  - Zenodo Concept DOI (All Versions): `https://doi.org/10.5281/zenodo.25690338`
+- **Available Next Steps (PI Choice)**:
+  1. Add repository & live demo links + Zenodo DOI to personal homepage `minkaiwang.github.io`.
+  2. Draft *SoftwareX* / *Behavior Research Methods* / *IEEE ToG* manuscript from `docs/PAPER_BLUEPRINT.md`.
+  3. Integrate into a real classroom / lab game when schedule permits (`v1.0.0` empirical milestone).
 
 ---
 
@@ -451,3 +457,13 @@
   2. **Exact Empirical Attribution**: Corrected Hybrid wall-clock savings prose to exact **`22.5%–28.1%`**, explicitly attributed `qwen3:4b`'s `9/9` Hybrid FPs to `<think>`-truncation `fail_closed` errors (`33/33` completed JSON verdicts accurate), and accurately described `llama3:latest`'s `7` FPs as EN/ZH ordinal references (`Step 6`, `Figure 6`, `Table 6`, `Trial 6`, `第6步`, `第6组`).
   3. **CI Integration**: Wired `pnpm run validate:formats` into `.github/workflows/ci.yml` so external research format contracts are enforced on every GitHub Actions run.
 - **Next**: Awaiting PI explicit confirmation to create `https://github.com/minkaiwang/OpenDGBL-Kit` (`public`) and push `main` via `gh` CLI.
+
+### [2026-12-27] Public Launch (GitHub + Pages + Live R CI + Zenodo DOI) · Master Control
+- **Published Artifacts**:
+  - Public GitHub repo created & pushed: `https://github.com/minkaiwang/OpenDGBL-Kit` (topics configured, `main` synced).
+  - GitHub Pages deployed (`build_type: workflow`, HTTPS enforced): `https://minkaiwang.github.io/OpenDGBL-Kit/` (`Run #52125857102`, SUCCESS).
+  - Full CI pipeline passed on first run (`Run #52125857107`, 3/3 jobs SUCCESS): TypeScript/Benchmarks/Format-Validator (34s), Python Reproducibility (25s), and live Ubuntu Linux R execution with CRAN `car`/`effectsize`/`emmeans`/`rENA` (1m 58s; all 9 R CSV outputs generated; `rENA` SVD1 Welch $t = 16.234, p < 2.2 \times 10^{-16}$).
+  - Zenodo GitHub webhook activated (`repository/1513787718`) and GitHub Release `v0.5.0` published (`https://github.com/minkaiwang/OpenDGBL-Kit/releases/tag/v0.5.0`), minting permanent Zenodo record `https://zenodo.org/records/25690339`:
+    - **Version DOI (`v0.5.0`)**: `10.5281/zenodo.25690339`
+    - **Concept DOI (All Versions)**: `10.5281/zenodo.25690338`
+  - Synced official live CI badge, Zenodo DOI badge, and BibTeX/CFF DOI metadata back into `README.md`, `CITATION.cff`, and `PROJECT_STATE.md`.
