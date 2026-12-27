@@ -122,7 +122,7 @@ export function exportCodingWorksheetCSV(
         typeof ev.scaffoldAudit?.learnerInput === 'string'
           ? ev.scaffoldAudit.learnerInput.trim()
           : '';
-      const payloadText = extractStringPayloadText(ev.payload);
+      const payloadText = ev.category === 'scaffold' ? '' : extractStringPayloadText(ev.payload);
       const rawLearnerText = auditLearnerInput.length > 0 ? auditLearnerInput : payloadText;
       const rawDeliveredText =
         typeof ev.scaffoldAudit?.deliveredResponse === 'string'

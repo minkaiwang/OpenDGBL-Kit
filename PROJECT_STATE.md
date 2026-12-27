@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.5.0 Milestone M11 Completed (Pending Master Control Acceptance) → M12 Ready Next`
-- **Current Main Branch / Baseline**: `main` (M11 Dev Window #11 complete on top of `3b22f6f`; ready for Master Control acceptance)
+- **Current Phase**: `v0.5.0 Milestone M11 Accepted → M12 LAN Collector, Narrative Adapter, Red-Team Harness, 50k Chrome Stress & CI Upgrade Dispatched`
+- **Current Main Branch / Baseline**: `main` (M11 accepted & hardened; M12 Dev Window #12 ready)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -27,23 +27,25 @@
 | **M8** | v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke | `examples/microgame-demo/**`, `apps/inspector/**`, `bridges/godot-html5/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Fix dead `parameter_adjust` (`MANIPULATE`) logging + add multi-turn chat history, budget/cooldown HUD, offline roster entry code & same-origin Inspector link in `microgame-demo`; add ENA Network Contrast (pure SVG) + RCT Data Quality & Attrition tabs in `apps/inspector`; sync `bridges/godot-html5` to v0.3.0; real Chrome same-origin `dist-site` E2E verification. |
 | **M9** | v0.4.0 Durable Offline Sync, SHA-256 Client Pseudonymization, Longitudinal/Delayed RCT & Production LLM Hardening | `packages/{core,scaffold,exporters}/**` | **Done** | Persisted ack-watermark `OfflineSyncQueue` + exponential backoff + `rehydratePendingFromStorage` + `attachBrowserLifecycleHandlers()`; `StudyConfig.pseudonymization: 'sha256' \| 'fnv1a'` + `assignArmAsync`; `SurveyPhase` `'delayed'` + SPSS `granularity: 'subject'` longitudinal merge (`retention_gain_*`/`retention_change_*`); `subject_arm_conflict` check + `manifest.integritySummary`; `OpenAICompatibleProvider` 429/5xx retry + array content + `<think>`/`<reasoning>` stripping. |
 | **M10** | v0.4.0 Unity WebGL Bridge, Longitudinal Inspector Workbench, Analysis Sync & Chrome E2E | `bridges/unity-webgl/**`, `apps/inspector/**`, `examples/microgame-demo/**`, `analysis/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Zero-dep Unity WebGL bridge (`.jslib` + `OpenDGBLBridge.cs` + `opendgbl-unity-host.js`); Inspector SPSS Session vs Subject longitudinal export + Integrity Audit Report (`.json`/`.md`) export; Demo SHA-256 + lifecycle hook; Python/R Lag-2/collapse & integrity sync; v0.4.0 IIFE + real Chrome same-origin E2E. |
-| **M11** | v0.5.0 Sync Scale & HTTP Transport, JSON Schemas, LSA BH-FDR & ICR Qualitative Coding Bridge | `packages/{core,scaffold,exporters}/**`, `schemas/**` | **Done (Pending Acceptance)** | Bounded/compact `localStorage` ack store + zero-dep `createHttpSyncTransport` (`fetch` + `keepalive`) + safe `navigator.locks` serialized writes; LSA two-tailed $p$ & Benjamini–Hochberg FDR $q$-values (`qValueFdr`, `significantFdr`); bidirectional ICR qualitative coding worksheet (`exportCodingWorksheetCSV` + `mergeAdjudicatedCodes`); machine-readable Draft 2020-12 JSON Schemas in `schemas/**` + full Vitest validation; zero external runtime deps preserved. |
-| **M12** | v0.5.0 LAN Classroom Collector, Narrative Dilemma Adapter, Real-LLM Red-Team Harness, 50k-Event Chrome Stress & Python/R/CI Upgrade | `tools/classroom-collector/**`, `examples/narrative-dilemma-adapter/**`, `benchmarks/**`, `apps/inspector/**`, `analysis/**`, `.github/workflows/ci.yml`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Planned** | Zero-dep Node LAN classroom collector (`tools/classroom-collector/server.mjs`) solving school reboot-card data loss; <120 LOC non-STEM open-ended narrative dilemma adapter (role-break/moralizing guardrails); real-LLM red-team & Tier-2 Pareto harness (`--mode=offline-sim \| live`); Inspector lazy derived caching + ICR coding worksheet UI + LSA FDR column; real Chrome 50k-event stress & 6x CPU throttle benchmark; Python ENA SVD1/2 group stats + Cronbach's $\alpha$ + CI live R execution; v0.5.0 manifests & Threat Model docs. |
+| **M11** | v0.5.0 Sync Scale & HTTP Transport, JSON Schemas, LSA BH-FDR & ICR Qualitative Coding Bridge | `packages/{core,scaffold,exporters}/**`, `schemas/**` | **Done** | Bounded/compact `localStorage` ack store + zero-dep `createHttpSyncTransport` (`fetch` + `keepalive`) + safe `navigator.locks` serialized writes; LSA two-tailed $p$ & Benjamini–Hochberg FDR $q$-values (`qValueFdr`, `significantFdr`); bidirectional ICR qualitative coding worksheet (`exportCodingWorksheetCSV` + `mergeAdjudicatedCodes`); machine-readable Draft 2020-12 JSON Schemas in `schemas/**` + full Vitest validation; zero external runtime deps preserved. |
+| **M12** | v0.5.0 LAN Classroom Collector, Narrative Dilemma Adapter, Real-LLM Red-Team Harness, 50k-Event Chrome Stress & Python/R/CI Upgrade | `tools/classroom-collector/**`, `examples/narrative-dilemma-adapter/**`, `benchmarks/**`, `apps/inspector/**`, `analysis/**`, `.github/workflows/ci.yml`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Ready (Next)** | Zero-dep Node LAN classroom collector (`tools/classroom-collector/server.mjs`) solving school reboot-card data loss; <120 LOC non-STEM open-ended narrative dilemma adapter (role-break/moralizing guardrails); real-LLM red-team & Tier-2 Pareto harness (`--mode=offline-sim \| live`); Inspector lazy derived caching + ICR coding worksheet UI + LSA FDR column; real Chrome 50k-event stress & 6x CPU throttle benchmark; Python ENA SVD1/2 group stats + Cronbach's $\alpha$ + CI live R execution; v0.5.0 manifests & Threat Model docs. |
 
 ---
 
-## Active Assignment (Completed: M11 Dev Window #11 — Pending Master Control Acceptance)
+## Active Assignment (Current: M12 Dev Window #12)
 
-- **Assigned Milestone**: `M11 — v0.5.0 Sync Scale & HTTP Transport, JSON Schemas, LSA BH-FDR & ICR Qualitative Coding Bridge`
+- **Assigned Milestone**: `M12 — v0.5.0 LAN Classroom Collector, Narrative Dilemma Adapter, Real-LLM Red-Team Harness, 50k-Event Chrome Stress & Python/R/CI Upgrade`
 - **Allowed Write Scope**:
-  - `packages/core/**`
-  - `packages/scaffold/**`
-  - `packages/exporters/**`
-  - `schemas/**` (new)
-  - `PROJECT_STATE.md`
+  - `tools/classroom-collector/**` (new)
+  - `examples/narrative-dilemma-adapter/**` (new) + `pnpm-workspace.yaml` (register new example if workspace-tested)
+  - `benchmarks/**` (new red-team & Chrome stress harnesses + outputs; DO NOT modify `benchmarks/guardrail-cases.ts`)
+  - `apps/inspector/**`
+  - `analysis/**`
+  - `.github/workflows/ci.yml`
+  - `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md`, `package.json`, `packages/{core,scaffold,exporters}/package.json` (version bump `0.4.0` -> `0.5.0` ONLY), `PROJECT_STATE.md`
 - **Explicitly Out of Scope**:
-  - Do NOT modify `apps/**`, `examples/**`, `bridges/**`, `tools/**`, `benchmarks/**`, `datasets/**`, `analysis/**`, `.github/**`, `site/**`, `ai/**`, `scripts/**`, or root release docs (all belong to M12).
-  - Keep **zero external runtime npm dependencies**, zero `node:` imports, and zero `any` in `packages/*/src/**`. Keep `SCHEMA_VERSION = '0.1.0'` backward-compatible.
+  - Do NOT modify `packages/{core,scaffold,exporters}/src/**` (keep `SCHEMA_VERSION = '0.1.0'` backward-compatible).
+  - Do NOT modify `datasets/sample-v0.1/**` or `benchmarks/guardrail-cases.ts`.
 
 ---
 
@@ -379,3 +381,13 @@
   - SciPy cross-check verified `twoTailedNormalPValue` (`< 5e-8` error across `z = 0..5`) and `applyBenjaminiHochbergFDR` (`15`-digit exact agreement).
 - **Notes**: Local commit only (no remote push or npm publish); `scripts/browser-entry.ts` and root release manifests remain at `0.4.0` for M12's `v0.5.0` packaging pass.
 - **Next**: Master Control acceptance of M11 → dispatch Dev Window #12 for **M12**.
+
+### [2026-12-27] M11 Acceptance & Edge-Case Hardening · Master Control
+- **Verdict**: **Accepted** (`310656b` + surgical ICR worksheet hardening). All 4 M11 core upgrades strictly respected write scope (zero edits outside `packages/{core,exporters}/**` & `schemas/**`; zero external runtime deps, zero `node:` imports, zero `any` in `src/`).
+- **Independent Mathematical & Contract Verification**:
+  - `twoTailedNormalPValue` vs Python `2 * scipy.stats.norm.sf(|z|)` across `z = 0..4.5`: `< 4.4e-8` max error.
+  - `applyBenjaminiHochbergFDR` vs Python `scipy.stats.false_discovery_control(..., method='bh')`: **15-digit exact agreement**.
+  - All 3 Draft 2020-12 JSON Schemas (`schemas/{session-record,anonymized-bundle-manifest,opengamedata-event}.schema.json`) verified valid and strictly enforced against live SDK outputs.
+- **Surgical Hardening Fix Applied**:
+  - `packages/exporters/src/coding.ts` (+ `tests/m11-fdr-coding-schemas.test.ts`): Prevented `exportCodingWorksheetCSV` from falling back to internal `scaffold` event payload metadata (e.g., `guardrailAction: "pass"`, `fallbackReason: "guardrail_block"`) as `learner_input` when a learner requested a hint without free-text input.
+- **Next**: Dispatch Dev Window #12 for **M12** (LAN Classroom Collector, Narrative Dilemma Adapter, Real-LLM Red-Team Harness, Inspector lazy caching + ICR UI, 50k-event Chrome stress test, Python ENA SVD + Cronbach's $\alpha$, CI live R execution, and `v0.5.0` release sync).

@@ -303,6 +303,10 @@ describe('M11 LSA BH-FDR, bidirectional ICR coding bridge & Draft 2020-12 JSON S
       learnerInput: 'Hi I am bob@school.edu, why did the light miss?',
       forbiddenAnswers: ['45'],
     });
+    const noInputScaffold = await engine.requestScaffold({
+      levelId: 'level_1',
+      forbiddenAnswers: ['45'],
+    });
     await client.endSession();
 
     const sessions = await client.listSessionRecords();
@@ -310,7 +314,12 @@ describe('M11 LSA BH-FDR, bidirectional ICR coding bridge & Draft 2020-12 JSON S
     const parsedAll = parseCSV(worksheetAll);
     expect(parsedAll[0]).toEqual([...CODING_WORKSHEET_HEADERS]);
     // Excludes session_start/session_end (only scaffold + gameplay by default)
-    expect(parsedAll.length).toBe(4);
+    expect(parsedAll.length).toBe(5);
+    // Scaffold event without learnerInput must NOT populate learner_input with internal payload keys like guardrailAction
+    const learnerInputIdx = CODING_WORKSHEET_HEADERS.indexOf('learner_input');
+    const eventIdColIdx = CODING_WORKSHEET_HEADERS.indexOf('event_id');
+    const noInputRow = parsedAll.find((r) => r[eventIdColIdx] === noInputScaffold.event.eventId)!;
+    expect(noInputRow[learnerInputIdx]).toBe('');
     // Zero raw PII and zero unescaped formula injection
     expect(worksheetAll).not.toContain('alice@example.com');
     expect(worksheetAll).not.toContain('bob@school.edu');
@@ -320,10 +329,11 @@ describe('M11 LSA BH-FDR, bidirectional ICR coding bridge & Draft 2020-12 JSON S
     // onlyWithText: true filters out purely numeric gameplay events (evSlider)
     const worksheetTextOnly = exportCodingWorksheetCSV(sessions, { onlyWithText: true });
     const parsedTextOnly = parseCSV(worksheetTextOnly);
-    expect(parsedTextOnly.length).toBe(3);
+    expect(parsedTextOnly.length).toBe(4);
     expect(worksheetTextOnly).not.toContain(evSlider.eventId);
     expect(worksheetTextOnly).toContain(evFormulaNote.eventId);
     expect(worksheetTextOnly).toContain(scaffoldRes.event.eventId);
+    expect(worksheetTextOnly).toContain(noInputScaffold.event.eventId);
 
     // Simulate blind dual coders + adjudication filled into `adjudicated_codes`
     const adjudIdx = CODING_WORKSHEET_HEADERS.indexOf('adjudicated_codes');
@@ -372,7 +382,7 @@ describe('M11 LSA BH-FDR, bidirectional ICR coding bridge & Draft 2020-12 JSON S
     expect(sessions[0]!.events.find((e) => e.eventId === evSlider.eventId)?.behaviorCodes).toEqual(
       originalSliderCodes,
     );
-    expect(merged.matchedEvents).toBe(3);
+    expect(merged.matchedEvents).toBe(4);
     expect(merged.updatedEvents).toBe(3);
     expect(merged.unmatchedRows).toBe(1);
     expect(merged.addedCodes).toEqual([
