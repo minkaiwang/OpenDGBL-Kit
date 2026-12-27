@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.2.0 Accepted → Starting v0.3.0 Flagship Architecture & Workbench Upgrade (M7 Ready)`
-- **Current Main Branch / Baseline**: `main` (`e8df8a1` v0.2.0 accepted)
+- **Current Phase**: `v0.3.0 Milestone M7 Delivered → M7 Acceptance & M8 Frontend/Inspector/Bridge Parity Ready`
+- **Current Main Branch / Baseline**: `main` (M7 pending Master Control acceptance; built atop `7d96956`)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -23,23 +23,21 @@
 | **M4** | Public Open-Source Release & Paper Submission | `LICENSE`, `CITATION.cff`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `.github/workflows/**`, `site/**`, `scripts/build-site.mjs`, `docs/PAPER_BLUEPRINT.md`, `README.md` | **Done** | OSS governance & citation metadata; CI + same-origin GitHub Pages bundle verified; npm publish metadata on core packages; academic submission blueprint ready (no remote push/publish executed). |
 | **M5** | v0.2.0 Core Hardening (Privacy, Multi-Turn & Anti-Bypass Guardrails, Roster, Interop) | `packages/core/**`, `packages/scaffold/**`, `packages/exporters/**` | **Done** | Release-time unlinkable re-pseudonymization; offline balanced roster codes; multi-turn scaffold history + reload state recovery + rate/cooldown budget; bilingual anti-bypass spoiler guardrail (Markdown/LaTeX/NFKC/number-words); enriched SPSS metrics + CSV formula defense + OGD `.tsv` + refined xAPI-SG verbs; zero runtime deps preserved. |
 | **M6** | v0.2.0 System Evaluation Benchmark, Browser IIFE Bundle & Classroom Batch Merge | `benchmarks/**`, `scripts/build-browser-bundle.mjs`, `apps/inspector/**`, `ai/**`, `datasets/**`, `analysis/**`, `.github/workflows/ci.yml` | **Done** | 120-case bilingual adversarial guardrail Precision/Recall/F1 benchmark + latency overhead benchmark; single-file `<script>` browser global bundle (`22.32 kB` gzip); Inspector multi-file deduplicated batch import + offline roster code generator + OGD `.tsv` & unlinkable export toggle; regenerated benchmark dataset & green CI. |
-| **M7** | v0.3.0 Hybrid Two-Tier Guardrails, RCT Integrity Auditor, LSA Lag-k/Collapse, TS ENA Matrix & IDB Runtime Failover | `packages/{core,scaffold,exporters}/**`, `benchmarks/**` | **Ready (Next)** | Ordinal-context FP fix (`第6步`/`Step 6`); async `Guardrail` + `createSemanticJudgeGuardrail` Tier-2 hybrid architecture; `auditDatasetIntegrity(sessions)` (seq/time monotonicity, differential attrition, $\chi^2$ arm balance, contamination, uncoded rate, PII check); LSA `lag` + `collapseConsecutiveDuplicates`; TS `computeENAAdjacencyMatrix` matching Python/rENA $W=4$; IDB mid-session `QuotaExceededError` graceful failover; updated 120-case Tier-1 vs Hybrid benchmark report. |
-| **M8** | v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke | `examples/microgame-demo/**`, `apps/inspector/**`, `bridges/godot-html5/**`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `docs/PAPER_BLUEPRINT.md` | Pending | Fix dead `parameter_adjust` (`MANIPULATE`) logging + add multi-turn chat history, budget/cooldown HUD, offline roster entry code & same-origin Inspector link in `microgame-demo`; add ENA Network Contrast (pure SVG) + RCT Data Quality & Attrition tabs in `apps/inspector`; sync `bridges/godot-html5` to v0.3.0; real Chrome same-origin `dist-site` E2E verification. |
+| **M7** | v0.3.0 Hybrid Two-Tier Guardrails, RCT Integrity Auditor, LSA Lag-k/Collapse, TS ENA Matrix & IDB Runtime Failover | `packages/{core,scaffold,exporters}/**`, `benchmarks/**` | **Done** | Ordinal-context FP fix (`第6步`/`Step 6`); async `Guardrail` + `createSemanticJudgeGuardrail` Tier-2 hybrid architecture; `auditDatasetIntegrity(sessions)` (seq/time monotonicity, differential attrition, $\chi^2$ arm balance, contamination, uncoded rate, PII check); LSA `lag` + `collapseConsecutiveDuplicates`; TS `computeENAAdjacencyMatrix` matching Python/rENA $W=4$; IDB mid-session `QuotaExceededError` graceful failover; updated 120-case Tier-1 vs Hybrid benchmark report. |
+| **M8** | v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke | `examples/microgame-demo/**`, `apps/inspector/**`, `bridges/godot-html5/**`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `docs/PAPER_BLUEPRINT.md` | **Ready (Next)** | Fix dead `parameter_adjust` (`MANIPULATE`) logging + add multi-turn chat history, budget/cooldown HUD, offline roster entry code & same-origin Inspector link in `microgame-demo`; add ENA Network Contrast (pure SVG) + RCT Data Quality & Attrition tabs in `apps/inspector`; sync `bridges/godot-html5` to v0.3.0; real Chrome same-origin `dist-site` E2E verification. |
 
 ---
 
-## Active Assignment (For Dev Window #7)
+## Active Assignment (Next: M8 After Master Control M7 Acceptance)
 
-- **Assigned Milestone**: `M7 — v0.3.0 Hybrid Two-Tier Guardrails, RCT Integrity Auditor, Advanced LSA/ENA & IDB Runtime Failover`
+- **Assigned Milestone**: `M8 — v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke`
 - **Allowed Write Scope**:
-  - `packages/core/**`
-  - `packages/scaffold/**`
-  - `packages/exporters/**`
-  - `benchmarks/**` (re-run and update `benchmarks/outputs/{system_eval_report.md,system_eval_metrics.json}` adding Tier-1 vs Tier-1+Tier-2 Hybrid evaluation comparison)
-  - Update `Handoff Log` & status table in `PROJECT_STATE.md` upon completion
-- **Explicitly Out of Scope (DO NOT BUILD IN M7)**:
-  - Keep **zero external runtime dependencies**, zero `any`, zero `node:` imports across all 3 core packages
-  - Do NOT modify `apps/inspector/**`, `examples/**`, `bridges/**`, `datasets/sample-v0.1/**`, or `analysis/**` in M7 (those belong to M8; preserve 100% backward compatibility so all existing tests keep passing!)
+  - `examples/microgame-demo/**`
+  - `apps/inspector/**`
+  - `bridges/godot-html5/**`
+  - `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `docs/PAPER_BLUEPRINT.md`, `PROJECT_STATE.md`
+- **Explicitly Out of Scope**:
+  - Do NOT modify `packages/{core,scaffold,exporters}/**` unless an actual blocking runtime defect is uncovered during browser E2E (with regression test).
 
 ---
 
@@ -207,3 +205,16 @@
   4. **IDB Mid-Session Failover**: `IndexedDBStorageAdapter` handles `openDb()` fallback but throws uncaught on mid-session `QuotaExceededError`/`AbortError` during `appendEvent`/`saveSession`.
   5. **Frontend & Bridge Parity Bugs**: `examples/microgame-demo` declares `parameter_adjust: ['MANIPULATE']` in `CODING_MAP` but never calls `logGameplay('parameter_adjust', ...)` (dead code!), and has not yet surfaced M5 multi-turn history, budget/cooldown HUD, offline roster entry codes, or same-origin Inspector link; `bridges/godot-html5/opendgbl-host.js` lacks M5 options; `apps/inspector` lacks ENA SVG network contrast & RCT Integrity tabs.
 - **Next**: Dispatch Dev Window #7 for **M7** (Core v0.3.0 + Hybrid Guardrail Benchmark) → then Dev Window #8 for **M8** (Microgame/Inspector/Godot parity + Chrome same-origin E2E).
+
+### [2026-12-27] M7 · Dev Window #7
+- **Baseline**: `main` @ `7d96956` (strictly scoped to `packages/{core,scaffold,exporters}/**`, `benchmarks/**`, and `PROJECT_STATE.md`; zero edits to `apps/`, `examples/`, `bridges/`, `datasets/`, `analysis/`).
+- **5 Upgrades Delivered**:
+  1. **Two-Tier Hybrid Guardrails + Ordinal Numeric FP Fix** (`packages/scaffold/src/{types,guardrails,engine,index}.ts`, `tests/m7-hybrid-guardrails.test.ts`): Added `maskOrdinalNumericReferences` exempting EN/ZH non-answer ordinals (`第6步`, `图6`, `表6`, `Step 6`, `Trial #6`, `Figure 6`) while preserving real spoiler detection; extended `Guardrail.evaluate` to `GuardrailResult | Promise<GuardrailResult>` (with backward-compatible `SyncGuardrail` / `AsyncGuardrail` subtypes); added `runGuardrailPipelineAsync` (wired into `ScaffoldEngine`, short-circuiting on Tier-1 blocks) and zero-dep Tier-2 `createSemanticJudgeGuardrail({ provider, policy: 'fail_open' | 'fail_closed', timeoutMs, systemPrompt })` enforcing strict `{ spoiler, reason }` JSON and emitting `spoiler_semantic_judge`.
+  2. **IndexedDB Runtime Failover** (`packages/core/src/storage.ts`, `tests/m7-idb-failover.test.ts`): Added shadow write mirroring + mid-session `try/catch` failover across `saveSession` / `appendEvent` / `getSession` / `getEvents` / `listSessions` / `clear` on `QuotaExceededError` / `AbortError` / transaction failures, invoking `onFallback(reason)` once and merging pre-failover IDB records with post-failover memory writes deduplicated by `eventId` / `sessionId`; also upgraded `MemoryStorageAdapter` event indexing to $O(1)$ `Map`.
+  3. **RCT Data Quality & Internal Validity Auditor** (`packages/exporters/src/integrity.ts`, `src/index.ts`, `tests/m7-integrity-lsa-ena.test.ts`): Added zero-dep `auditDatasetIntegrity(sessions, options?)` returning `overallStatus` (`pass`/`warn`/`fail`), `timelineChecks` (non-monotonic/duplicate/gap `seq`, backward timestamps), `attritionByArm` + `maxDifferentialAttrition` (WWC 15% warning), `armBalance` (pure-TS Pearson $\chi^2$ + Lanczos/incomplete-Gamma `chiSquareUpperTailPValue`), `codingCoverage`, `fidelityAndPrivacy` (`protocolDeviationCount`, `defaultStudySaltSessionCount`, `remainingPIIHitCount`), and structured `issues`.
+  4. **Multi-Lag LSA + Duplicate Collapse & TS ENA Adjacency Matrix** (`packages/exporters/src/{lsa,ena,index}.ts`, `tests/m7-integrity-lsa-ena.test.ts`): Added `lag` (`1 | 2 | 3`, `computeLagTransitionMatrix`) and `collapseConsecutiveDuplicates` to `exportLSASequence`; added `computeENAAdjacencyMatrix(sessions, options?)` implementing exact Shaffer–Ruis $W=4$ moving stanza window + L2 unit-sphere normalization, per-arm node strengths, and pairwise arm contrast edges (`0.000000` max $|\Delta w|$ across all 53 non-zero edges vs `analysis/python/outputs/summary_metrics.json` on `datasets/sample-v0.1`).
+  5. **120-Case System Evaluation Benchmark Upgrade** (`benchmarks/run-benchmarks.ts`, `benchmarks/outputs/{system_eval_report.md,system_eval_metrics.json}`): Unchanged 120-case `benchmarks/guardrail-cases.ts` evaluated under both **Tier-1 Only** (`TP=58, FP=0, TN=60, FN=2` -> **Precision 100.00%, Recall 96.67%, F1 98.31%, FPR 0.00%**, keeping 2 honest semantic-circumlocution FNs) and **Tier-1 + Tier-2 Hybrid (Simulated Judge)** (`TP=60, FP=0, TN=60, FN=0`, `62/120 = 51.67%` Tier-2 invocation rate -> `48.33%` short-circuited locally, explicitly caveating ~250–800 ms real LLM judge latency).
+- **Verified**:
+  - `pnpm -r typecheck && pnpm -r test && pnpm -r build`: passed across all 6 workspace packages (13 test files / **50/50 tests passed**, +3 files / +13 new M7 tests, zero regressions in `inspector`, `microgame-demo`, `pharmacy-adapter`; zero external runtime deps, zero `any`, zero `node:` imports).
+  - `pnpm run benchmark`: `logGameplay` p50 `0.0051 ms` / p95 `0.0134 ms`; Tier-1 guardrail p50 `0.0347 ms` / p95 `0.0796 ms`; Hybrid simulated guardrail p50 `0.0435 ms` / p95 `0.1050 ms`; 1,120-event `computeENAAdjacencyMatrix` `2.578 ms`, `auditDatasetIntegrity` `6.244 ms`, full bundle `38.313 ms`.
+- **Next**: Master Control acceptance of M7 → dispatch Dev Window #8 for **M8** (`microgame-demo`, `apps/inspector` ENA SVG + RCT Audit views, `bridges/godot-html5`, same-origin Chrome E2E).

@@ -12,7 +12,7 @@ import {
   createLengthAndToneGuardrail,
   createPIIGuardrail,
   createSpoilerGuardrail,
-  runGuardrailPipeline,
+  runGuardrailPipelineAsync,
 } from './guardrails.js';
 import type {
   ArmRoutingMode,
@@ -649,14 +649,14 @@ export class ScaffoldEngine {
         signal: abortController.signal,
       });
 
-      const latencyMs = llmResponse.latencyMs ?? Math.max(0, this.clock() - startedMs);
-      const guardrailResult = runGuardrailPipeline(this.guardrails, {
+      const guardrailResult = await runGuardrailPipelineAsync(this.guardrails, {
         scaffoldContext: ctx,
         learnerInput: sanitizedLearnerInput,
         responseText: llmResponse.text,
         fallbackText: fallbackHint.text,
         piiRules: this.client.getConfig().piiRules,
       });
+      const latencyMs = llmResponse.latencyMs ?? Math.max(0, this.clock() - startedMs);
 
       if (guardrailResult.action === 'block_fallback') {
         return this.logFallbackResult({

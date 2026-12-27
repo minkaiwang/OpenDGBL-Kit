@@ -8,9 +8,13 @@ export interface LSAExportOptions {
   fallbackToEventType?: boolean;
   /** Optional category allow-list (defaults to all categories). */
   includeCategories?: readonly EventCategory[];
-  /** Reset lag-1 transitions at level boundaries instead of spanning levels (defaults to `false`). */
+  /** Reset lag transitions at level boundaries instead of spanning levels (defaults to `false`). */
   groupByLevel?: boolean;
-  /** Whether consecutive identical codes (`A -> A`) count as transitions (defaults to `true`). */
+  /** Lag order `k` (`1`, `2`, `3`, ...; defaults to `1`) computing `i -> i + lag` transitions. */
+  lag?: number;
+  /** Collapse consecutive identical codes (`A, A, A -> A`) within each continuous stream before LSA & GSEQ export (defaults to `false`). */
+  collapseConsecutiveDuplicates?: boolean;
+  /** Whether identical given/target codes (`A -> A`) count as transitions (defaults to `true`). */
   allowSelfTransitions?: boolean;
   /** Two-tailed z-score significance cutoff (defaults to `1.96`, p < .05). */
   significanceZ?: number;
@@ -26,6 +30,7 @@ export interface LSATransitionCell {
 }
 
 export interface LSATransitionMatrix {
+  lag: number;
   codes: string[];
   totalTransitions: number;
   counts: Record<string, Record<string, number>>;
@@ -78,14 +83,19 @@ function resolveEventCodes(
 }
 
 /**
- * Computes a Lag-1 transition count matrix, expected frequencies, and
- * Bakeman-Quera / Haberman adjusted residuals (z-scores).
+ * Computes a Lag-k (`lag >= 1`, e.g. 1, 2, or 3) transition count matrix, expected
+ * frequencies (with IPF quasi-independence structural diagonal zeros when
+ * `allowSelfTransitions === false`), and Bakeman-Quera / Haberman adjusted residuals (z-scores).
  */
-export function computeLag1TransitionMatrix(
+export function computeLagTransitionMatrix(
   sequences: readonly (readonly string[])[],
   codes: readonly string[],
-  options?: { allowSelfTransitions?: boolean; significanceZ?: number },
+  options?: { lag?: number; allowSelfTransitions?: boolean; significanceZ?: number },
 ): LSATransitionMatrix {
+  const lag = options?.lag ?? 1;
+  if (!Number.isInteger(lag) || lag < 1) {
+    throw new RangeError(`LSA lag must be a positive integer (>= 1); received ${lag}.`);
+  }
   const allowSelf = options?.allowSelfTransitions ?? true;
   const sigThreshold = options?.significanceZ ?? 1.96;
   const sortedCodes = [...codes].sort();
@@ -111,9 +121,9 @@ export function computeLag1TransitionMatrix(
 
   let totalTransitions = 0;
   for (const seq of sequences) {
-    for (let i = 0; i < seq.length - 1; i += 1) {
+    for (let i = 0; i < seq.length - lag; i += 1) {
       const given = seq[i]!;
-      const target = seq[i + 1]!;
+      const target = seq[i + lag]!;
       if (!allowSelf && given === target) {
         continue;
       }
@@ -233,6 +243,7 @@ export function computeLag1TransitionMatrix(
   significantTransitions.sort((a, b) => Math.abs(b.zScore) - Math.abs(a.zScore));
 
   return {
+    lag,
     codes: sortedCodes,
     totalTransitions,
     counts,
@@ -243,15 +254,33 @@ export function computeLag1TransitionMatrix(
 }
 
 /**
+ * Computes a Lag-1 transition count matrix, expected frequencies, and
+ * Bakeman-Quera / Haberman adjusted residuals (z-scores).
+ */
+export function computeLag1TransitionMatrix(
+  sequences: readonly (readonly string[])[],
+  codes: readonly string[],
+  options?: { allowSelfTransitions?: boolean; significanceZ?: number },
+): LSATransitionMatrix {
+  return computeLagTransitionMatrix(sequences, codes, { ...options, lag: 1 });
+}
+
+/**
  * Exports Lag Sequential Analysis (LSA) sequence CSV, GSEQ-compatible `.sds` file,
- * and built-in lag-1 Bakeman-Quera adjusted residual (z-score) transition matrices.
+ * and built-in lag-k (default lag-1) Bakeman-Quera adjusted residual (z-score)
+ * transition matrices with optional consecutive duplicate collapsing.
  */
 export function exportLSASequence(
   sessions: readonly SessionRecord[],
   options?: LSAExportOptions,
 ): LSAExportResult {
+  const lag = options?.lag ?? 1;
+  if (!Number.isInteger(lag) || lag < 1) {
+    throw new RangeError(`LSA lag must be a positive integer (>= 1); received ${lag}.`);
+  }
   const categorySet = options?.includeCategories ? new Set(options.includeCategories) : null;
   const groupByLevel = options?.groupByLevel ?? false;
+  const collapseDuplicates = options?.collapseConsecutiveDuplicates ?? false;
 
   const sortedSessions = [...sessions].sort((a, b) => {
     const subjCmp = a.session.subjectId.localeCompare(b.session.subjectId);
@@ -281,6 +310,7 @@ export function exportLSASequence(
     const sessionSubstreams: string[][] = [];
     let currentStream: string[] = [];
     let lastLevel: string | undefined;
+    let lastEmittedCode: string | null = null;
     let seqIndex = 0;
 
     allArms.add(String(record.session.arm));
@@ -298,10 +328,15 @@ export function exportLSASequence(
       if (groupByLevel && lastLevel !== undefined && levelId !== lastLevel && currentStream.length > 0) {
         sessionSubstreams.push(currentStream);
         currentStream = [];
+        lastEmittedCode = null;
       }
       lastLevel = levelId;
 
       for (const code of codes) {
+        if (collapseDuplicates && code === lastEmittedCode) {
+          continue;
+        }
+        lastEmittedCode = code;
         seqIndex += 1;
         allCodes.add(code);
         sessionCodes.push(code);
@@ -341,7 +376,8 @@ export function exportLSASequence(
   const sortedCodes = Array.from(allCodes).sort();
   const sortedArms = Array.from(allArms).sort();
 
-  const transitionMatrix = computeLag1TransitionMatrix(allTransitionStreams, sortedCodes, {
+  const transitionMatrix = computeLagTransitionMatrix(allTransitionStreams, sortedCodes, {
+    lag,
     allowSelfTransitions: options?.allowSelfTransitions,
     significanceZ: options?.significanceZ,
   });
@@ -349,7 +385,8 @@ export function exportLSASequence(
   const byArmTransitionMatrices: Record<string, LSATransitionMatrix> = {};
   for (const arm of sortedArms) {
     const armStreams = streamsByArm.get(arm) ?? [];
-    byArmTransitionMatrices[arm] = computeLag1TransitionMatrix(armStreams, sortedCodes, {
+    byArmTransitionMatrices[arm] = computeLagTransitionMatrix(armStreams, sortedCodes, {
+      lag,
       allowSelfTransitions: options?.allowSelfTransitions,
       significanceZ: options?.significanceZ,
     });

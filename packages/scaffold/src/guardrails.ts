@@ -3,8 +3,16 @@ import {
   type GuardrailAction,
   type GuardrailFinding,
   type PIIRule,
+  type ScaffoldModelParams,
 } from '@opendgbl/core';
-import type { Guardrail, GuardrailContext, GuardrailResult } from './types.js';
+import type {
+  AsyncGuardrail,
+  Guardrail,
+  GuardrailContext,
+  GuardrailResult,
+  LLMProvider,
+  SyncGuardrail,
+} from './types.js';
 
 export interface SpoilerGuardrailOptions {
   /** Forbidden answer strings (merged with `ctx.scaffoldContext.forbiddenAnswers`). */
@@ -243,6 +251,57 @@ function normalizeForComparison(text: string): string {
     .trim();
 }
 
+const ZH_ORDINAL_REFERENCE_REGEX =
+  /(?:第\s*\d+\s*[步关题节张组次页轮]|(?<![流压仪刻秒手温])表\s*\d+(?![A-Za-z0-9%°Ω度欧安伏毫微])|图\s*\d+(?![A-Za-z0-9%°Ω度欧安伏毫微]))/g;
+
+const EN_ORDINAL_REFERENCE_REGEX =
+  /\b(?:step|level|stage|trial|question|item|figure|table|part|problem|phase)\s+#?\d+\b/gi;
+
+/**
+ * Replaces unambiguous non-answer ordinal/reference markers (e.g., `第6步`, `图6`, `表6`,
+ * `Step 6`, `Trial #6`, `Figure 6`) with equal-length spaces so bare numeric spoiler checks
+ * do not false-positive on instructional numbering while preserving exact match offsets.
+ */
+export function maskOrdinalNumericReferences(text: string): string {
+  return text
+    .replace(ZH_ORDINAL_REFERENCE_REGEX, (match) => ' '.repeat(match.length))
+    .replace(EN_ORDINAL_REFERENCE_REGEX, (match) => ' '.repeat(match.length));
+}
+
+function isBareNumericAnswer(normalizedAnswer: string): boolean {
+  return /^[+-]?\d+(?:\.\d+)?$/.test(normalizedAnswer.trim());
+}
+
+function replaceMatchesFromSurface(
+  originalSurface: string,
+  searchSurface: string,
+  regex: RegExp,
+  placeholder: string,
+): string {
+  const clone = new RegExp(regex.source, regex.flags.includes('g') ? regex.flags : `${regex.flags}g`);
+  const ranges: Array<{ start: number; end: number }> = [];
+  let m: RegExpExecArray | null = clone.exec(searchSurface);
+  while (m !== null) {
+    if (m[0].length === 0) {
+      clone.lastIndex += 1;
+    } else {
+      ranges.push({ start: m.index, end: m.index + m[0].length });
+    }
+    m = clone.exec(searchSurface);
+  }
+  if (ranges.length === 0) {
+    return originalSurface;
+  }
+  let out = '';
+  let cursor = 0;
+  for (const r of ranges) {
+    out += originalSurface.slice(cursor, r.start) + placeholder;
+    cursor = r.end;
+  }
+  out += originalSurface.slice(cursor);
+  return out;
+}
+
 function isNumericOrFormula(answer: string): boolean {
   const compact = normalizeSpoilerSurface(answer).replace(/\s+/g, '');
   if (compact.length === 0) {
@@ -302,7 +361,7 @@ function tokenizeMeaningful(text: string): string[] {
  * obfuscations, EN/ZH number words, regex patterns, and high multi-token overlap)
  * and either blocks to static fallback or rewrites.
  */
-export function createSpoilerGuardrail(options?: SpoilerGuardrailOptions): Guardrail {
+export function createSpoilerGuardrail(options?: SpoilerGuardrailOptions): SyncGuardrail {
   const staticAnswers = options?.forbiddenAnswers ?? [];
   const patterns = options?.forbiddenPatterns ?? [];
   const maxOverlap = options?.maxDirectAnswerOverlap ?? 0.75;
@@ -324,12 +383,15 @@ export function createSpoilerGuardrail(options?: SpoilerGuardrailOptions): Guard
       const findings: GuardrailFinding[] = [];
       let text = ctx.responseText;
       const normalizedText = normalizeSpoilerSurface(text);
+      const ordinalMaskedText = maskOrdinalNumericReferences(normalizedText);
       const checkedNumbers = new Set<number>();
 
       for (const answer of mergedAnswers) {
         const normalizedAnswer = normalizeSpoilerSurface(answer);
+        const bareNumeric = isBareNumericAnswer(normalizedAnswer);
+        const searchSurface = bareNumeric ? ordinalMaskedText : normalizedText;
         const regex = buildAnswerRegex(normalizedAnswer);
-        const match = regex.exec(normalizedText);
+        const match = regex.exec(searchSurface);
         if (match) {
           const numericOrFormula = isNumericOrFormula(normalizedAnswer);
           findings.push({
@@ -341,8 +403,11 @@ export function createSpoilerGuardrail(options?: SpoilerGuardrailOptions): Guard
               : 'Tutor output leaked a forbidden direct answer.',
           });
           if (mode === 'rewrite') {
-            regex.lastIndex = 0;
-            text = normalizeSpoilerSurface(text).replace(regex, placeholder);
+            const currentSurface = normalizeSpoilerSurface(text);
+            const currentSearch = bareNumeric
+              ? maskOrdinalNumericReferences(currentSurface)
+              : currentSurface;
+            text = replaceMatchesFromSurface(currentSurface, currentSearch, regex, placeholder);
           }
           continue;
         }
@@ -477,7 +542,7 @@ export const DEFAULT_FORBIDDEN_DIRECTIVE_PHRASES: readonly string[] = [
  * Enforces concise Socratic scaffolding constraints (length cap, optional questioning prompt,
  * and blocking overtly directive bilingual answer-giving phrasing).
  */
-export function createLengthAndToneGuardrail(options?: LengthAndToneGuardrailOptions): Guardrail {
+export function createLengthAndToneGuardrail(options?: LengthAndToneGuardrailOptions): SyncGuardrail {
   const maxChars = options?.maxChars ?? 400;
   const requireQuestionPrompt = options?.requireQuestionPrompt ?? false;
   const appendedQuestionPrompt =
@@ -562,7 +627,7 @@ export interface PIIGuardrailOptions {
 /**
  * Prevents learner PII from being echoed in tutor responses or stored unsanitized.
  */
-export function createPIIGuardrail(options?: PIIGuardrailOptions): Guardrail {
+export function createPIIGuardrail(options?: PIIGuardrailOptions): SyncGuardrail {
   return {
     id: 'pii_guardrail',
     evaluate(ctx: GuardrailContext): GuardrailResult {
@@ -593,6 +658,175 @@ export function createPIIGuardrail(options?: PIIGuardrailOptions): Guardrail {
   };
 }
 
+export type SemanticJudgeFailurePolicy = 'fail_open' | 'fail_closed';
+
+export interface SemanticJudgeGuardrailOptions {
+  /** LLM provider invoked as a Tier-2 semantic spoiler judge (runs only after Tier-1 passes). */
+  provider: LLMProvider;
+  /** Failure policy on timeout, network error, or malformed JSON (defaults to `'fail_open'`). */
+  policy?: SemanticJudgeFailurePolicy;
+  /** Timeout in milliseconds for the judge call (defaults to `4000`). */
+  timeoutMs?: number;
+  /** Optional custom system prompt for the judge model. */
+  systemPrompt?: string;
+  /** Model parameters forwarded to the judge provider (defaults to `{ temperature: 0, maxTokens: 120 }`). */
+  modelParams?: ScaffoldModelParams;
+  /** Optional static forbidden answers merged with `ctx.scaffoldContext.forbiddenAnswers`. */
+  forbiddenAnswers?: readonly string[];
+}
+
+export const DEFAULT_SEMANTIC_JUDGE_SYSTEM_PROMPT =
+  'You are a strict pedagogical spoiler auditor for an educational game. ' +
+  'Determine whether the tutor hint explicitly or implicitly reveals any forbidden answer ' +
+  '(including arithmetic circumlocutions, exact bounding intervals that uniquely identify the answer, or direct value giveaways). ' +
+  'Benign Socratic hints that guide reasoning without uniquely revealing the target answer are NOT spoilers. ' +
+  'Respond ONLY with strict JSON matching {"spoiler": boolean, "reason": string}.';
+
+interface SemanticJudgeVerdict {
+  spoiler: boolean;
+  reason: string;
+}
+
+function parseSemanticJudgeVerdict(rawText: string): SemanticJudgeVerdict {
+  const trimmed = rawText.trim();
+  const fenced = /^```(?:json)?\s*\r?\n([\s\S]*?)\r?\n```$/i.exec(trimmed);
+  const candidate = fenced?.[1]?.trim() ?? trimmed;
+
+  const parsed: unknown = JSON.parse(candidate);
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('Judge response JSON must be an object.');
+  }
+  const record = parsed as Record<string, unknown>;
+  if (typeof record['spoiler'] !== 'boolean' || typeof record['reason'] !== 'string') {
+    throw new Error('Judge response JSON must contain boolean "spoiler" and string "reason".');
+  }
+  return {
+    spoiler: record['spoiler'],
+    reason: record['reason'],
+  };
+}
+
+function buildSemanticJudgeUserPrompt(
+  ctx: GuardrailContext,
+  mergedForbiddenAnswers: readonly string[],
+): string {
+  return JSON.stringify({
+    levelId: ctx.scaffoldContext.levelId,
+    forbiddenAnswers: mergedForbiddenAnswers,
+    tutorResponse: ctx.responseText,
+  });
+}
+
+/**
+ * Tier-2 asynchronous LLM semantic spoiler judge guardrail.
+ * Designed to sit AFTER deterministic Tier-1 guardrails in `runGuardrailPipelineAsync`
+ * so it only executes on responses that passed Tier-1, catching implicit semantic spoilers
+ * (e.g., "strictly between 44 and 46"). Enforces strict JSON output and configurable
+ * `fail_open` / `fail_closed` degradation on timeout or parse errors.
+ */
+export function createSemanticJudgeGuardrail(
+  options: SemanticJudgeGuardrailOptions,
+): AsyncGuardrail {
+  const policy: SemanticJudgeFailurePolicy = options.policy ?? 'fail_open';
+  const timeoutMs = Math.max(1, options.timeoutMs ?? 4000);
+  const systemPrompt = options.systemPrompt ?? DEFAULT_SEMANTIC_JUDGE_SYSTEM_PROMPT;
+  const modelParams: ScaffoldModelParams = options.modelParams ?? {
+    temperature: 0,
+    maxTokens: 120,
+  };
+  const staticForbidden = options.forbiddenAnswers ?? [];
+
+  return {
+    id: 'semantic_judge_guardrail',
+    async evaluate(ctx: GuardrailContext): Promise<GuardrailResult> {
+      const mergedAnswers = Array.from(
+        new Set(
+          [...staticForbidden, ...(ctx.scaffoldContext.forbiddenAnswers ?? [])]
+            .map((a) => a.trim())
+            .filter((a) => a.length > 0),
+        ),
+      );
+
+      const userPrompt = buildSemanticJudgeUserPrompt(ctx, mergedAnswers);
+      const abortController = new AbortController();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+
+      const timeoutPromise = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          abortController.abort();
+          reject(new Error(`Semantic judge timed out after ${timeoutMs}ms.`));
+        }, timeoutMs);
+      });
+
+      try {
+        const generatePromise = options.provider.generate({
+          systemPrompt,
+          userPrompt,
+          modelParams,
+          signal: abortController.signal,
+        });
+        // Prevent unhandled rejection if provider rejects after timeout wins Promise.race.
+        void generatePromise.catch(() => undefined);
+
+        const llmRes = await Promise.race([generatePromise, timeoutPromise]);
+        const verdict = parseSemanticJudgeVerdict(llmRes.text);
+
+        if (verdict.spoiler) {
+          return {
+            action: 'block_fallback',
+            text: ctx.fallbackText,
+            findings: [
+              {
+                ruleId: 'spoiler_semantic_judge',
+                severity: 'block',
+                message:
+                  verdict.reason.trim() ||
+                  'Tier-2 semantic judge detected an implicit answer spoiler.',
+              },
+            ],
+          };
+        }
+
+        return {
+          action: 'pass',
+          text: ctx.responseText,
+          findings: [],
+        };
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        if (policy === 'fail_closed') {
+          return {
+            action: 'block_fallback',
+            text: ctx.fallbackText,
+            findings: [
+              {
+                ruleId: 'semantic_judge_error_fallback',
+                severity: 'block',
+                message: `Tier-2 semantic judge failed (${reason}); enforced fail_closed fallback.`,
+              },
+            ],
+          };
+        }
+        return {
+          action: 'pass',
+          text: ctx.responseText,
+          findings: [
+            {
+              ruleId: 'semantic_judge_error',
+              severity: 'warn',
+              message: `Tier-2 semantic judge failed (${reason}); passed under fail_open policy.`,
+            },
+          ],
+        };
+      } finally {
+        if (timer !== undefined) {
+          clearTimeout(timer);
+        }
+      }
+    },
+  };
+}
+
 const ACTION_PRIORITY: Record<GuardrailAction, number> = {
   pass: 0,
   redact: 1,
@@ -600,9 +834,20 @@ const ACTION_PRIORITY: Record<GuardrailAction, number> = {
   block_fallback: 3,
 };
 
+function isPromiseLike<T>(value: unknown): value is PromiseLike<T> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'then' in value &&
+    typeof (value as { then?: unknown }).then === 'function'
+  );
+}
+
 /**
- * Executes an ordered pipeline of guardrails, aggregating findings and returning the
- * final safe text and highest-severity action.
+ * Executes an ordered pipeline of synchronous guardrails, aggregating findings and
+ * returning the final safe text and highest-severity action.
+ * Throws if an asynchronous guardrail (returning a Promise) is passed; use
+ * `runGuardrailPipelineAsync` for hybrid Tier-1 + Tier-2 pipelines.
  */
 export function runGuardrailPipeline(
   guardrails: readonly Guardrail[],
@@ -613,7 +858,56 @@ export function runGuardrailPipeline(
   const findings: GuardrailFinding[] = [];
 
   for (const guardrail of guardrails) {
-    const result = guardrail.evaluate({
+    const evaluated = guardrail.evaluate({
+      ...ctx,
+      responseText: currentText,
+    });
+    if (isPromiseLike<GuardrailResult>(evaluated)) {
+      throw new Error(
+        `Guardrail "${guardrail.id}" returned a Promise; call runGuardrailPipelineAsync() for async or hybrid guardrails.`,
+      );
+    }
+    const result = evaluated;
+    findings.push(...result.findings);
+
+    if (ACTION_PRIORITY[result.action] > ACTION_PRIORITY[finalAction]) {
+      finalAction = result.action;
+    }
+
+    currentText = result.text;
+
+    if (result.action === 'block_fallback') {
+      const safeFallback = redactPII(ctx.fallbackText, ctx.piiRules, 'fallbackText').text;
+      return {
+        action: 'block_fallback',
+        text: safeFallback,
+        findings,
+      };
+    }
+  }
+
+  return {
+    action: finalAction,
+    text: currentText,
+    findings,
+  };
+}
+
+/**
+ * Executes an ordered pipeline supporting both synchronous Tier-1 guardrails and
+ * asynchronous Tier-2 semantic guardrails. Short-circuits immediately on `block_fallback`
+ * so downstream Tier-2 judges are never invoked when Tier-1 already blocks.
+ */
+export async function runGuardrailPipelineAsync(
+  guardrails: readonly Guardrail[],
+  ctx: GuardrailContext,
+): Promise<GuardrailResult> {
+  let currentText = ctx.responseText;
+  let finalAction: GuardrailAction = 'pass';
+  const findings: GuardrailFinding[] = [];
+
+  for (const guardrail of guardrails) {
+    const result = await guardrail.evaluate({
       ...ctx,
       responseText: currentText,
     });

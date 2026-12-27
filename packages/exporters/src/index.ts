@@ -10,6 +10,7 @@ export { exportSPSSWideCSV, type SPSSExportOptions } from './spss.js';
 
 export {
   computeLag1TransitionMatrix,
+  computeLagTransitionMatrix,
   exportLSASequence,
   type LSAExportOptions,
   type LSAExportResult,
@@ -17,7 +18,33 @@ export {
   type LSATransitionMatrix,
 } from './lsa.js';
 
-export { exportENAStanzaCSV, type ENAExportOptions } from './ena.js';
+export {
+  computeENAAdjacencyMatrix,
+  exportENAStanzaCSV,
+  type ENAAdjacencyOptions,
+  type ENAAdjacencyResult,
+  type ENAArmContrast,
+  type ENAArmNetwork,
+  type ENAContrastEdge,
+  type ENAEdgeWeight,
+  type ENAExportOptions,
+  type ENAUnitVector,
+} from './ena.js';
+
+export {
+  auditDatasetIntegrity,
+  chiSquareUpperTailPValue,
+  type ArmAttritionMetrics,
+  type ArmBalanceReport,
+  type CodingCoverageReport,
+  type DatasetIntegrityIssue,
+  type DatasetIntegrityOptions,
+  type DatasetIntegrityReport,
+  type FidelityAndPrivacyChecks,
+  type IntegrityIssueSeverity,
+  type IntegrityStatus,
+  type TimelineIntegrityChecks,
+} from './integrity.js';
 
 export {
   exportOpenGameDataJSONL,

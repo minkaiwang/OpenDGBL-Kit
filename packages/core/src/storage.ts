@@ -23,20 +23,22 @@ export interface SerializedStorageSnapshot {
  */
 export class MemoryStorageAdapter implements StorageAdapter {
   private readonly sessions = new Map<string, SessionContext>();
-  private readonly eventsBySession = new Map<string, TimelineEvent[]>();
+  private readonly eventsBySession = new Map<string, Map<string, TimelineEvent>>();
 
   async saveSession(session: SessionContext): Promise<void> {
     this.sessions.set(session.sessionId, deepClone(session));
     if (!this.eventsBySession.has(session.sessionId)) {
-      this.eventsBySession.set(session.sessionId, []);
+      this.eventsBySession.set(session.sessionId, new Map());
     }
   }
 
   async appendEvent(event: TimelineEvent): Promise<void> {
-    const existing = this.eventsBySession.get(event.sessionId) ?? [];
-    existing.push(deepClone(event));
-    existing.sort((a, b) => a.seq - b.seq);
-    this.eventsBySession.set(event.sessionId, existing);
+    let existing = this.eventsBySession.get(event.sessionId);
+    if (!existing) {
+      existing = new Map();
+      this.eventsBySession.set(event.sessionId, existing);
+    }
+    existing.set(event.eventId, deepClone(event));
   }
 
   async getSession(sessionId: string): Promise<SessionContext | null> {
@@ -45,8 +47,13 @@ export class MemoryStorageAdapter implements StorageAdapter {
   }
 
   async getEvents(sessionId: string): Promise<TimelineEvent[]> {
-    const found = this.eventsBySession.get(sessionId) ?? [];
-    return deepClone(found).sort((a, b) => a.seq - b.seq);
+    const found = this.eventsBySession.get(sessionId);
+    if (!found) {
+      return [];
+    }
+    return Array.from(found.values())
+      .map((ev) => deepClone(ev))
+      .sort((a, b) => a.seq - b.seq);
   }
 
   async getSessionRecord(sessionId: string): Promise<SessionRecord | null> {
@@ -83,8 +90,9 @@ export class MemoryStorageAdapter implements StorageAdapter {
   exportSnapshot(): SerializedStorageSnapshot {
     const sessions = Array.from(this.sessions.values()).map((s) => deepClone(s));
     const events: TimelineEvent[] = [];
-    for (const list of this.eventsBySession.values()) {
-      for (const ev of list) {
+    for (const eventMap of this.eventsBySession.values()) {
+      const sorted = Array.from(eventMap.values()).sort((a, b) => a.seq - b.seq);
+      for (const ev of sorted) {
         events.push(deepClone(ev));
       }
     }
@@ -97,15 +105,15 @@ export class MemoryStorageAdapter implements StorageAdapter {
     this.eventsBySession.clear();
     for (const session of snapshot.sessions) {
       this.sessions.set(session.sessionId, deepClone(session));
-      this.eventsBySession.set(session.sessionId, []);
+      this.eventsBySession.set(session.sessionId, new Map());
     }
     for (const event of snapshot.events) {
-      const list = this.eventsBySession.get(event.sessionId) ?? [];
-      list.push(deepClone(event));
-      this.eventsBySession.set(event.sessionId, list);
-    }
-    for (const list of this.eventsBySession.values()) {
-      list.sort((a, b) => a.seq - b.seq);
+      let eventMap = this.eventsBySession.get(event.sessionId);
+      if (!eventMap) {
+        eventMap = new Map();
+        this.eventsBySession.set(event.sessionId, eventMap);
+      }
+      eventMap.set(event.eventId, deepClone(event));
     }
   }
 }
@@ -134,6 +142,7 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
   private readonly fallback: MemoryStorageAdapter;
   private readonly onFallback?: (reason: string) => void;
   private dbPromise: Promise<IDBDatabase | null> | null = null;
+  private openedDb: IDBDatabase | null = null;
   private usingFallback = false;
 
   constructor(options?: IndexedDBStorageOptions) {
@@ -156,6 +165,18 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
   /** Returns true when operating on the in-memory fallback instead of IndexedDB. */
   isUsingFallback(): boolean {
     return this.usingFallback;
+  }
+
+  private activateRuntimeFallback(operation: string, err: unknown): void {
+    const detail = formatIdbError(err);
+    const shouldNotify = !this.usingFallback;
+    this.usingFallback = true;
+    this.dbPromise = null;
+    if (shouldNotify) {
+      this.onFallback?.(
+        `IndexedDB runtime failure during ${operation} (${detail}); seamlessly switching to memory fallback.`,
+      );
+    }
   }
 
   private async openDb(): Promise<IDBDatabase | null> {
@@ -182,19 +203,20 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
           }
         };
         request.onsuccess = () => {
+          this.openedDb = request.result;
           resolve(request.result);
         };
         request.onerror = () => {
           this.usingFallback = true;
           this.onFallback?.(
-            `Failed to open IndexedDB (${request.error?.message ?? 'unknown error'}); falling back to memory.`,
+            `Failed to open IndexedDB (${formatIdbError(request.error)}); falling back to memory.`,
           );
           resolve(null);
         };
       } catch (err) {
         this.usingFallback = true;
         this.onFallback?.(
-          `IndexedDB threw during open (${err instanceof Error ? err.message : String(err)}); falling back to memory.`,
+          `IndexedDB threw during open (${formatIdbError(err)}); falling back to memory.`,
         );
         resolve(null);
       }
@@ -208,9 +230,15 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     if (!db) {
       return this.fallback.saveSession(session);
     }
-    await runIdbTransaction(db, SESSIONS_STORE, 'readwrite', (store) =>
-      store.put(deepClone(session)),
-    );
+    try {
+      await runIdbTransaction(db, SESSIONS_STORE, 'readwrite', (store) =>
+        store.put(deepClone(session)),
+      );
+      await this.fallback.saveSession(session);
+    } catch (err) {
+      this.activateRuntimeFallback('saveSession', err);
+      await this.fallback.saveSession(session);
+    }
   }
 
   async appendEvent(event: TimelineEvent): Promise<void> {
@@ -218,37 +246,96 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
     if (!db) {
       return this.fallback.appendEvent(event);
     }
-    await runIdbTransaction(db, EVENTS_STORE, 'readwrite', (store) =>
-      store.put(deepClone(event)),
-    );
+    try {
+      await runIdbTransaction(db, EVENTS_STORE, 'readwrite', (store) =>
+        store.put(deepClone(event)),
+      );
+      await this.fallback.appendEvent(event);
+    } catch (err) {
+      this.activateRuntimeFallback('appendEvent', err);
+      await this.fallback.appendEvent(event);
+    }
   }
 
   async getSession(sessionId: string): Promise<SessionContext | null> {
-    const db = await this.openDb();
-    if (!db) {
-      return this.fallback.getSession(sessionId);
+    if (!this.usingFallback) {
+      const db = await this.openDb();
+      if (db) {
+        try {
+          const result = await runIdbTransaction<SessionContext | undefined>(
+            db,
+            SESSIONS_STORE,
+            'readonly',
+            (store) => store.get(sessionId),
+          );
+          return result ? deepClone(result) : null;
+        } catch (err) {
+          this.activateRuntimeFallback('getSession', err);
+        }
+      }
     }
-    const result = await runIdbTransaction<SessionContext | undefined>(
-      db,
-      SESSIONS_STORE,
-      'readonly',
-      (store) => store.get(sessionId),
-    );
-    return result ? deepClone(result) : null;
+
+    const fallbackSession = await this.fallback.getSession(sessionId);
+    if (fallbackSession) {
+      return fallbackSession;
+    }
+    if (this.openedDb) {
+      try {
+        const idbSession = await runIdbTransaction<SessionContext | undefined>(
+          this.openedDb,
+          SESSIONS_STORE,
+          'readonly',
+          (store) => store.get(sessionId),
+        );
+        return idbSession ? deepClone(idbSession) : null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
   }
 
   async getEvents(sessionId: string): Promise<TimelineEvent[]> {
-    const db = await this.openDb();
-    if (!db) {
-      return this.fallback.getEvents(sessionId);
+    if (!this.usingFallback) {
+      const db = await this.openDb();
+      if (db) {
+        try {
+          const result = await runIdbTransaction<TimelineEvent[]>(
+            db,
+            EVENTS_STORE,
+            'readonly',
+            (store) => store.index('sessionId').getAll(sessionId),
+          );
+          return deepClone(result ?? []).sort((a, b) => a.seq - b.seq);
+        } catch (err) {
+          this.activateRuntimeFallback('getEvents', err);
+        }
+      }
     }
-    const result = await runIdbTransaction<TimelineEvent[]>(
-      db,
-      EVENTS_STORE,
-      'readonly',
-      (store) => store.index('sessionId').getAll(sessionId),
-    );
-    return deepClone(result ?? []).sort((a, b) => a.seq - b.seq);
+
+    const merged = new Map<string, TimelineEvent>();
+    if (this.openedDb) {
+      try {
+        const idbEvents = await runIdbTransaction<TimelineEvent[]>(
+          this.openedDb,
+          EVENTS_STORE,
+          'readonly',
+          (store) => store.index('sessionId').getAll(sessionId),
+        );
+        for (const ev of idbEvents ?? []) {
+          merged.set(ev.eventId, deepClone(ev));
+        }
+      } catch {
+        // Pre-failover IDB is unreadable; serve seamlessly from in-memory shadow/fallback.
+      }
+    }
+
+    const fallbackEvents = await this.fallback.getEvents(sessionId);
+    for (const ev of fallbackEvents) {
+      merged.set(ev.eventId, deepClone(ev));
+    }
+
+    return Array.from(merged.values()).sort((a, b) => a.seq - b.seq);
   }
 
   async getSessionRecord(sessionId: string): Promise<SessionRecord | null> {
@@ -261,17 +348,46 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
   }
 
   async listSessions(studyId?: string): Promise<SessionContext[]> {
-    const db = await this.openDb();
-    if (!db) {
-      return this.fallback.listSessions(studyId);
+    if (!this.usingFallback) {
+      const db = await this.openDb();
+      if (db) {
+        try {
+          const result = await runIdbTransaction<SessionContext[]>(
+            db,
+            SESSIONS_STORE,
+            'readonly',
+            (store) => (studyId ? store.index('studyId').getAll(studyId) : store.getAll()),
+          );
+          return deepClone(result ?? []).sort((a, b) => a.startedAtIso.localeCompare(b.startedAtIso));
+        } catch (err) {
+          this.activateRuntimeFallback('listSessions', err);
+        }
+      }
     }
-    const result = await runIdbTransaction<SessionContext[]>(
-      db,
-      SESSIONS_STORE,
-      'readonly',
-      (store) => (studyId ? store.index('studyId').getAll(studyId) : store.getAll()),
-    );
-    return deepClone(result ?? []).sort((a, b) => a.startedAtIso.localeCompare(b.startedAtIso));
+
+    const merged = new Map<string, SessionContext>();
+    if (this.openedDb) {
+      try {
+        const idbSessions = await runIdbTransaction<SessionContext[]>(
+          this.openedDb,
+          SESSIONS_STORE,
+          'readonly',
+          (store) => (studyId ? store.index('studyId').getAll(studyId) : store.getAll()),
+        );
+        for (const session of idbSessions ?? []) {
+          merged.set(session.sessionId, deepClone(session));
+        }
+      } catch {
+        // Pre-failover IDB is unreadable; serve seamlessly from in-memory shadow/fallback.
+      }
+    }
+
+    const fallbackSessions = await this.fallback.listSessions(studyId);
+    for (const session of fallbackSessions) {
+      merged.set(session.sessionId, deepClone(session));
+    }
+
+    return Array.from(merged.values()).sort((a, b) => a.startedAtIso.localeCompare(b.startedAtIso));
   }
 
   async listSessionRecords(studyId?: string): Promise<SessionRecord[]> {
@@ -285,13 +401,34 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
   }
 
   async clear(): Promise<void> {
-    const db = await this.openDb();
+    await this.fallback.clear();
+    const db = this.usingFallback ? this.openedDb : await this.openDb();
     if (!db) {
-      return this.fallback.clear();
+      this.openedDb = null;
+      return;
     }
-    await runIdbTransaction(db, SESSIONS_STORE, 'readwrite', (store) => store.clear());
-    await runIdbTransaction(db, EVENTS_STORE, 'readwrite', (store) => store.clear());
+    try {
+      await runIdbTransaction(db, SESSIONS_STORE, 'readwrite', (store) => store.clear());
+      await runIdbTransaction(db, EVENTS_STORE, 'readwrite', (store) => store.clear());
+    } catch (err) {
+      this.activateRuntimeFallback('clear', err);
+      this.openedDb = null;
+    }
   }
+}
+
+function formatIdbError(err: unknown): string {
+  if (err instanceof Error) {
+    return err.name && err.name !== 'Error' && !err.message.includes(err.name)
+      ? `${err.name}: ${err.message}`
+      : err.message || err.name;
+  }
+  if (err && typeof err === 'object' && 'name' in err) {
+    const name = String((err as { name: unknown }).name);
+    const message = 'message' in err ? String((err as { message: unknown }).message) : '';
+    return message ? `${name}: ${message}` : name;
+  }
+  return err ? String(err) : 'unknown error';
 }
 
 function runIdbTransaction<T = unknown>(
@@ -315,37 +452,41 @@ function runIdbTransaction<T = unknown>(
     const finishReject = (err: unknown): void => {
       if (!settled) {
         settled = true;
-        reject(err instanceof Error ? err : new Error(String(err)));
+        reject(err instanceof Error ? err : new Error(formatIdbError(err)));
       }
     };
 
-    const tx = db.transaction(storeName, mode);
-    const store = tx.objectStore(storeName);
-    const request = operation(store);
+    try {
+      const tx = db.transaction(storeName, mode);
+      const store = tx.objectStore(storeName);
+      const request = operation(store);
 
-    request.onsuccess = () => {
-      hasResult = true;
-      capturedResult = request.result as T;
-      if (mode === 'readonly') {
-        finishResolve(capturedResult);
-      }
-    };
+      request.onsuccess = () => {
+        hasResult = true;
+        capturedResult = request.result as T;
+        if (mode === 'readonly') {
+          finishResolve(capturedResult);
+        }
+      };
 
-    request.onerror = () => {
-      finishReject(request.error ?? new Error(`IndexedDB operation failed on ${storeName}.`));
-    };
+      request.onerror = () => {
+        finishReject(request.error ?? new Error(`IndexedDB operation failed on ${storeName}.`));
+      };
 
-    tx.oncomplete = () => {
-      finishResolve(hasResult ? capturedResult : (request.result as T));
-    };
+      tx.oncomplete = () => {
+        finishResolve(hasResult ? capturedResult : (request.result as T));
+      };
 
-    tx.onerror = () => {
-      finishReject(tx.error ?? new Error(`IndexedDB transaction error on ${storeName}.`));
-    };
+      tx.onerror = () => {
+        finishReject(tx.error ?? new Error(`IndexedDB transaction error on ${storeName}.`));
+      };
 
-    tx.onabort = () => {
-      finishReject(tx.error ?? new Error(`IndexedDB transaction aborted on ${storeName}.`));
-    };
+      tx.onabort = () => {
+        finishReject(tx.error ?? new Error(`IndexedDB transaction aborted on ${storeName}.`));
+      };
+    } catch (err) {
+      finishReject(err);
+    }
   });
 }
 

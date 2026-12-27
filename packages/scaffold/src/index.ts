@@ -1,5 +1,6 @@
 export type {
   ArmRoutingMode,
+  AsyncGuardrail,
   FidelityArmSummary,
   FidelitySummary,
   FidelitySummaryOptions,
@@ -16,6 +17,7 @@ export type {
   ScaffoldEngineOptions,
   ScaffoldResult,
   ScaffoldTurn,
+  SyncGuardrail,
 } from './types.js';
 
 export {
@@ -30,14 +32,20 @@ export {
 export {
   createLengthAndToneGuardrail,
   createPIIGuardrail,
+  createSemanticJudgeGuardrail,
   createSpoilerGuardrail,
   DEFAULT_FORBIDDEN_DIRECTIVE_PHRASES,
+  DEFAULT_SEMANTIC_JUDGE_SYSTEM_PROMPT,
   integerToChineseWords,
   integerToEnglishWords,
+  maskOrdinalNumericReferences,
   normalizeSpoilerSurface,
   runGuardrailPipeline,
+  runGuardrailPipelineAsync,
   type LengthAndToneGuardrailOptions,
   type PIIGuardrailOptions,
+  type SemanticJudgeFailurePolicy,
+  type SemanticJudgeGuardrailOptions,
   type SpoilerGuardrailOptions,
 } from './guardrails.js';
 

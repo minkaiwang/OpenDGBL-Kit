@@ -97,7 +97,15 @@ export interface GuardrailResult {
 
 export interface Guardrail {
   readonly id: string;
+  evaluate(ctx: GuardrailContext): GuardrailResult | Promise<GuardrailResult>;
+}
+
+export interface SyncGuardrail extends Guardrail {
   evaluate(ctx: GuardrailContext): GuardrailResult;
+}
+
+export interface AsyncGuardrail extends Guardrail {
+  evaluate(ctx: GuardrailContext): Promise<GuardrailResult>;
 }
 
 export type ArmRoutingMode = 'control' | 'static_hint' | 'llm_adaptive';
