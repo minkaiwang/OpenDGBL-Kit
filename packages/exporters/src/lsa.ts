@@ -18,6 +18,8 @@ export interface LSAExportOptions {
   allowSelfTransitions?: boolean;
   /** Two-tailed z-score significance cutoff (defaults to `1.96`, p < .05). */
   significanceZ?: number;
+  /** Benjamini-Hochberg FDR q-value cutoff for `significantFdr` (defaults to `0.05`). */
+  fdrAlpha?: number;
 }
 
 export interface LSATransitionCell {
@@ -27,6 +29,12 @@ export interface LSATransitionCell {
   expected: number;
   zScore: number;
   significant: boolean;
+  /** Two-tailed standard normal p-value (rounded to 6 decimals). */
+  pValue: number;
+  /** Benjamini-Hochberg FDR-adjusted q-value across evaluated non-structural-zero cells (rounded to 6 decimals). */
+  qValueFdr: number;
+  /** True when `qValueFdr <= fdrAlpha`. */
+  significantFdr: boolean;
 }
 
 export interface LSATransitionMatrix {
@@ -36,7 +44,9 @@ export interface LSATransitionMatrix {
   counts: Record<string, Record<string, number>>;
   expected: Record<string, Record<string, number>>;
   zScores: Record<string, Record<string, number>>;
+  fdrAlpha: number;
   significantTransitions: LSATransitionCell[];
+  fdrSignificantTransitions: LSATransitionCell[];
 }
 
 export interface LSAExportResult {
@@ -48,6 +58,88 @@ export interface LSAExportResult {
 
 function round4(value: number): number {
   return Math.round(value * 10000) / 10000;
+}
+
+function round6(value: number): number {
+  return Math.round(value * 1000000) / 1000000;
+}
+
+/**
+ * Complementary error function approximation (Press et al. / Chebyshev rational form),
+ * max fractional error < 1.2e-7 across all non-negative reals.
+ */
+function erfcApprox(x: number): number {
+  const z = Math.abs(x);
+  const t = 1 / (1 + 0.5 * z);
+  const ans =
+    t *
+    Math.exp(
+      -z * z -
+        1.26551223 +
+        t *
+          (1.00002368 +
+            t *
+              (0.37409196 +
+                t *
+                  (0.09678418 +
+                    t *
+                      (-0.18628806 +
+                        t *
+                          (0.27886807 +
+                            t *
+                              (-1.13520398 +
+                                t *
+                                  (1.48851587 +
+                                    t * (-0.82215223 + t * 0.17087277)))))))),
+    );
+  return x >= 0 ? ans : 2 - ans;
+}
+
+/**
+ * Zero-dependency two-tailed standard normal p-value `2 * (1 - Phi(|z|)) = erfc(|z| / sqrt(2))`.
+ * Accurate to `< 1e-7` relative to `scipy.stats.norm.sf(|z|) * 2`.
+ */
+export function twoTailedNormalPValue(z: number): number {
+  if (Number.isNaN(z)) {
+    return 1;
+  }
+  if (!Number.isFinite(z)) {
+    return 0;
+  }
+  const absZ = Math.abs(z);
+  if (absZ === 0) {
+    return 1;
+  }
+  const p = erfcApprox(absZ / Math.SQRT2);
+  return Math.min(1, Math.max(0, p));
+}
+
+/**
+ * Applies Benjamini-Hochberg (1995) step-up False Discovery Rate (FDR) adjustment to an array
+ * of raw p-values, returning monotone q-values in original index order clamped to `[0, 1]`.
+ * Equivalent to R `p.adjust(pValues, method = "BH")`.
+ */
+export function applyBenjaminiHochbergFDR(pValues: readonly number[]): number[] {
+  const m = pValues.length;
+  if (m === 0) {
+    return [];
+  }
+
+  const indexed = pValues.map((raw, index) => ({
+    index,
+    p: Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 1,
+  }));
+  indexed.sort((a, b) => (a.p !== b.p ? a.p - b.p : a.index - b.index));
+
+  const adjusted = new Array<number>(m);
+  let runningMin = 1;
+  for (let k = m - 1; k >= 0; k -= 1) {
+    const rank = k + 1;
+    const candidate = (indexed[k]!.p * m) / rank;
+    runningMin = Math.min(runningMin, candidate, 1);
+    adjusted[indexed[k]!.index] = Math.max(0, runningMin);
+  }
+  return adjusted;
 }
 
 function sanitizeGseqToken(token: string): string {
@@ -90,7 +182,12 @@ function resolveEventCodes(
 export function computeLagTransitionMatrix(
   sequences: readonly (readonly string[])[],
   codes: readonly string[],
-  options?: { lag?: number; allowSelfTransitions?: boolean; significanceZ?: number },
+  options?: {
+    lag?: number;
+    allowSelfTransitions?: boolean;
+    significanceZ?: number;
+    fdrAlpha?: number;
+  },
 ): LSATransitionMatrix {
   const lag = options?.lag ?? 1;
   if (!Number.isInteger(lag) || lag < 1) {
@@ -98,6 +195,7 @@ export function computeLagTransitionMatrix(
   }
   const allowSelf = options?.allowSelfTransitions ?? true;
   const sigThreshold = options?.significanceZ ?? 1.96;
+  const fdrAlpha = options?.fdrAlpha ?? 0.05;
   const sortedCodes = [...codes].sort();
 
   const counts: Record<string, Record<string, number>> = {};
@@ -138,6 +236,7 @@ export function computeLagTransitionMatrix(
   }
 
   const significantTransitions: LSATransitionCell[] = [];
+  const fdrSignificantTransitions: LSATransitionCell[] = [];
 
   if (totalTransitions > 0) {
     // Compute expected frequencies:
@@ -204,6 +303,17 @@ export function computeLagTransitionMatrix(
       }
     }
 
+    interface EvaluatedCell {
+      given: string;
+      target: string;
+      observed: number;
+      expected: number;
+      zScore: number;
+      rawPValue: number;
+    }
+
+    const evaluatedCells: EvaluatedCell[] = [];
+
     for (const given of sortedCodes) {
       const rTotal = rowTotals[given] ?? 0;
       for (const target of sortedCodes) {
@@ -215,7 +325,8 @@ export function computeLagTransitionMatrix(
         const cTotal = colTotals[target] ?? 0;
         const obs = counts[given]![target] ?? 0;
         const exp = rawExpected[given]![target] ?? 0;
-        expected[given]![target] = round4(exp);
+        const roundedExp = round4(exp);
+        expected[given]![target] = roundedExp;
 
         // Reduces identically to exp * (1 - R_i/N) * (1 - C_j/N) under standard independence,
         // and remains valid under IPF structural-zero quasi-independence.
@@ -226,21 +337,51 @@ export function computeLagTransitionMatrix(
         const roundedZ = round4(z);
         zScores[given]![target] = roundedZ;
 
-        if (Math.abs(roundedZ) >= sigThreshold) {
-          significantTransitions.push({
-            given,
-            target,
-            observed: obs,
-            expected: round4(exp),
-            zScore: roundedZ,
-            significant: true,
-          });
+        evaluatedCells.push({
+          given,
+          target,
+          observed: obs,
+          expected: roundedExp,
+          zScore: roundedZ,
+          rawPValue: twoTailedNormalPValue(roundedZ),
+        });
+      }
+    }
+
+    // Benjamini-Hochberg FDR adjustment across all evaluated non-structural-zero cells
+    const rawQValues = applyBenjaminiHochbergFDR(evaluatedCells.map((c) => c.rawPValue));
+
+    for (let i = 0; i < evaluatedCells.length; i += 1) {
+      const cell = evaluatedCells[i]!;
+      const pValue = round6(cell.rawPValue);
+      const qValueFdr = round6(rawQValues[i] ?? 1);
+      const significant = Math.abs(cell.zScore) >= sigThreshold;
+      const significantFdr = qValueFdr <= fdrAlpha;
+
+      if (significant || significantFdr) {
+        const entry: LSATransitionCell = {
+          given: cell.given,
+          target: cell.target,
+          observed: cell.observed,
+          expected: cell.expected,
+          zScore: cell.zScore,
+          significant,
+          pValue,
+          qValueFdr,
+          significantFdr,
+        };
+        if (significant) {
+          significantTransitions.push(entry);
+        }
+        if (significantFdr) {
+          fdrSignificantTransitions.push(entry);
         }
       }
     }
   }
 
   significantTransitions.sort((a, b) => Math.abs(b.zScore) - Math.abs(a.zScore));
+  fdrSignificantTransitions.sort((a, b) => Math.abs(b.zScore) - Math.abs(a.zScore));
 
   return {
     lag,
@@ -249,18 +390,20 @@ export function computeLagTransitionMatrix(
     counts,
     expected,
     zScores,
+    fdrAlpha,
     significantTransitions,
+    fdrSignificantTransitions,
   };
 }
 
 /**
  * Computes a Lag-1 transition count matrix, expected frequencies, and
- * Bakeman-Quera / Haberman adjusted residuals (z-scores).
+ * Bakeman-Quera / Haberman adjusted residuals (z-scores) with Benjamini-Hochberg FDR q-values.
  */
 export function computeLag1TransitionMatrix(
   sequences: readonly (readonly string[])[],
   codes: readonly string[],
-  options?: { allowSelfTransitions?: boolean; significanceZ?: number },
+  options?: { allowSelfTransitions?: boolean; significanceZ?: number; fdrAlpha?: number },
 ): LSATransitionMatrix {
   return computeLagTransitionMatrix(sequences, codes, { ...options, lag: 1 });
 }
@@ -380,6 +523,7 @@ export function exportLSASequence(
     lag,
     allowSelfTransitions: options?.allowSelfTransitions,
     significanceZ: options?.significanceZ,
+    fdrAlpha: options?.fdrAlpha,
   });
 
   const byArmTransitionMatrices: Record<string, LSATransitionMatrix> = {};
@@ -389,6 +533,7 @@ export function exportLSASequence(
       lag,
       allowSelfTransitions: options?.allowSelfTransitions,
       significanceZ: options?.significanceZ,
+      fdrAlpha: options?.fdrAlpha,
     });
   }
 

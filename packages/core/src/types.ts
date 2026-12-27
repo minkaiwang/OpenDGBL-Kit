@@ -162,6 +162,8 @@ export interface StorageAdapter {
   getSessionRecord(sessionId: string): Promise<SessionRecord | null>;
   listSessions(studyId?: string): Promise<SessionContext[]>;
   listSessionRecords(studyId?: string): Promise<SessionRecord[]>;
+  /** Optional O(1) fast-path returning the highest persisted `seq` for a session. */
+  getMaxSeq?(sessionId: string): Promise<number> | number;
   clear?(): Promise<void>;
 }
 
@@ -223,6 +225,11 @@ export interface StudyConfig {
   syncRetryBaseDelayMs?: number;
   /** Injectable sleep function for deterministic sync retry testing. */
   syncSleepFn?: (ms: number) => Promise<void>;
+  /**
+   * Serialize per-session `seq` assignment using an in-process mutex plus Web Locks API
+   * (`navigator.locks`) when available and reconcile `seq` against shared storage (defaults to `true`).
+   */
+  enableCrossTabLock?: boolean;
   /** Injectable clock (returns Unix epoch ms) for deterministic testing. */
   clock?: () => number;
   /** Injectable PRNG returning values in [0, 1) for deterministic testing. */

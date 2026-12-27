@@ -23,6 +23,76 @@ import type {
   TimelineEvent,
 } from './types.js';
 
+interface WebLockManagerLike {
+  request<T>(name: string, callback: () => Promise<T> | T): Promise<T>;
+}
+
+const sessionWriteQueues = new WeakMap<StorageAdapter, Map<string, Promise<void>>>();
+
+function getWebLockManager(): WebLockManagerLike | null {
+  try {
+    const nav =
+      typeof globalThis !== 'undefined'
+        ? (globalThis as unknown as { navigator?: { locks?: WebLockManagerLike } }).navigator
+        : undefined;
+    if (nav?.locks && typeof nav.locks.request === 'function') {
+      return nav.locks;
+    }
+  } catch {
+    // Restricted context where accessing navigator.locks is disallowed
+  }
+  return null;
+}
+
+async function runWithSessionLock<T>(
+  storage: StorageAdapter,
+  sessionId: string,
+  useWebLocks: boolean,
+  task: () => Promise<T>,
+): Promise<T> {
+  let bySession = sessionWriteQueues.get(storage);
+  if (!bySession) {
+    bySession = new Map<string, Promise<void>>();
+    sessionWriteQueues.set(storage, bySession);
+  }
+
+  const prev = bySession.get(sessionId) ?? Promise.resolve();
+  let release!: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const tail = prev.then(() => current);
+  bySession.set(sessionId, tail);
+
+  await prev;
+
+  try {
+    if (useWebLocks) {
+      const locks = getWebLockManager();
+      if (locks) {
+        let callbackEntered = false;
+        try {
+          return await locks.request(`opendgbl:session:${sessionId}`, async () => {
+            callbackEntered = true;
+            return task();
+          });
+        } catch (err) {
+          if (callbackEntered) {
+            throw err;
+          }
+          // Fall back cleanly to the in-process mutex if Web Locks rejected acquisition (e.g. SecurityError)
+        }
+      }
+    }
+    return await task();
+  } finally {
+    release();
+    if (bySession.get(sessionId) === tail) {
+      bySession.delete(sessionId);
+    }
+  }
+}
+
 /**
  * Core browser/headless SDK client for OpenDGBL-Kit.
  * Maintains a strictly monotonic unified timeline across gameplay, surveys,
@@ -471,30 +541,53 @@ export class OpenDGBLClient {
     enqueueSync = true,
   ): Promise<TimelineEvent> {
     const session = this.requireActiveSession();
-    const timestampMs = opts?.timestampMs ?? this.clock();
-    const elapsedMs = Math.max(0, timestampMs - this.sessionStartMs);
-    this.seq += 1;
+    const enableCrossTabLock = this.config.enableCrossTabLock ?? true;
 
-    const behaviorCodes = this.resolveBehaviorCodes(category, eventType, opts?.behaviorCodes);
+    const event = await runWithSessionLock(
+      this.storage,
+      session.sessionId,
+      enableCrossTabLock,
+      async () => {
+        if (enableCrossTabLock) {
+          const maxPersistedSeq =
+            typeof this.storage.getMaxSeq === 'function'
+              ? await this.storage.getMaxSeq(session.sessionId)
+              : (await this.storage.getEvents(session.sessionId)).reduce(
+                  (maxSeq, ev) => Math.max(maxSeq, ev.seq),
+                  0,
+                );
+          if (maxPersistedSeq > this.seq) {
+            this.seq = maxPersistedSeq;
+          }
+        }
 
-    const event: TimelineEvent = {
-      eventId: generateId('evt', this.rng),
-      sessionId: session.sessionId,
-      subjectId: session.subjectId,
-      arm: session.arm,
-      seq: this.seq,
-      timestampMs,
-      elapsedMs,
-      category,
-      eventType,
-      ...(opts?.levelId !== undefined ? { levelId: opts.levelId } : {}),
-      ...(opts?.stanzaId !== undefined ? { stanzaId: opts.stanzaId } : {}),
-      ...(behaviorCodes !== undefined ? { behaviorCodes } : {}),
-      payload: { ...payload },
-      ...(scaffoldAudit !== undefined ? { scaffoldAudit } : {}),
-    };
+        const timestampMs = opts?.timestampMs ?? this.clock();
+        const elapsedMs = Math.max(0, timestampMs - this.sessionStartMs);
+        this.seq += 1;
 
-    await this.storage.appendEvent(event);
+        const behaviorCodes = this.resolveBehaviorCodes(category, eventType, opts?.behaviorCodes);
+
+        const createdEvent: TimelineEvent = {
+          eventId: generateId('evt', this.rng),
+          sessionId: session.sessionId,
+          subjectId: session.subjectId,
+          arm: session.arm,
+          seq: this.seq,
+          timestampMs,
+          elapsedMs,
+          category,
+          eventType,
+          ...(opts?.levelId !== undefined ? { levelId: opts.levelId } : {}),
+          ...(opts?.stanzaId !== undefined ? { stanzaId: opts.stanzaId } : {}),
+          ...(behaviorCodes !== undefined ? { behaviorCodes } : {}),
+          payload: { ...payload },
+          ...(scaffoldAudit !== undefined ? { scaffoldAudit } : {}),
+        };
+
+        await this.storage.appendEvent(createdEvent);
+        return createdEvent;
+      },
+    );
 
     if (enqueueSync && this.syncQueue) {
       this.syncQueue.enqueue(session, event);

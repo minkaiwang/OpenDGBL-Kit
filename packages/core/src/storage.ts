@@ -25,11 +25,15 @@ export interface SerializedStorageSnapshot {
 export class MemoryStorageAdapter implements StorageAdapter {
   private readonly sessions = new Map<string, SessionContext>();
   private readonly eventsBySession = new Map<string, Map<string, TimelineEvent>>();
+  private readonly maxSeqBySession = new Map<string, number>();
 
   async saveSession(session: SessionContext): Promise<void> {
     this.sessions.set(session.sessionId, deepClone(session));
     if (!this.eventsBySession.has(session.sessionId)) {
       this.eventsBySession.set(session.sessionId, new Map());
+    }
+    if (!this.maxSeqBySession.has(session.sessionId)) {
+      this.maxSeqBySession.set(session.sessionId, 0);
     }
   }
 
@@ -40,6 +44,14 @@ export class MemoryStorageAdapter implements StorageAdapter {
       this.eventsBySession.set(event.sessionId, existing);
     }
     existing.set(event.eventId, deepClone(event));
+    const prevMax = this.maxSeqBySession.get(event.sessionId) ?? 0;
+    if (event.seq > prevMax) {
+      this.maxSeqBySession.set(event.sessionId, event.seq);
+    }
+  }
+
+  getMaxSeq(sessionId: string): number {
+    return this.maxSeqBySession.get(sessionId) ?? 0;
   }
 
   async getSession(sessionId: string): Promise<SessionContext | null> {
@@ -85,6 +97,7 @@ export class MemoryStorageAdapter implements StorageAdapter {
   async clear(): Promise<void> {
     this.sessions.clear();
     this.eventsBySession.clear();
+    this.maxSeqBySession.clear();
   }
 
   /** Serializes current state for offline persistence recovery testing or manual snapshots. */
@@ -104,9 +117,11 @@ export class MemoryStorageAdapter implements StorageAdapter {
   importSnapshot(snapshot: SerializedStorageSnapshot): void {
     this.sessions.clear();
     this.eventsBySession.clear();
+    this.maxSeqBySession.clear();
     for (const session of snapshot.sessions) {
       this.sessions.set(session.sessionId, deepClone(session));
       this.eventsBySession.set(session.sessionId, new Map());
+      this.maxSeqBySession.set(session.sessionId, 0);
     }
     for (const event of snapshot.events) {
       let eventMap = this.eventsBySession.get(event.sessionId);
@@ -115,6 +130,10 @@ export class MemoryStorageAdapter implements StorageAdapter {
         this.eventsBySession.set(event.sessionId, eventMap);
       }
       eventMap.set(event.eventId, deepClone(event));
+      const prevMax = this.maxSeqBySession.get(event.sessionId) ?? 0;
+      if (event.seq > prevMax) {
+        this.maxSeqBySession.set(event.sessionId, event.seq);
+      }
     }
   }
 }
@@ -145,6 +164,8 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
   private dbPromise: Promise<IDBDatabase | null> | null = null;
   private openedDb: IDBDatabase | null = null;
   private usingFallback = false;
+  private readonly knownCountBySession = new Map<string, number>();
+  private readonly knownMaxSeqBySession = new Map<string, number>();
 
   constructor(options?: IndexedDBStorageOptions) {
     this.dbName = options?.dbName ?? 'opendgbl_kit_v1';
@@ -252,9 +273,83 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
         store.put(deepClone(event)),
       );
       await this.fallback.appendEvent(event);
+      const prevKnownCount = this.knownCountBySession.get(event.sessionId);
+      if (prevKnownCount !== undefined) {
+        this.knownCountBySession.set(event.sessionId, prevKnownCount + 1);
+      }
+      const prevKnownMax = this.knownMaxSeqBySession.get(event.sessionId) ?? 0;
+      if (event.seq > prevKnownMax) {
+        this.knownMaxSeqBySession.set(event.sessionId, event.seq);
+      }
     } catch (err) {
       this.activateRuntimeFallback('appendEvent', err);
       await this.fallback.appendEvent(event);
+    }
+  }
+
+  async getMaxSeq(sessionId: string): Promise<number> {
+    const fallbackMax = this.fallback.getMaxSeq(sessionId);
+    if (this.usingFallback) {
+      return Math.max(fallbackMax, this.knownMaxSeqBySession.get(sessionId) ?? 0);
+    }
+
+    const db = await this.openDb();
+    if (!db) {
+      return fallbackMax;
+    }
+
+    const knownCount = this.knownCountBySession.get(sessionId);
+    const knownMax = this.knownMaxSeqBySession.get(sessionId);
+    if (knownCount !== undefined && knownMax !== undefined) {
+      try {
+        const idbCount = await runIdbTransaction<number | TimelineEvent[] | undefined>(
+          db,
+          EVENTS_STORE,
+          'readonly',
+          (store) => {
+            const idx = store.index('sessionId');
+            return typeof idx.count === 'function' ? idx.count(sessionId) : idx.getAll(sessionId);
+          },
+        );
+        if (typeof idbCount === 'number' && idbCount === knownCount) {
+          return Math.max(knownMax, fallbackMax);
+        }
+        if (Array.isArray(idbCount)) {
+          let maxSeq = fallbackMax;
+          for (const ev of idbCount) {
+            if (ev.seq > maxSeq) {
+              maxSeq = ev.seq;
+            }
+          }
+          this.knownCountBySession.set(sessionId, idbCount.length);
+          this.knownMaxSeqBySession.set(sessionId, maxSeq);
+          return maxSeq;
+        }
+      } catch (err) {
+        this.activateRuntimeFallback('getMaxSeq', err);
+        return Math.max(fallbackMax, knownMax);
+      }
+    }
+
+    try {
+      const idbEvents = await runIdbTransaction<TimelineEvent[]>(
+        db,
+        EVENTS_STORE,
+        'readonly',
+        (store) => store.index('sessionId').getAll(sessionId),
+      );
+      let maxSeq = fallbackMax;
+      for (const ev of idbEvents ?? []) {
+        if (ev.seq > maxSeq) {
+          maxSeq = ev.seq;
+        }
+      }
+      this.knownCountBySession.set(sessionId, (idbEvents ?? []).length);
+      this.knownMaxSeqBySession.set(sessionId, maxSeq);
+      return maxSeq;
+    } catch (err) {
+      this.activateRuntimeFallback('getMaxSeq', err);
+      return Math.max(fallbackMax, this.knownMaxSeqBySession.get(sessionId) ?? 0);
     }
   }
 
@@ -402,6 +497,8 @@ export class IndexedDBStorageAdapter implements StorageAdapter {
   }
 
   async clear(): Promise<void> {
+    this.knownCountBySession.clear();
+    this.knownMaxSeqBySession.clear();
     await this.fallback.clear();
     const db = this.usingFallback ? this.openedDb : await this.openDb();
     if (!db) {
@@ -506,17 +603,42 @@ export function createMemorySyncStateStore(): SyncStateStore {
   };
 }
 
+export interface LocalStorageSyncStateStoreOptions {
+  /**
+   * Maximum number of most-recent unique acknowledged event IDs retained in storage
+   * (FIFO sliding window; defaults to `10000`) to prevent exceeding browser `localStorage` quotas.
+   */
+  maxTrackedIds?: number;
+  /** Optional explicit `Storage` backend (defaults to `globalThis.localStorage`). */
+  storage?: Storage;
+}
+
+function trimRecentUniqueIds(eventIds: readonly string[], maxTrackedIds: number): string[] {
+  const unique = Array.from(new Set(eventIds));
+  if (unique.length <= maxTrackedIds) {
+    return unique;
+  }
+  return unique.slice(unique.length - maxTrackedIds);
+}
+
 /**
- * Creates a `localStorage`-backed `SyncStateStore` that persists acknowledged sync watermarks
- * across browser reloads, gracefully degrading to an in-memory map when `localStorage` is
- * unavailable or restricted.
+ * Creates a bounded `localStorage`-backed `SyncStateStore` that persists acknowledged sync
+ * watermarks across browser reloads using a FIFO sliding window (`maxTrackedIds`, default `10000`),
+ * trimming gracefully on `QuotaExceededError` and degrading to an in-memory map when
+ * `localStorage` is unavailable or restricted.
  */
 export function createLocalStorageSyncStateStore(
   keyPrefix = 'opendgbl_sync_acked_v1',
+  options?: LocalStorageSyncStateStoreOptions,
 ): SyncStateStore {
+  const maxTrackedIds = Math.max(1, Math.floor(options?.maxTrackedIds ?? 10_000));
+  const explicitStorage = options?.storage;
   const memoryFallback = createMemorySyncStateStore();
 
   const getStorage = (): Storage | null => {
+    if (explicitStorage) {
+      return explicitStorage;
+    }
     try {
       if (typeof globalThis !== 'undefined' && 'localStorage' in globalThis && globalThis.localStorage) {
         return globalThis.localStorage;
@@ -542,22 +664,39 @@ export function createLocalStorageSyncStateStore(
         if (!Array.isArray(parsed)) {
           return [];
         }
-        return parsed.filter((item): item is string => typeof item === 'string');
+        const filtered = parsed.filter((item): item is string => typeof item === 'string');
+        return trimRecentUniqueIds(filtered, maxTrackedIds);
       } catch {
         return memoryFallback.loadAckedIds(studyId) as string[];
       }
     },
     saveAckedIds(studyId: string, eventIds: readonly string[]): void {
-      const unique = Array.from(new Set(eventIds));
-      void memoryFallback.saveAckedIds(studyId, unique);
+      const bounded = trimRecentUniqueIds(eventIds, maxTrackedIds);
+      void memoryFallback.saveAckedIds(studyId, bounded);
       const store = getStorage();
       if (!store) {
         return;
       }
+
+      const key = `${keyPrefix}:${studyId}`;
+      let candidate = bounded;
+      while (candidate.length > 0) {
+        try {
+          store.setItem(key, JSON.stringify(candidate));
+          return;
+        } catch {
+          if (candidate.length <= 1) {
+            // Storage unavailable or completely full; memoryFallback already updated
+            return;
+          }
+          const keepCount = Math.max(1, Math.floor(candidate.length / 2));
+          candidate = candidate.slice(candidate.length - keepCount);
+        }
+      }
       try {
-        store.setItem(`${keyPrefix}:${studyId}`, JSON.stringify(unique));
+        store.setItem(key, '[]');
       } catch {
-        // QuotaExceededError or private mode; memoryFallback already updated
+        // Ignore storage failures
       }
     },
   };

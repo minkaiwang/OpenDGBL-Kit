@@ -71,8 +71,15 @@ export {
   MemoryStorageAdapter,
   OfflineSyncQueue,
   type IndexedDBStorageOptions,
+  type LocalStorageSyncStateStoreOptions,
   type OfflineSyncQueueOptions,
   type SerializedStorageSnapshot,
 } from './storage.js';
+
+export {
+  createHttpSyncTransport,
+  type FetchLike,
+  type HttpSyncTransportOptions,
+} from './transport.js';
 
 export { createOpenDGBLClient, OpenDGBLClient } from './client.js';

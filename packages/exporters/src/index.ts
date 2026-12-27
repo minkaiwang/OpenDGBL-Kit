@@ -9,14 +9,25 @@ export {
 export { exportSPSSWideCSV, type SPSSExportOptions } from './spss.js';
 
 export {
+  applyBenjaminiHochbergFDR,
   computeLag1TransitionMatrix,
   computeLagTransitionMatrix,
   exportLSASequence,
+  twoTailedNormalPValue,
   type LSAExportOptions,
   type LSAExportResult,
   type LSATransitionCell,
   type LSATransitionMatrix,
 } from './lsa.js';
+
+export {
+  CODING_WORKSHEET_HEADERS,
+  exportCodingWorksheetCSV,
+  mergeAdjudicatedCodes,
+  type CodingWorksheetExportOptions,
+  type MergeAdjudicatedCodesOptions,
+  type MergeAdjudicatedCodesResult,
+} from './coding.js';
 
 export {
   computeENAAdjacencyMatrix,

@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opendgbl-kit.org/schemas/v0.1.0/session-record.schema.json",
+  "title": "OpenDGBL-Kit SessionRecord",
+  "description": "Canonical local-first session record uniting session metadata and strictly monotonic gameplay, survey, GenAI scaffolding, and intervention fidelity timeline events.",
+  "type": "object",
+  "required": ["session", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "session": {
+      "$ref": "#/$defs/SessionContext"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TimelineEvent"
+      }
+    }
+  },
+  "$defs": {
+    "SessionContext": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "subjectId",
+        "studyId",
+        "gameId",
+        "gameVersion",
+        "arm",
+        "startedAtIso"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1 },
+        "subjectId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Pseudonymized subject identifier (e.g., subj_... or unlinkable release ID P001)."
+        },
+        "studyId": { "type": "string", "minLength": 1 },
+        "gameId": { "type": "string", "minLength": 1 },
+        "gameVersion": { "type": "string", "minLength": 1 },
+        "arm": { "type": "string", "minLength": 1 },
+        "startedAtIso": { "type": "string", "format": "date-time" },
+        "endedAtIso": { "type": "string", "format": "date-time" },
+        "locale": { "type": "string", "minLength": 1 },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["string", "number", "boolean"]
+          }
+        }
+      }
+    },
+    "GuardrailFinding": {
+      "type": "object",
+      "required": ["ruleId", "severity", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "ruleId": { "type": "string", "minLength": 1 },
+        "severity": { "type": "string", "enum": ["info", "warn", "block"] },
+        "matchedExcerpt": { "type": "string" },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ScaffoldModelParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "temperature": { "type": "number" },
+        "maxTokens": { "type": "integer", "minimum": 0 },
+        "seed": { "type": "integer" }
+      }
+    },
+    "ScaffoldTokenUsage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "promptTokens": { "type": "integer", "minimum": 0 },
+        "completionTokens": { "type": "integer", "minimum": 0 },
+        "totalTokens": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ScaffoldAuditRecord": {
+      "type": "object",
+      "required": [
+        "requestId",
+        "arm",
+        "triggerType",
+        "promptTemplateId",
+        "promptHash",
+        "modelId",
+        "deliveredResponse",
+        "guardrailAction",
+        "guardrailFindings",
+        "fallbackUsed",
+        "latencyMs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "requestId": { "type": "string", "minLength": 1 },
+        "arm": { "type": "string", "minLength": 1 },
+        "triggerType": {
+          "type": "string",
+          "enum": ["learner_initiated", "system_adaptive", "scheduled_hint"]
+        },
+        "promptTemplateId": { "type": "string", "minLength": 1 },
+        "promptHash": { "type": "string", "minLength": 1 },
+        "modelId": { "type": "string", "minLength": 1 },
+        "modelParams": { "$ref": "#/$defs/ScaffoldModelParams" },
+        "learnerInput": { "type": "string" },
+        "rawResponse": { "type": "string" },
+        "deliveredResponse": { "type": "string" },
+        "guardrailAction": {
+          "type": "string",
+          "enum": ["pass", "redact", "rewrite", "block_fallback"]
+        },
+        "guardrailFindings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/GuardrailFinding" }
+        },
+        "fallbackUsed": { "type": "boolean" },
+        "latencyMs": { "type": "number", "minimum": 0 },
+        "tokenUsage": { "$ref": "#/$defs/ScaffoldTokenUsage" },
+        "intendedScaffoldLevel": { "type": "integer", "minimum": 0 },
+        "actualScaffoldLevel": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "TimelineEvent": {
+      "type": "object",
+      "required": [
+        "eventId",
+        "sessionId",
+        "subjectId",
+        "arm",
+        "seq",
+        "timestampMs",
+        "elapsedMs",
+        "category",
+        "eventType",
+        "payload"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "eventId": { "type": "string", "minLength": 1 },
+        "sessionId": { "type": "string", "minLength": 1 },
+        "subjectId": { "type": "string", "minLength": 1 },
+        "arm": { "type": "string", "minLength": 1 },
+        "seq": { "type": "integer", "minimum": 1 },
+        "timestampMs": { "type": "number", "minimum": 0 },
+        "elapsedMs": { "type": "number", "minimum": 0 },
+        "category": {
+          "type": "string",
+          "enum": ["session", "gameplay", "survey", "scaffold", "fidelity"]
+        },
+        "eventType": { "type": "string", "minLength": 1 },
+        "levelId": { "type": "string" },
+        "stanzaId": { "type": "string" },
+        "behaviorCodes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "payload": {
+          "type": "object"
+        },
+        "scaffoldAudit": {
+          "$ref": "#/$defs/ScaffoldAuditRecord"
+        }
+      }
+    }
+  }
+}

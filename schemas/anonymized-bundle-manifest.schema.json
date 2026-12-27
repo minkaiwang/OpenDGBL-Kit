@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opendgbl-kit.org/schemas/v0.1.0/anonymized-bundle-manifest.schema.json",
+  "title": "OpenDGBL-Kit AnonymizedBundleManifest",
+  "description": "Reproducibility, privacy redaction, intervention fidelity, and RCT data-integrity manifest accompanying every exported OpenDGBL-Kit anonymized dataset bundle.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "exportedAtIso",
+    "studyIds",
+    "sessionCount",
+    "eventCount",
+    "armCounts",
+    "fidelitySummary",
+    "integritySummary",
+    "piiRedactionCount",
+    "piiRedactionsByRule",
+    "rawResponsesStripped",
+    "rePseudonymizeMode",
+    "reproducibilityHashes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "0.1.0"
+    },
+    "exportedAtIso": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "studyIds": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "sessionCount": { "type": "integer", "minimum": 0 },
+    "eventCount": { "type": "integer", "minimum": 0 },
+    "armCounts": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "fidelitySummary": {
+      "$ref": "#/$defs/FidelitySummary"
+    },
+    "integritySummary": {
+      "$ref": "#/$defs/AnonymizedBundleIntegritySummary"
+    },
+    "piiRedactionCount": { "type": "integer", "minimum": 0 },
+    "piiRedactionsByRule": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "rawResponsesStripped": { "type": "integer", "minimum": 0 },
+    "rePseudonymizeMode": {
+      "type": "string",
+      "enum": ["none", "sequential", "ephemeral_hash"]
+    },
+    "reproducibilityHashes": {
+      "$ref": "#/$defs/ReproducibilityHashes"
+    }
+  },
+  "$defs": {
+    "FidelityArmSummary": {
+      "type": "object",
+      "required": [
+        "requests",
+        "delivered",
+        "suppressed",
+        "guardrailTriggered",
+        "spoilerBlocks",
+        "fallbacks",
+        "rateLimited",
+        "meanLatencyMs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "requests": { "type": "integer", "minimum": 0 },
+        "delivered": { "type": "integer", "minimum": 0 },
+        "suppressed": { "type": "integer", "minimum": 0 },
+        "guardrailTriggered": { "type": "integer", "minimum": 0 },
+        "spoilerBlocks": { "type": "integer", "minimum": 0 },
+        "fallbacks": { "type": "integer", "minimum": 0 },
+        "rateLimited": { "type": "integer", "minimum": 0 },
+        "meanLatencyMs": { "type": "number", "minimum": 0 }
+      }
+    },
+    "FidelitySummary": {
+      "type": "object",
+      "required": [
+        "totalScaffoldRequests",
+        "deliveredCount",
+        "suppressedCount",
+        "guardrailTriggeredCount",
+        "spoilerBlockCount",
+        "piiRedactionCount",
+        "fallbackCount",
+        "rateLimitedCount",
+        "protocolDeviationCount",
+        "offlineBufferedCount",
+        "armAdherenceRate",
+        "guardrailTriggerRate",
+        "spoilerBlockRate",
+        "fallbackRate",
+        "meanLatencyMs",
+        "distinctPromptHashes",
+        "distinctPromptTemplates",
+        "distinctModelIds",
+        "promptVersionDriftDetected",
+        "modelVersionDriftDetected",
+        "byArm"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "totalScaffoldRequests": { "type": "integer", "minimum": 0 },
+        "deliveredCount": { "type": "integer", "minimum": 0 },
+        "suppressedCount": { "type": "integer", "minimum": 0 },
+        "guardrailTriggeredCount": { "type": "integer", "minimum": 0 },
+        "spoilerBlockCount": { "type": "integer", "minimum": 0 },
+        "piiRedactionCount": { "type": "integer", "minimum": 0 },
+        "fallbackCount": { "type": "integer", "minimum": 0 },
+        "rateLimitedCount": { "type": "integer", "minimum": 0 },
+        "protocolDeviationCount": { "type": "integer", "minimum": 0 },
+        "offlineBufferedCount": { "type": "integer", "minimum": 0 },
+        "armAdherenceRate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "guardrailTriggerRate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "spoilerBlockRate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "fallbackRate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "meanLatencyMs": { "type": "number", "minimum": 0 },
+        "distinctPromptHashes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "distinctPromptTemplates": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "distinctModelIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "promptVersionDriftDetected": { "type": "boolean" },
+        "modelVersionDriftDetected": { "type": "boolean" },
+        "byArm": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/FidelityArmSummary"
+          }
+        }
+      }
+    },
+    "AnonymizedBundleIntegritySummary": {
+      "type": "object",
+      "required": [
+        "overallStatus",
+        "maxDifferentialAttrition",
+        "armBalanceChiSquare",
+        "armBalancePValue",
+        "uncodedEventRate",
+        "subjectArmConflictCount",
+        "issueCount"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "overallStatus": { "type": "string", "enum": ["pass", "warn", "fail"] },
+        "maxDifferentialAttrition": { "type": "number", "minimum": 0, "maximum": 1 },
+        "armBalanceChiSquare": { "type": "number", "minimum": 0 },
+        "armBalancePValue": { "type": "number", "minimum": 0, "maximum": 1 },
+        "uncodedEventRate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "subjectArmConflictCount": { "type": "integer", "minimum": 0 },
+        "issueCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ReproducibilityHashes": {
+      "type": "object",
+      "required": [
+        "sessionsHash",
+        "spssCsvHash",
+        "lsaCsvHash",
+        "enaCsvHash",
+        "openGameDataHash",
+        "openGameDataTsvHash",
+        "xapiHash"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sessionsHash": { "type": "string", "minLength": 1, "pattern": "^[0-9a-f]+$" },
+        "spssCsvHash": { "type": "string", "minLength": 1, "pattern": "^[0-9a-f]+$" },
+        "lsaCsvHash": { "type": "string", "minLength": 1, "pattern": "^[0-9a-f]+$" },
+        "enaCsvHash": { "type": "string", "minLength": 1, "pattern": "^[0-9a-f]+$" },
+        "openGameDataHash": { "type": "string", "minLength": 1, "pattern": "^[0-9a-f]+$" },
+        "openGameDataTsvHash": { "type": "string", "minLength": 1, "pattern": "^[0-9a-f]+$" },
+        "xapiHash": { "type": "string", "minLength": 1, "pattern": "^[0-9a-f]+$" }
+      }
+    }
+  }
+}

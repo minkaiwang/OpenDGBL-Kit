@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opendgbl-kit.org/schemas/v0.1.0/opengamedata-event.schema.json",
+  "title": "OpenDGBL-Kit OpenGameData Event (JSONL)",
+  "description": "Line-level schema for OpenGameData-compatible JSONL telemetry exported by @opendgbl/exporters, embedding structured GenAI scaffold audit metadata inside event_data.scaffold_audit.",
+  "type": "object",
+  "required": [
+    "app_id",
+    "app_version",
+    "session_id",
+    "user_id",
+    "event_name",
+    "timestamp",
+    "event_sequence_index",
+    "event_data",
+    "game_state"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "app_id": { "type": "string", "minLength": 1 },
+    "app_version": { "type": "string", "minLength": 1 },
+    "session_id": { "type": "string", "minLength": 1 },
+    "user_id": { "type": "string", "minLength": 1 },
+    "event_name": { "type": "string", "minLength": 1 },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "event_sequence_index": { "type": "integer", "minimum": 1 },
+    "event_data": {
+      "$ref": "#/$defs/OpenGameDataEventData"
+    },
+    "game_state": {
+      "$ref": "#/$defs/OpenGameDataGameState"
+    }
+  },
+  "$defs": {
+    "GuardrailFinding": {
+      "type": "object",
+      "required": ["ruleId", "severity", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "ruleId": { "type": "string", "minLength": 1 },
+        "severity": { "type": "string", "enum": ["info", "warn", "block"] },
+        "matchedExcerpt": { "type": "string" },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ScaffoldModelParams": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "temperature": { "type": "number" },
+        "maxTokens": { "type": "integer", "minimum": 0 },
+        "seed": { "type": "integer" }
+      }
+    },
+    "ScaffoldTokenUsage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "promptTokens": { "type": "integer", "minimum": 0 },
+        "completionTokens": { "type": "integer", "minimum": 0 },
+        "totalTokens": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ScaffoldAuditRecord": {
+      "type": "object",
+      "required": [
+        "requestId",
+        "arm",
+        "triggerType",
+        "promptTemplateId",
+        "promptHash",
+        "modelId",
+        "deliveredResponse",
+        "guardrailAction",
+        "guardrailFindings",
+        "fallbackUsed",
+        "latencyMs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "requestId": { "type": "string", "minLength": 1 },
+        "arm": { "type": "string", "minLength": 1 },
+        "triggerType": {
+          "type": "string",
+          "enum": ["learner_initiated", "system_adaptive", "scheduled_hint"]
+        },
+        "promptTemplateId": { "type": "string", "minLength": 1 },
+        "promptHash": { "type": "string", "minLength": 1 },
+        "modelId": { "type": "string", "minLength": 1 },
+        "modelParams": { "$ref": "#/$defs/ScaffoldModelParams" },
+        "learnerInput": { "type": "string" },
+        "rawResponse": { "type": "string" },
+        "deliveredResponse": { "type": "string" },
+        "guardrailAction": {
+          "type": "string",
+          "enum": ["pass", "redact", "rewrite", "block_fallback"]
+        },
+        "guardrailFindings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/GuardrailFinding" }
+        },
+        "fallbackUsed": { "type": "boolean" },
+        "latencyMs": { "type": "number", "minimum": 0 },
+        "tokenUsage": { "$ref": "#/$defs/ScaffoldTokenUsage" },
+        "intendedScaffoldLevel": { "type": "integer", "minimum": 0 },
+        "actualScaffoldLevel": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "OpenGameDataEventData": {
+      "type": "object",
+      "required": ["category"],
+      "additionalProperties": true,
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["session", "gameplay", "survey", "scaffold", "fidelity"]
+        },
+        "behavior_codes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "scaffold_audit": {
+          "$ref": "#/$defs/ScaffoldAuditRecord"
+        }
+      }
+    },
+    "OpenGameDataGameState": {
+      "type": "object",
+      "required": ["study_id", "arm", "level_id", "stanza_id", "elapsed_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "study_id": { "type": "string", "minLength": 1 },
+        "arm": { "type": "string", "minLength": 1 },
+        "level_id": { "type": ["string", "null"] },
+        "stanza_id": { "type": ["string", "null"] },
+        "elapsed_ms": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}
