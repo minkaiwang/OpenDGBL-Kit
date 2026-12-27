@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `M2 Completed → Ready for Master Control Acceptance & M3`
-- **Current Main Branch / Baseline**: `main` (M0 `63c9142` → M1 `899d6d6`/`9c1d1c8` → M2 Demo + Inspector + Bridge + AI Kit)
+- **Current Phase**: `M2 Accepted → Ready for M3 (Benchmark Dataset + Reproducible Analysis Pack + Serious-Game Adapter)`
+- **Current Main Branch / Baseline**: `main` (`0f0d75a` M2 accepted)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -24,22 +24,20 @@
 
 ---
 
-## Active Assignment (For Dev Window #2)
+## Active Assignment (For Dev Window #3)
 
-- **Assigned Milestone**: `M2 — Reference Micro-Game + Local Inspector + AI-Coding Kit`
+- **Assigned Milestone**: `M3 — Benchmark Dataset (N=90) + Reproducible Python/R Analysis Pack + Second-Domain Serious-Game Adapter`
 - **Allowed Write Scope**:
-  - `pnpm-workspace.yaml` and root `package.json` scripts/devDependencies (only as needed to register `apps/*` & `examples/*`, e.g. `vite`)
-  - `examples/microgame-demo/**` — Zero-backend playable browser micro-game (e.g., 3-level science inquiry / optics or energy puzzle) demonstrating all 3 arms (`control` / `static_hint` / `llm_adaptive` with built-in Mock LLM + optional BYO OpenAI-compatible API key/endpoint, pre/post mini-survey, deliberate spoiler-test toggle, and real browser IndexedDB persistence)
-  - `apps/inspector/**` — Minimal local-only Browser Inspector & Exporter (reads local IndexedDB or uploaded JSON bundle, displays unified gameplay+scaffold timeline, fidelity summary cards, PII audit preview, and 1-click download for SPSS CSV / LSA CSV + GSEQ `.sds` / ENA CSV / OpenGameData JSONL / xAPI-SG JSON / Anonymized Bundle JSON)
-  - `bridges/godot-html5/**` — Lightweight Godot 4 `JavaScriptBridge` adapter (`OpenDGBLBridge.gd` + minimal HTML5 snippet + README) forwarding gameplay & scaffold calls to `window.OpenDGBL`
-  - `ai/llms.txt` & `ai/skill/SKILL.md` — AI-Coding-Native specification so Coding Agents can wire `OpenDGBL-Kit` into any HTML5 game cleanly in one shot
-  - Root `README.md` (concise English project overview + Quickstart + architecture comparison vs. OpenGameData/SIMVA)
+  - `datasets/sample-v0.1/**` — Deterministic generator script (`scripts/generate-benchmark-dataset.ts`) + generated $N=90$ (30/arm) PII-scrubbed multi-level benchmark dataset (`spss_wide.csv`, `lsa_sequence.csv`, `lsa_gseq.sds`, `ena_stanza.csv`, `opengamedata.jsonl`, `xapi_sg.json`, `anonymized_bundle.json`, `manifest.json`) + `DATASET_CARD.md` (Datasheet / Codebook / Ethical & Privacy Audit statement)
+  - `analysis/python/**` — Runnable Python reproducible analysis scripts (`run_analysis.py`, `requirements.txt`, `README.md`) computing APA-ready ANCOVA / gain-score arm comparisons, Intervention Fidelity audit tables, per-arm Bakeman–Quera LSA transition z-score tables, ENA co-occurrence network contrasts, and OpenGameData/xAPI-SG schema validation checks (saving structured JSON/Markdown summary tables)
+  - `analysis/r/**` — Clean R analysis scripts (`ancova_fidelity.R`, `lsa_ena_analysis.R`, `README.md`) ready for `car`/`effectsize`/`rENA` workflows (with clear package list & deterministic CSV loading from `datasets/sample-v0.1/`)
+  - `examples/pharmacy-adapter/**` — Lightweight second-domain adapter example (`src/adapter.ts`, `tests/pharmacy-adapter.test.ts`, `README.md`) demonstrating a minimal drop-in integration for a clinical/pharmacy serious game (dosage & contraindication checking, custom clinical spoiler guardrail, custom PII rule for medical record numbers, and fidelity verification — bridging to PI's *npj Digital Medicine* serious-game fidelity research line)
+  - Root `package.json` (only adding convenience script e.g. `dataset:generate` if needed) and `pnpm-workspace.yaml` (only if adding `examples/pharmacy-adapter` tests, which already matches `examples/*`)
   - Update `Handoff Log` & status table in `PROJECT_STATE.md` upon completion
-- **Explicitly Out of Scope (DO NOT BUILD IN M2)**:
-  - Do NOT modify `packages/core`, `packages/scaffold`, or `packages/exporters` unless a verified blocking browser bug is discovered (and if so, keep any fix minimal with a regression test)
-  - No heavy multi-page BI dashboard / chart bloat (keep `apps/inspector` focused, clean, fast, zero-backend)
-  - No backend server, auth system, or external database
-  - No R/Python analysis notebooks yet (`analysis/` is M3)
+- **Explicitly Out of Scope (DO NOT BUILD IN M3)**:
+  - Do NOT touch `packages/core`, `packages/scaffold`, `packages/exporters`, `apps/inspector`, or `examples/microgame-demo` unless a verified blocking defect is found
+  - Do NOT invent fake human empirical study claims — clearly label `datasets/sample-v0.1` everywhere as a **synthetic benchmark dataset generated via OpenDGBL-Kit** for pipeline reproducibility and methodological demonstration
+  - Do NOT modify external folders outside `e:\2026\OpenDGBL-Kit`
 
 ---
 
@@ -88,3 +86,12 @@
   - `pnpm -r typecheck && pnpm -r test && pnpm -r build` passed across all 5 workspace packages (0 TS errors; 6 test files / 22 tests passed; Vite production bundles built: `microgame-demo` 28.3 kB gzip, `inspector` 23.6 kB gzip).
   - Real Chrome headless E2E smoke test (`channel="chrome"`, clean server/browser teardown) verified real browser IndexedDB write & reload resume, spoiler guardrail `block_fallback`, same-origin `demo -> inspector` IndexedDB sharing, 15-student demo generation, `0 PII remaining` audit, and all 7 file downloads with zero console/page errors.
 - **Next**: Master Control acceptance of M2, then open Dev Window #3 for **M3** (real game integration + reproducible R/Python analysis pack).
+
+### [2026-12-26] M2 Acceptance · Master Control
+- **Verdict**: **Accepted cleanly** (`0f0d75a`, zero blocking defects).
+- **Verified**:
+  - `packages/*` completely untouched; zero heavy frontend runtime bloat (`inspector` 23.63 kB gzip, `microgame-demo` 28.34 kB gzip).
+  - Full workspace gate passed across all 5 packages (`pnpm -r typecheck && pnpm -r test && pnpm -r build`; 6 test files / 22 tests passed).
+  - Security/privacy audit passed: HTML escaping applied across DOM rendering, pure numeric SVG rendering, BYO API keys held strictly in memory, all 7 Inspector downloads routed through `exportAnonymizedBundle()`, and 1-to-1 method parity verified between `OpenDGBLBridge.gd` and `opendgbl-host.js`.
+- **Operational Note**: During local dev on two Vite ports (`5173` vs `5174`), origins differ so IndexedDB is partitioned per port; use the JSON download/import handoff or Inspector's 15-student generator locally (under a unified static host, IndexedDB is shared automatically).
+- **Next**: Spin up Dev Window #3 for **M3** (`datasets/sample-v0.1` synthetic $N=90$ benchmark + `analysis/python` & `analysis/r` reproducible pack + `examples/pharmacy-adapter`).
