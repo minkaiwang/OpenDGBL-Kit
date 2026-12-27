@@ -107,15 +107,13 @@ const MAX_RETRY_DELAY_MS = 30_000;
 
 /**
  * Strips `<think>...</think>` and `<reasoning>...</reasoning>` chain-of-thought blocks
- * emitted by reasoning LLMs (case-insensitive, multiline). Also safely strips an unclosed
- * leading `<think>`/`<reasoning>` block (e.g., truncated by `max_tokens`) without altering
+ * emitted by reasoning LLMs (case-insensitive, multiline). Also safely strips any unclosed
+ * `<think>`/`<reasoning>` tail (e.g., truncated by `max_tokens`) without altering
  * benign prose or comparison operators like `<` / `>`.
  */
 export function stripReasoningTags(text: string): string {
   let cleaned = text.replace(/<(think|reasoning)(?:\s[^>]*)?>[\s\S]*?<\/\1\s*>/gi, '');
-  if (/^\s*<(?:think|reasoning)(?:\s[^>]*)?>/i.test(cleaned)) {
-    cleaned = '';
-  }
+  cleaned = cleaned.replace(/<(?:think|reasoning)(?:\s[^>]*)?>[\s\S]*$/i, '');
   return cleaned.trim();
 }
 

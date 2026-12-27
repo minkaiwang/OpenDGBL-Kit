@@ -286,7 +286,11 @@ export function exportAnonymizedBundle(
   const allSanitizedEvents = sanitizedSessions.flatMap((rec) => rec.events);
 
   const fidelitySummary = computeFidelitySummary(allSanitizedEvents);
-  const integrityReport = auditDatasetIntegrity(sanitizedSessions, { piiRules });
+  const integrityCodingMap = options?.lsaOptions?.codingMap ?? options?.enaOptions?.codingMap;
+  const integrityReport = auditDatasetIntegrity(sanitizedSessions, {
+    piiRules,
+    ...(integrityCodingMap ? { codingMap: integrityCodingMap } : {}),
+  });
   const integritySummary: AnonymizedBundleIntegritySummary = {
     overallStatus: integrityReport.overallStatus,
     maxDifferentialAttrition: integrityReport.maxDifferentialAttrition,

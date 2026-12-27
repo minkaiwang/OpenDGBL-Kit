@@ -149,6 +149,11 @@ describe('M9 OpenAICompatibleProvider production hardening', () => {
     // Unclosed leading <think> strips safely rather than leaking chain-of-thought
     expect(stripReasoningTags('<think>The answer is 45 degrees and I ran out of tokens...')).toBe('');
 
+    // Unclosed trailing <think> preserves leading benign hint while stripping leaked reasoning tail
+    expect(
+      stripReasoningTags('Try adjusting resistance first. <think>Because 12 / 2 = 6 ohms...'),
+    ).toBe('Try adjusting resistance first.');
+
     // Benign text with comparison operators or non-reasoning tags is preserved intact
     expect(stripReasoningTags('Compare angle < 45° and light > 70% while <thinking> aloud?')).toBe(
       'Compare angle < 45° and light > 70% while <thinking> aloud?',

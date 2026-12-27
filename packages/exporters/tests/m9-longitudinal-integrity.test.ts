@@ -252,4 +252,40 @@ describe('M9 longitudinal/delayed post-test SPSS, subject arm conflict audit & m
     expect(headers).toContain('gain_knowledge');
     expect(headers.some((h) => h.startsWith('delayed_') || h.startsWith('retention_'))).toBe(false);
   });
+
+  it('forwards lsaOptions.codingMap to bundle manifest integritySummary so coded maps are not falsely flagged uncoded', () => {
+    const rec: SessionRecord = {
+      session: {
+        sessionId: 'sess_cmap',
+        subjectId: 'subj_998877665544',
+        studyId: 'cmap-study',
+        gameId: 'photon-lab',
+        gameVersion: '0.4.0',
+        arm: 'control',
+        startedAtIso: '2026-04-01T08:00:00.000Z',
+        endedAtIso: '2026-04-01T08:05:00.000Z',
+      },
+      events: [
+        {
+          eventId: 'e_cm_1',
+          sessionId: 'sess_cmap',
+          subjectId: 'subj_998877665544',
+          arm: 'control',
+          seq: 1,
+          timestampMs: 1000,
+          elapsedMs: 0,
+          category: 'gameplay',
+          eventType: 'attempt_submit',
+          levelId: 'level_1',
+          payload: { correct: true },
+        },
+      ],
+    };
+
+    const bundle = exportAnonymizedBundle([rec], {
+      lsaOptions: { codingMap: { attempt_submit: ['HYPOTHESIS_TEST'] } },
+    });
+    expect(bundle.manifest.integritySummary.uncodedEventRate).toBe(0);
+    expect(bundle.manifest.integritySummary.overallStatus).toBe('pass');
+  });
 });

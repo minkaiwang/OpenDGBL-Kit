@@ -4,8 +4,8 @@
 - **Workspace**: `e:\2026\OpenDGBL-Kit`
 - **Owner / PI**: Minkai Wang (王珉锴, ZJU EdTech PhD)
 - **Coordinator**: Master Control Session (`总控窗口`)
-- **Current Phase**: `v0.4.0 Milestone M9 Delivered → Pending Master Control M9 Acceptance & M10 Dispatch`
-- **Current Main Branch / Baseline**: `main` (M9 pending Master Control acceptance; built atop `b00035a`)
+- **Current Phase**: `v0.4.0 Milestone M9 Accepted → M10 Unity WebGL, Longitudinal Inspector & Analysis Sync Dispatched`
+- **Current Main Branch / Baseline**: `main` (M9 accepted & hardened; M10 Dev Window #10 ready)
 - **Authoritative Docs**:
   - Engineering Contract: `AGENTS.md`
   - Architecture & Schema Spec: `docs/ARCHITECTURE_MVP.md`
@@ -25,15 +25,23 @@
 | **M6** | v0.2.0 System Evaluation Benchmark, Browser IIFE Bundle & Classroom Batch Merge | `benchmarks/**`, `scripts/build-browser-bundle.mjs`, `apps/inspector/**`, `ai/**`, `datasets/**`, `analysis/**`, `.github/workflows/ci.yml` | **Done** | 120-case bilingual adversarial guardrail Precision/Recall/F1 benchmark + latency overhead benchmark; single-file `<script>` browser global bundle (`22.32 kB` gzip); Inspector multi-file deduplicated batch import + offline roster code generator + OGD `.tsv` & unlinkable export toggle; regenerated benchmark dataset & green CI. |
 | **M7** | v0.3.0 Hybrid Two-Tier Guardrails, RCT Integrity Auditor, LSA Lag-k/Collapse, TS ENA Matrix & IDB Runtime Failover | `packages/{core,scaffold,exporters}/**`, `benchmarks/**` | **Done** | Ordinal-context FP fix (`第6步`/`Step 6`); async `Guardrail` + `createSemanticJudgeGuardrail` Tier-2 hybrid architecture; `auditDatasetIntegrity(sessions)` (seq/time monotonicity, differential attrition, $\chi^2$ arm balance, contamination, uncoded rate, PII check); LSA `lag` + `collapseConsecutiveDuplicates`; TS `computeENAAdjacencyMatrix` matching Python/rENA $W=4$; IDB mid-session `QuotaExceededError` graceful failover; updated 120-case Tier-1 vs Hybrid benchmark report. |
 | **M8** | v0.3.0 Demo/Inspector/Bridge Parity, SVG ENA & RCT Audit Views, Same-Origin E2E Smoke | `examples/microgame-demo/**`, `apps/inspector/**`, `bridges/godot-html5/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Done** | Fix dead `parameter_adjust` (`MANIPULATE`) logging + add multi-turn chat history, budget/cooldown HUD, offline roster entry code & same-origin Inspector link in `microgame-demo`; add ENA Network Contrast (pure SVG) + RCT Data Quality & Attrition tabs in `apps/inspector`; sync `bridges/godot-html5` to v0.3.0; real Chrome same-origin `dist-site` E2E verification. |
-| **M9** | v0.4.0 Durable Offline Sync, SHA-256 Client Pseudonymization, Longitudinal/Delayed RCT & Production LLM Hardening | `packages/{core,scaffold,exporters}/**` | **Done (Pending Acceptance)** | Persisted ack-watermark `OfflineSyncQueue` + exponential backoff + `rehydratePendingFromStorage` + `attachBrowserLifecycleHandlers()`; `StudyConfig.pseudonymization: 'sha256' \| 'fnv1a'` + `assignArmAsync`; `SurveyPhase` `'delayed'` + SPSS `granularity: 'subject'` longitudinal merge (`retention_gain_*`/`retention_change_*`); `subject_arm_conflict` check + `manifest.integritySummary`; `OpenAICompatibleProvider` 429/5xx retry + array content + `<think>`/`<reasoning>` stripping. |
-| **M10** | v0.4.0 Unity WebGL Bridge, Longitudinal Inspector Workbench, Analysis Sync & Chrome E2E | `bridges/unity-webgl/**`, `apps/inspector/**`, `examples/microgame-demo/**`, `analysis/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Ready (After M9 Acceptance)** | Zero-dep Unity WebGL bridge (`.jslib` + `OpenDGBLBridge.cs` + `opendgbl-unity-host.js`); Inspector SPSS Session vs Subject longitudinal export + Integrity Audit Report (`.json`/`.md`) export; Demo SHA-256 + lifecycle hook; Python/R Lag-2/collapse & integrity sync; v0.4.0 IIFE + real Chrome same-origin E2E. |
+| **M9** | v0.4.0 Durable Offline Sync, SHA-256 Client Pseudonymization, Longitudinal/Delayed RCT & Production LLM Hardening | `packages/{core,scaffold,exporters}/**` | **Done** | Persisted ack-watermark `OfflineSyncQueue` + exponential backoff + `rehydratePendingFromStorage` + `attachBrowserLifecycleHandlers()`; `StudyConfig.pseudonymization: 'sha256' \| 'fnv1a'` + `assignArmAsync`; `SurveyPhase` `'delayed'` + SPSS `granularity: 'subject'` longitudinal merge (`retention_gain_*`/`retention_change_*`); `subject_arm_conflict` check + `manifest.integritySummary`; `OpenAICompatibleProvider` 429/5xx retry + array content + `<think>`/`<reasoning>` stripping. |
+| **M10** | v0.4.0 Unity WebGL Bridge, Longitudinal Inspector Workbench, Analysis Sync & Chrome E2E | `bridges/unity-webgl/**`, `apps/inspector/**`, `examples/microgame-demo/**`, `analysis/**`, `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md` | **Ready (Next)** | Zero-dep Unity WebGL bridge (`.jslib` + `OpenDGBLBridge.cs` + `opendgbl-unity-host.js`); Inspector SPSS Session vs Subject longitudinal export + Integrity Audit Report (`.json`/`.md`) export; Demo SHA-256 + lifecycle hook; Python/R Lag-2/collapse & integrity sync; v0.4.0 IIFE + real Chrome same-origin E2E. |
 
 ---
 
-## Active Assignment (Pending Master Control M9 Acceptance)
+## Active Assignment (Current: M10 Dev Window #10)
 
-- **Latest Delivered Milestone**: `M9 — v0.4.0 Durable Offline Sync, SHA-256 Client Pseudonymization, Longitudinal/Delayed RCT & Production LLM Hardening`
-- **Next Gate**: Master Control acceptance of M9 → dispatch Dev Window #10 for **M10** (Unity WebGL bridge, Longitudinal Inspector, Analysis sync & v0.4.0 Chrome E2E).
+- **Assigned Milestone**: `M10 — v0.4.0 Unity WebGL Bridge, Longitudinal Inspector Workbench, Analysis Sync & Chrome E2E`
+- **Allowed Write Scope**:
+  - `bridges/unity-webgl/**`
+  - `apps/inspector/**`
+  - `examples/microgame-demo/**`
+  - `analysis/**`
+  - `scripts/browser-entry.ts`, `site/**`, `ai/**`, `README.md`, `CHANGELOG.md`, `CITATION.cff`, `docs/PAPER_BLUEPRINT.md`, `package.json`, `packages/{core,scaffold,exporters}/package.json` (version bump `0.3.0` -> `0.4.0` ONLY), `PROJECT_STATE.md`
+- **Explicitly Out of Scope**:
+  - Do NOT modify `packages/{core,scaffold,exporters}/src/**` (keep `SCHEMA_VERSION = '0.1.0'` backward-compatible).
+  - Do NOT modify `datasets/sample-v0.1/**` or `benchmarks/guardrail-cases.ts`.
 
 ---
 
@@ -295,3 +303,10 @@
   - `pnpm -r typecheck && pnpm -r test && pnpm -r build`: passed across all 6 workspace packages (0 TS errors; **16 test files / 67/67 tests passed**, +3 test files / +11 new M9 tests, 0 regressions across existing 56 tests; clean ESM+CJS+DTS and Vite builds).
   - Invariant scan confirmed `0` `any` hits, `0` `node:` imports, and `0` external runtime dependencies across `packages/{core,scaffold,exporters}/src/**`.
 - **Next**: Master Control acceptance of M9 → dispatch Dev Window #10 for **M10**.
+
+### [2026-12-27] M9 Acceptance & Edge-Case Hardening · Master Control
+- **Verdict**: **Accepted** (`10824eb` + surgical Master Control hardening). All 4 M9 core upgrades respected strict write scope (zero edits to apps/examples/bridges/datasets/analysis; zero external runtime deps, zero `node:` imports, zero `any` in `src/`).
+- **Surgical Hardening Fixes Applied**:
+  1. `packages/exporters/src/bundle.ts` (+ `tests/m9-longitudinal-integrity.test.ts`): Forwarded `options?.lsaOptions?.codingMap ?? options?.enaOptions?.codingMap` into `auditDatasetIntegrity` inside `exportAnonymizedBundle` so bundles relying on `codingMap` are not falsely flagged with `uncodedEventRate > 0` in `manifest.integritySummary`.
+  2. `packages/scaffold/src/providers.ts` (+ `tests/m9-provider-hardening.test.ts`): Hardened `stripReasoningTags` to also strip unclosed trailing `<think>`/`<reasoning>` tails (e.g., `max_tokens` truncation mid-thought after a leading Socratic hint) without affecting benign text.
+- **Next**: Dispatch Dev Window #10 for **M10** (`bridges/unity-webgl`, Inspector longitudinal SPSS & Integrity report export, Demo SHA-256 + lifecycle hook, Python/R Lag-2/collapse & integrity sync, `v0.4.0` IIFE/site/docs, and real Chrome same-origin E2E).
