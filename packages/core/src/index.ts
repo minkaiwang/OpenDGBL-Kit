@@ -1,0 +1,67 @@
+export {
+  SCHEMA_VERSION,
+  type AssignmentStrategy,
+  type EventCategory,
+  type ExperimentalArm,
+  type GuardrailAction,
+  type GuardrailFinding,
+  type GuardrailSeverity,
+  type LogEventOptions,
+  type PIIRedactionHit,
+  type PIIRedactionReport,
+  type PIIRule,
+  type ScaffoldAuditRecord,
+  type ScaffoldModelParams,
+  type ScaffoldTokenUsage,
+  type ScaffoldTriggerType,
+  type SchemaVersion,
+  type SessionContext,
+  type SessionMetadataValue,
+  type SessionRecord,
+  type StartSessionOptions,
+  type StorageAdapter,
+  type StudyConfig,
+  type SurveyPhase,
+  type SurveyScores,
+  type SurveyValue,
+  type SyncBatchPayload,
+  type SyncBatchResult,
+  type SyncTransport,
+  type TimelineEvent,
+} from './types.js';
+
+export {
+  deterministicUuid,
+  fnv1a32,
+  fnv1aHex,
+  generateId,
+  sha256Hex,
+} from './hash.js';
+
+export {
+  BUILTIN_PII_RULES,
+  detectPII,
+  isPseudonymizedSubjectId,
+  pseudonymizeSubject,
+  redactPII,
+  scrubObjectPII,
+  type RedactPIIResult,
+  type ScrubObjectOptions,
+} from './privacy.js';
+
+export {
+  ArmAssigner,
+  assignArmDeterministic,
+  type ArmAssignerOptions,
+} from './assignment.js';
+
+export {
+  IndexedDBStorageAdapter,
+  MemoryStorageAdapter,
+  OfflineSyncQueue,
+  type IndexedDBStorageOptions,
+  type OfflineSyncQueueOptions,
+  type SerializedStorageSnapshot,
+} from './storage.js';
+
+export { createOpenDGBLClient, OpenDGBLClient } from './client.js';

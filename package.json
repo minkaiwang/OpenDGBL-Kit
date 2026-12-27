@@ -1,0 +1,23 @@
+{
+  "name": "opendgbl-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first browser SDK and research export toolkit for AI-era Digital Game-Based Learning (DGBL) experiments.",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "pnpm -r build",
+    "clean": "pnpm -r clean"
+  },
+  "devDependencies": {
+    "tsup": "^8.4.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1"
+  }
+}

@@ -1,0 +1,365 @@
+import { ArmAssigner } from './assignment.js';
+import { generateId } from './hash.js';
+import { isPseudonymizedSubjectId, pseudonymizeSubject } from './privacy.js';
+import { IndexedDBStorageAdapter, OfflineSyncQueue } from './storage.js';
+import type {
+  EventCategory,
+  ExperimentalArm,
+  LogEventOptions,
+  ScaffoldAuditRecord,
+  SessionContext,
+  SessionRecord,
+  StartSessionOptions,
+  StorageAdapter,
+  StudyConfig,
+  SurveyPhase,
+  SurveyScores,
+  TimelineEvent,
+} from './types.js';
+
+/**
+ * Core browser/headless SDK client for OpenDGBL-Kit.
+ * Maintains a strictly monotonic unified timeline across gameplay, surveys,
+ * GenAI scaffolding events, and intervention fidelity records.
+ */
+export class OpenDGBLClient {
+  private config: StudyConfig;
+  private storage: StorageAdapter;
+  private assigner: ArmAssigner;
+  private syncQueue: OfflineSyncQueue | null;
+  private clock: () => number;
+  private rng?: () => number;
+
+  private currentSession: SessionContext | null = null;
+  private sessionStartMs = 0;
+  private seq = 0;
+  private recordingOfflineEvent = false;
+
+  constructor(config: StudyConfig) {
+    this.config = config;
+    this.clock = config.clock ?? (() => Date.now());
+    this.rng = config.rng;
+    this.storage = config.storage ?? new IndexedDBStorageAdapter();
+    this.assigner = new ArmAssigner({
+      studyId: config.studyId,
+      arms: config.arms,
+      strategy: config.assignmentStrategy,
+      blockSize: config.blockSize,
+      rng: config.rng,
+    });
+    this.syncQueue = this.buildSyncQueue(config);
+  }
+
+  /** Static initializer for ergonomic setup (`OpenDGBLClient.init(config)`). */
+  static init(config: StudyConfig): OpenDGBLClient {
+    return new OpenDGBLClient(config);
+  }
+
+  /** Re-initializes this client instance with a new `StudyConfig`. */
+  init(config: StudyConfig): this {
+    this.config = config;
+    this.clock = config.clock ?? (() => Date.now());
+    this.rng = config.rng;
+    this.storage = config.storage ?? new IndexedDBStorageAdapter();
+    this.assigner = new ArmAssigner({
+      studyId: config.studyId,
+      arms: config.arms,
+      strategy: config.assignmentStrategy,
+      blockSize: config.blockSize,
+      rng: config.rng,
+    });
+    this.syncQueue = this.buildSyncQueue(config);
+    this.currentSession = null;
+    this.sessionStartMs = 0;
+    this.seq = 0;
+    return this;
+  }
+
+  private buildSyncQueue(config: StudyConfig): OfflineSyncQueue | null {
+    if (!config.syncTransport) {
+      return null;
+    }
+    return new OfflineSyncQueue({
+      transport: config.syncTransport,
+      batchSize: config.syncBatchSize,
+      onSyncFailure: (error, bufferedCount) => {
+        if (!this.recordingOfflineEvent && this.currentSession) {
+          this.recordingOfflineEvent = true;
+          void this.recordInternalEvent(
+            'fidelity',
+            'offline_buffered',
+            { error, bufferedCount },
+            undefined,
+            undefined,
+            false,
+          ).finally(() => {
+            this.recordingOfflineEvent = false;
+          });
+        }
+      },
+    });
+  }
+
+  getConfig(): Readonly<StudyConfig> {
+    return this.config;
+  }
+
+  getStorage(): StorageAdapter {
+    return this.storage;
+  }
+
+  getCurrentSession(): SessionContext | null {
+    return this.currentSession ? { ...this.currentSession } : null;
+  }
+
+  /**
+   * Assigns an experimental arm for a subject identifier.
+   * Accepts either an already-pseudonymized `subj_...` ID or a raw seed (which is pseudonymized first).
+   */
+  assignArm(subjectSeedOrId: string, forcedArm?: ExperimentalArm): ExperimentalArm {
+    const subjectId = isPseudonymizedSubjectId(subjectSeedOrId)
+      ? subjectSeedOrId
+      : pseudonymizeSubject(subjectSeedOrId, this.config.subjectSalt ?? this.config.studyId);
+    return this.assigner.assign(subjectId, forcedArm);
+  }
+
+  /**
+   * Starts a new play session, persists it locally, and records the `session_start` timeline event.
+   */
+  async startSession(options?: StartSessionOptions): Promise<SessionContext> {
+    const nowMs = this.clock();
+    const rawSeed = options?.subjectSeed ?? generateId('seed', this.rng);
+    const subjectId = isPseudonymizedSubjectId(rawSeed)
+      ? rawSeed
+      : pseudonymizeSubject(rawSeed, this.config.subjectSalt ?? this.config.studyId);
+
+    const arm = this.assigner.assign(subjectId, options?.forcedArm);
+    const sessionId = options?.sessionId ?? generateId('sess', this.rng);
+
+    const session: SessionContext = {
+      sessionId,
+      subjectId,
+      studyId: this.config.studyId,
+      gameId: this.config.gameId,
+      gameVersion: this.config.gameVersion,
+      arm,
+      startedAtIso: new Date(nowMs).toISOString(),
+      ...(options?.locale !== undefined ? { locale: options.locale } : {}),
+      ...(options?.metadata !== undefined ? { metadata: { ...options.metadata } } : {}),
+    };
+
+    this.currentSession = session;
+    this.sessionStartMs = nowMs;
+    this.seq = 0;
+
+    await this.storage.saveSession(session);
+    await this.recordInternalEvent('session', 'session_start', {
+      schemaVersion: this.config.schemaVersion,
+      arm,
+      forcedArm: options?.forcedArm !== undefined,
+    });
+
+    return { ...session };
+  }
+
+  /**
+   * Resumes a persisted session from local storage after an offline reload or interruption,
+   * restoring the monotonic `seq` counter and session start clock.
+   */
+  async resumeSession(sessionId: string): Promise<SessionContext | null> {
+    const record = await this.storage.getSessionRecord(sessionId);
+    if (!record) {
+      return null;
+    }
+    this.currentSession = { ...record.session };
+    const parsedStart = Date.parse(record.session.startedAtIso);
+    this.sessionStartMs = Number.isNaN(parsedStart) ? this.clock() : parsedStart;
+    this.seq = record.events.reduce((maxSeq, ev) => Math.max(maxSeq, ev.seq), 0);
+    return { ...this.currentSession };
+  }
+
+  /**
+   * Ends the active session, records `session_end`, persists `endedAtIso`, and flushes any pending sync queue.
+   */
+  async endSession(payload: Record<string, unknown> = {}): Promise<SessionContext> {
+    const session = this.requireActiveSession();
+    const nowMs = this.clock();
+    const endedSession: SessionContext = {
+      ...session,
+      endedAtIso: new Date(nowMs).toISOString(),
+    };
+    this.currentSession = endedSession;
+    await this.storage.saveSession(endedSession);
+    await this.recordInternalEvent(
+      'session',
+      'session_end',
+      {
+        ...payload,
+        durationMs: Math.max(0, nowMs - this.sessionStartMs),
+      },
+      { timestampMs: nowMs },
+    );
+    if (this.syncQueue) {
+      await this.syncQueue.flush();
+    }
+    return { ...endedSession };
+  }
+
+  /** Logs a gameplay action/state event on the unified timeline. */
+  async logGameplay(
+    eventType: string,
+    payload: Record<string, unknown> = {},
+    opts?: LogEventOptions,
+  ): Promise<TimelineEvent> {
+    return this.recordInternalEvent('gameplay', eventType, payload, opts);
+  }
+
+  /**
+   * Logs a pre-, mid-, or post-test survey or psychometric instrument measurement.
+   * Accepts either a single numeric score or a key-value map of subscales/items.
+   */
+  async logSurvey(
+    phase: SurveyPhase,
+    instrumentId: string,
+    scoresOrItems: number | SurveyScores,
+    opts?: LogEventOptions,
+  ): Promise<TimelineEvent> {
+    const values: SurveyScores =
+      typeof scoresOrItems === 'number' ? { score: scoresOrItems } : { ...scoresOrItems };
+    return this.recordInternalEvent(
+      'survey',
+      `${phase}_${instrumentId}`,
+      {
+        phase,
+        instrumentId,
+        values,
+      },
+      opts,
+    );
+  }
+
+  /** Logs an AI/static/control scaffolding event with its structured audit record. */
+  async logScaffold(
+    eventType: string,
+    audit: ScaffoldAuditRecord,
+    payload: Record<string, unknown> = {},
+    opts?: LogEventOptions,
+  ): Promise<TimelineEvent> {
+    return this.recordInternalEvent('scaffold', eventType, payload, opts, audit);
+  }
+
+  /** Logs an intervention fidelity event (fallback, protocol deviation, offline buffering). */
+  async logFidelity(
+    eventType: string,
+    payload: Record<string, unknown> = {},
+    opts?: LogEventOptions & { scaffoldAudit?: ScaffoldAuditRecord },
+  ): Promise<TimelineEvent> {
+    return this.recordInternalEvent('fidelity', eventType, payload, opts, opts?.scaffoldAudit);
+  }
+
+  async getEvents(sessionId?: string): Promise<TimelineEvent[]> {
+    const targetId = sessionId ?? this.currentSession?.sessionId;
+    if (!targetId) {
+      return [];
+    }
+    return this.storage.getEvents(targetId);
+  }
+
+  async getSessionRecord(sessionId?: string): Promise<SessionRecord | null> {
+    const targetId = sessionId ?? this.currentSession?.sessionId;
+    if (!targetId) {
+      return null;
+    }
+    return this.storage.getSessionRecord(targetId);
+  }
+
+  async listSessionRecords(): Promise<SessionRecord[]> {
+    return this.storage.listSessionRecords(this.config.studyId);
+  }
+
+  async flushSync(): Promise<{ flushedCount: number; remainingCount: number }> {
+    if (!this.syncQueue) {
+      return { flushedCount: 0, remainingCount: 0 };
+    }
+    return this.syncQueue.flush();
+  }
+
+  getPendingSyncCount(): number {
+    return this.syncQueue?.getPendingCount() ?? 0;
+  }
+
+  private requireActiveSession(): SessionContext {
+    if (!this.currentSession) {
+      throw new Error('No active OpenDGBL session. Call startSession() or resumeSession() first.');
+    }
+    return this.currentSession;
+  }
+
+  private resolveBehaviorCodes(
+    category: EventCategory,
+    eventType: string,
+    explicit?: string[],
+  ): string[] | undefined {
+    const map = this.config.codingMap;
+    const mappedByCategory = map?.[`${category}:${eventType}`] ?? [];
+    const mappedByType = map?.[eventType] ?? [];
+    const combined = [...(explicit ?? []), ...mappedByCategory, ...mappedByType];
+    if (combined.length === 0) {
+      return undefined;
+    }
+    const deduped: string[] = [];
+    for (const code of combined) {
+      if (!deduped.includes(code)) {
+        deduped.push(code);
+      }
+    }
+    return deduped;
+  }
+
+  private async recordInternalEvent(
+    category: EventCategory,
+    eventType: string,
+    payload: Record<string, unknown>,
+    opts?: LogEventOptions,
+    scaffoldAudit?: ScaffoldAuditRecord,
+    enqueueSync = true,
+  ): Promise<TimelineEvent> {
+    const session = this.requireActiveSession();
+    const timestampMs = opts?.timestampMs ?? this.clock();
+    const elapsedMs = Math.max(0, timestampMs - this.sessionStartMs);
+    this.seq += 1;
+
+    const behaviorCodes = this.resolveBehaviorCodes(category, eventType, opts?.behaviorCodes);
+
+    const event: TimelineEvent = {
+      eventId: generateId('evt', this.rng),
+      sessionId: session.sessionId,
+      subjectId: session.subjectId,
+      arm: session.arm,
+      seq: this.seq,
+      timestampMs,
+      elapsedMs,
+      category,
+      eventType,
+      ...(opts?.levelId !== undefined ? { levelId: opts.levelId } : {}),
+      ...(opts?.stanzaId !== undefined ? { stanzaId: opts.stanzaId } : {}),
+      ...(behaviorCodes !== undefined ? { behaviorCodes } : {}),
+      payload: { ...payload },
+      ...(scaffoldAudit !== undefined ? { scaffoldAudit } : {}),
+    };
+
+    await this.storage.appendEvent(event);
+
+    if (enqueueSync && this.syncQueue) {
+      this.syncQueue.enqueue(session, event);
+      await this.syncQueue.maybeFlush();
+    }
+
+    return event;
+  }
+}
+
+/** Convenience factory matching `OpenDGBLClient.init(config)`. */
+export function createOpenDGBLClient(config: StudyConfig): OpenDGBLClient {
+  return OpenDGBLClient.init(config);
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@opendgbl/scaffold",
+  "version": "0.1.0",
+  "description": "Three-arm GenAI scaffolding middleware, spoiler & pedagogy guardrails, pluggable LLM providers, and intervention fidelity auditing.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@opendgbl/core": "workspace:*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config ../../vitest.config.ts tests",
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean --sourcemap --tsconfig tsconfig.build.json",
+    "clean": "node -e \"import('node:fs').then(fs => fs.rmSync('dist', { recursive: true, force: true }))\""
+  }
+}
